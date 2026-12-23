@@ -20,8 +20,10 @@ import {
   preferredSlotsForForgeFaces,
   resolveFaceForForge,
   ritualsOf,
-  SHIELD,
+  tagInLocked,
+  TURN_REROLL_KEY,
   type CreatureId,
+  type DieId,
   type GameAction,
   type GameState,
   type PlayerId,
@@ -81,21 +83,10 @@ function playCardIntents(
 
 function absorbIntents(state: GameState, playerId: PlayerId): readonly GameAction[] {
   const actions: GameAction[] = [];
-  const allies = livingCreaturesOf(state, playerId);
   for (const symbol of Object.values(state.symbols)) {
     if (symbol.ownerId !== playerId || !isUnabsorbedPoolSymbol(symbol)) continue;
     if (isAttributeSymbol(symbol.symbol)) {
       actions.push({ type: "ABSORB_SYMBOL", playerId, symbolId: symbol.id });
-      continue;
-    }
-    if (symbol.symbol !== SHIELD) continue;
-    for (const creature of allies) {
-      actions.push({
-        type: "ABSORB_SYMBOL",
-        playerId,
-        symbolId: symbol.id,
-        creatureId: creature.id,
-      });
     }
   }
   return actions;
@@ -126,23 +117,12 @@ function forgeIntents(state: GameState, playerId: PlayerId): readonly GameAction
   for (const card of handOf(state, playerId)) {
     const definition = getCard(card.cardId);
     if (definition === undefined || !canAffordForge(state, playerId, definition)) continue;
-    const faceCardId = resolveFaceForForge(
-      state,
-      playerId,
-      definition.forge.kind,
-      definition.forge.attribute,
-      definition,
-    );
+    const faceCardId = resolveFaceForForge(state, playerId, definition);
     if (faceCardId === null) continue;
     const ownerId =
       definition.forge.target === "opponent-die" ? opponentOf(state, playerId) : playerId;
     for (const die of diceOf(state, ownerId)) {
-      const slotIndexes = preferredSlotsForForgeFaces(
-        die,
-        definition.forge.attribute,
-        definition.forge.faces,
-        state.config,
-      );
+      const slotIndexes = preferredSlotsForForgeFaces(die, definition.forge.faces);
       if (slotIndexes === null) continue;
       actions.push({
         type: "FORGE_CARD",
@@ -236,12 +216,43 @@ function reactionIntents(state: GameState, playerId: PlayerId): readonly GameAct
   return actions;
 }
 
+function nonEmptyDieSubsets(dieIds: readonly DieId[]): readonly (readonly DieId[])[] {
+  const subsets: DieId[][] = [];
+  const count = dieIds.length;
+  const limit = 1 << count;
+  for (let mask = 1; mask < limit; mask += 1) {
+    const subset: DieId[] = [];
+    for (let index = 0; index < count; index += 1) {
+      if ((mask & (1 << index)) === 0) continue;
+      const dieId = dieIds[index];
+      if (dieId !== undefined) subset.push(dieId);
+    }
+    subsets.push(subset);
+  }
+  return subsets;
+}
+
+function rollPhaseCandidates(state: GameState, playerId: PlayerId): readonly GameAction[] {
+  const spentReroll =
+    state.players[playerId]?.spentOncePerTurnKeys.includes(TURN_REROLL_KEY) ?? false;
+  if (!state.rerollAvailable && !spentReroll) {
+    return [{ type: "ROLL_DICE", playerId }];
+  }
+  const dieIds = diceOf(state, playerId).map((die) => die.id);
+  return [
+    { type: "ADVANCE_PHASE", playerId },
+    ...nonEmptyDieSubsets(dieIds).map((ids) => ({
+      type: "REROLL_DICE" as const,
+      playerId,
+      dieIds: ids,
+    })),
+  ];
+}
+
 /** Intents for the turn player when no pending decision is open. */
 export function turnCandidates(state: GameState, playerId: PlayerId): readonly GameAction[] {
   if (state.activePlayerId !== playerId) return [];
-  if (state.phase === "roll") {
-    return [{ type: "ROLL_DICE", playerId }];
-  }
+  if (state.phase === "roll") return rollPhaseCandidates(state, playerId);
   return [
     ...absorbIntents(state, playerId),
     ...attackIntents(state, playerId),
@@ -250,8 +261,36 @@ export function turnCandidates(state: GameState, playerId: PlayerId): readonly G
     ...overchargeIntents(state, playerId),
     ...ritualActivateIntents(state, playerId),
     ...faceActivateIntents(state, playerId),
+    ...faceUseIntents(state, playerId),
+    ...tagAssistIntents(state, playerId),
     { type: "END_TURN", playerId },
   ];
+}
+
+function faceUseIntents(state: GameState, playerId: PlayerId): readonly GameAction[] {
+  if (state.phase !== "actions") return [];
+  return livingCreaturesOf(state, playerId).map((creature) => ({
+    type: "USE_FACE" as const,
+    playerId,
+    creatureId: creature.id,
+  }));
+}
+
+function tagAssistIntents(state: GameState, playerId: PlayerId): readonly GameAction[] {
+  if (state.config.dicePerPlayer < 3) return [];
+  const player = state.players[playerId];
+  if (player === undefined || state.phase !== "actions") return [];
+  const actions: GameAction[] = [];
+  for (const creatureId of player.creatureIds) {
+    if (creatureId === player.activeCreatureId) continue;
+    const creature = state.creatures[creatureId];
+    if (creature === undefined || creature.defeated) continue;
+    if (!tagInLocked(state, creatureId)) {
+      actions.push({ type: "TAG", playerId, reserveCreatureId: creatureId });
+    }
+    actions.push({ type: "ASSIST", playerId, reserveCreatureId: creatureId });
+  }
+  return actions;
 }
 
 export function reactionWindowCandidates(

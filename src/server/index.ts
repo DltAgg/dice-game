@@ -13,11 +13,22 @@ export type { MatchSetup, PlayerSetup } from "./setup/createMatch.js";
 
 export * from "./rules/absorb.js";
 export * from "./rules/cards.js";
+export * from "./rules/cardBehavior.js";
 export * from "./rules/creatures.js";
 export * from "./rules/dice.js";
 export * from "./rules/faces.js";
+export * from "./rules/fighters.js";
+export * from "./rules/faceActions.js";
 export * from "./rules/loadout.js";
+export * from "./rules/meter.js";
+export * from "./rules/offensive.js";
 export * from "./rules/overcharge.js";
+export {
+  grantMeter,
+  spendMeter,
+  setMeter,
+  grantMeterFromStrike,
+} from "./reducer/meter.js";
 export * from "./rules/reforge.js";
 export * from "./rules/reactions.js";
 export * from "./rules/silence.js";
@@ -33,9 +44,9 @@ export { ALL_CARDS, CARDS, getCard } from "./content/cards.js";
 export {
   attributeLabel,
   formatEffectRegion,
-  formatFaceKind,
   formatForgeLine,
   formatInspectEffectLines,
+  formatMeterPlayCost,
   formatPlayCostHeader,
   formatPlayCostLine,
   formatRequirementBody,
@@ -54,30 +65,14 @@ export {
   formatAttackFuel,
   attackCostOf,
   formatAttackLine,
-  primaryAttribute,
   specialAttackOf,
 } from "./content/creatureText.js";
 export {
   ALL_FACE_CARDS,
   BASIC_FACE_CARDS,
-  COGTOOTH,
-  DAWNWRIGHT,
-  DEFAULT_BASIC_LAYOUT,
-  ENGINE_TEST_FACE_DECK,
   FACE_CARDS,
-  GEAR_TRAIN,
-  HALO_LAMP,
-  LUCENT_CHOIR,
-  MAINSPRING,
-  SHIELD_FACE_ID,
   SPECIAL_FACE_CARDS,
-  STARTING_DIE_SYMBOLS,
-  SUNWARD_LENS,
-  faceIdFor,
-  faceIdForSymbol,
   getFaceCard,
-  legacyStartingLayout,
-  naturalFaceId,
 } from "./content/faces.js";
 
 /**
@@ -107,6 +102,7 @@ export {
   PROTOTYPE_FACE_DECK,
   PROTOTYPE_SQUAD,
   PROTOTYPE_STARTING_DICE,
+  TAG_SKIRMISH_LOADOUT,
   TEMPO_DECK,
   TEMPO_DECK_COUNTS,
   TEMPO_FACE_DECK,

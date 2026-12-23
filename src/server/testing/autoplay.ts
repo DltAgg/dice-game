@@ -13,11 +13,10 @@ import {
 import type { CreatureState } from "../model/creatures.js";
 import { type DieId, type FaceCardId, type PlayerId } from "../model/ids.js";
 import type { GameState } from "../model/state.js";
-import { isAttributeSymbol, SHIELD, type SymbolInstance } from "../model/symbols.js";
+import { isAttributeSymbol, type SymbolInstance } from "../model/symbols.js";
 import {
   handOf,
   canAffordForge,
-  playCostTotal,
   replayableGraveyardTactics,
   equipmentOf,
   overloadsOf,
@@ -32,13 +31,7 @@ import { collectLegalBounceCards } from "../rules/bounce.js";
 import { isUnabsorbedPoolSymbol } from "../rules/symbols.js";
 import { legalTargetsFor } from "../rules/targeting.js";
 import { legalCreaturesForFilter, legalDiceForFilter, legalDieSlotsForFilter } from "../rules/targets.js";
-import {
-  addToken,
-  attackIsFuelled,
-  discardTokensInAttributeOrder,
-  isNonEmptyRequirement,
-  pileRequirementShortfall,
-} from "../rules/tokens.js";
+import { discardTokensInAttributeOrder } from "../rules/tokens.js";
 import { advance } from "../reducer/reduce.js";
 
 /**
@@ -108,14 +101,6 @@ function absorb(state: GameState, playerId: PlayerId, policy: AutoplayPolicy): G
 
   for (const symbol of poolSymbols(current, playerId)) {
     if (isAttributeSymbol(symbol.symbol)) {
-      if (!policy.absorbForAttacks) continue;
-      if (creatureNeeding(current, playerId, symbol) === undefined) continue;
-      const result = advance(current, {
-        type: "ABSORB_SYMBOL",
-        playerId,
-        symbolId: symbol.id,
-      });
-      if (result.ok) current = resolvePending(result.state);
       continue;
     }
 
@@ -138,30 +123,6 @@ const poolSymbols = (state: GameState, playerId: PlayerId): readonly SymbolInsta
   Object.values(state.symbols)
     .filter((symbol) => symbol.ownerId === playerId && isUnabsorbedPoolSymbol(symbol))
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-
-/** True when banking this attribute would newly fuel at least one living creature's attack. */
-function creatureNeeding(
-  state: GameState,
-  playerId: PlayerId,
-  symbol: SymbolInstance,
-): CreatureState | undefined {
-  if (!isAttributeSymbol(symbol.symbol)) return undefined;
-  const attribute = symbol.symbol;
-  const held = state.players[playerId]?.attributePool ?? {};
-  const afterBank = addToken(held, attribute);
-
-  return livingCreaturesOf(state, playerId).find((creature) => {
-    const definition = getCreatureDefinition(creature.definitionId);
-    if (definition === undefined) return false;
-    return definition.attacks.some((attack) => {
-      if (!isNonEmptyRequirement(attack.requires) && !isNonEmptyRequirement(attack.discards)) {
-        return false;
-      }
-      // Both requires (gate) and discards (Spend) must be met — not XOR.
-      return !attackIsFuelled(held, attack) && attackIsFuelled(afterBank, attack);
-    });
-  });
-}
 
 function mostDamaged(state: GameState, playerId: PlayerId): CreatureState | undefined {
   return [...livingCreaturesOf(state, playerId)].sort((a, b) => b.damage - a.damage)[0];
@@ -222,11 +183,6 @@ function playCards(state: GameState, playerId: PlayerId, policy: AutoplayPolicy)
 
     const definition = getCard(card.cardId);
     if (definition?.effect === undefined) continue;
-    if (playCostTotal(definition) > 0) {
-      const pool = current.players[playerId]?.attributePool ?? {};
-      const cost = definition.playCost ?? {};
-      if (pileRequirementShortfall(pool, cost) > 0) continue;
-    }
 
     const targetId = mostDamaged(current, playerId)?.id;
     const result = advance(current, {
@@ -263,13 +219,7 @@ function forgeCards(state: GameState, playerId: PlayerId, policy: AutoplayPolicy
     const plan = shieldSlotsFor(current, playerId, definition.forge.faces);
     if (plan === undefined) continue;
 
-    const faceCardId = resolveFaceForForge(
-      current,
-      playerId,
-      definition.forge.kind,
-      definition.forge.attribute,
-      definition,
-    );
+    const faceCardId = resolveFaceForForge(current, playerId, definition);
     if (faceCardId === null) continue;
 
     const result = advance(current, {
@@ -292,11 +242,11 @@ function shieldSlotsFor(
   faces: number,
 ): { readonly dieId: DieId; readonly slotIndexes: readonly number[] } | undefined {
   for (const die of diceOf(state, playerId)) {
-    const shields = die.slots
-      .filter((slot) => getFaceCard(slot.faceCardId)?.symbol === SHIELD)
+    const slots = die.slots
+      .filter((slot) => getFaceCard(slot.faceCardId) !== undefined)
       .map((slot) => slot.index);
-    if (shields.length >= faces) {
-      return { dieId: die.id, slotIndexes: shields.slice(0, faces) };
+    if (slots.length >= faces) {
+      return { dieId: die.id, slotIndexes: slots.slice(0, faces) };
     }
   }
   return undefined;
@@ -469,9 +419,7 @@ function resolvePending(state: GameState): GameState {
   }
 
   if (pending.type === "choose-attribute-tokens") {
-    const ownerId = state.creatures[pending.creatureId]?.ownerId;
-    const tokens = (ownerId === undefined ? {} : state.players[ownerId]?.attributePool) ?? {};
-    const { discarded } = discardTokensInAttributeOrder(tokens, pending.amount);
+    const { discarded } = discardTokensInAttributeOrder({}, pending.amount);
     const result = advance(state, {
       type: "RESOLVE_CHOOSE_ATTRIBUTE_TOKENS",
       playerId: pending.controllerId,
@@ -488,22 +436,12 @@ function resolvePending(state: GameState): GameState {
       pending.target === "own-die"
         ? pending.controllerId
         : opponentOf(state, pending.controllerId);
-    const faceCardId = resolveFaceForForge(
-      state,
-      pending.controllerId,
-      pending.kind,
-      pending.attribute,
-    );
+    const faceCardId = resolveFaceForForge(state, pending.controllerId);
     if (faceCardId === null) {
       throw new Error("autoplay: no face for forge-faces");
     }
     for (const die of diceOf(state, ownerId)) {
-      const slotIndexes = preferredSlotsForForgeFaces(
-        die,
-        pending.attribute,
-        pending.faces,
-        state.config,
-      );
+      const slotIndexes = preferredSlotsForForgeFaces(die, pending.faces);
       if (slotIndexes === null) continue;
       const result = advance(state, {
         type: "RESOLVE_FORGE_FACES",
@@ -682,17 +620,17 @@ function resolvePending(state: GameState): GameState {
     const tactics = deck.flatMap((id) => {
       const card = state.cards[id];
       const definition = card === undefined ? undefined : getCard(card.cardId);
-      return definition?.type === "ritual" ? [{ id, attribute: definition.attribute }] : [];
+      return definition?.ritual !== undefined ? [id] : [];
     });
     const first = tactics[0];
-    const second = tactics.find((candidate) => candidate.attribute !== first?.attribute);
+    const second = tactics[1];
     if (first === undefined || second === undefined) {
       throw new Error("autoplay: no dark-pact pair");
     }
     const result = advance(state, {
       type: "RESOLVE_DARK_PACT",
       playerId: pending.controllerId,
-      cardInstanceIds: [first.id, second.id],
+      cardInstanceIds: [first, second],
     });
     if (!result.ok) {
       throw new Error(`autoplay: unexpected ${result.error} on RESOLVE_DARK_PACT`);
@@ -803,6 +741,48 @@ function resolvePending(state: GameState): GameState {
     return resolvePending(result.state);
   }
 
+  if (pending.type === "tag-out-active") {
+    const owner = state.players[pending.controllerId];
+    const choice = owner?.creatureIds.find((id) => {
+      if (id === pending.fromCreatureId) return false;
+      const creature = state.creatures[id];
+      return creature !== undefined && !creature.defeated;
+    });
+    if (choice === undefined) {
+      throw new Error("autoplay: no reserve for tag-out-active");
+    }
+    const result = advance(state, {
+      type: "RESOLVE_TAG_OUT",
+      playerId: pending.controllerId,
+      creatureId: choice,
+    });
+    if (!result.ok) {
+      throw new Error(`autoplay: unexpected ${result.error} on RESOLVE_TAG_OUT`);
+    }
+    return resolvePending(result.state);
+  }
+
+  if (pending.type === "replace-ko-active") {
+    const owner = state.players[pending.controllerId];
+    const choice = owner?.creatureIds.find((id) => {
+      if (id === pending.defeatedCreatureId) return false;
+      const creature = state.creatures[id];
+      return creature !== undefined && !creature.defeated;
+    });
+    if (choice === undefined) {
+      throw new Error("autoplay: no reserve for replace-ko-active");
+    }
+    const result = advance(state, {
+      type: "RESOLVE_REPLACE_KO_ACTIVE",
+      playerId: pending.controllerId,
+      creatureId: choice,
+    });
+    if (!result.ok) {
+      throw new Error(`autoplay: unexpected ${result.error} on RESOLVE_REPLACE_KO_ACTIVE`);
+    }
+    return resolvePending(result.state);
+  }
+
   if (pending.type === "choose-die-slot") {
     const legal = legalDieSlotsForFilter(state, pending.controllerId, pending.filter, {
       ...(pending.contextDieId !== undefined ? { contextDieId: pending.contextDieId } : {}),
@@ -846,6 +826,9 @@ export function playTurn(state: GameState, policy: AutoplayPolicy = DEFAULT_POLI
   const playerId = state.activePlayerId;
 
   let current = step(state, { type: "ROLL_DICE", playerId });
+  if (current.phase === "roll" && current.pendingDecision === null) {
+    current = step(current, { type: "ADVANCE_PHASE", playerId });
+  }
   current = absorb(current, playerId, policy);
 
   current = fight(current, playerId, policy);

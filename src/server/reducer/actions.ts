@@ -21,6 +21,15 @@ import type { SilenceHostChoice, BounceHostChoice } from "../model/targeting.js"
 export type GameAction =
   | { readonly type: "ROLL_DICE"; readonly playerId: PlayerId }
   /**
+   * Once per turn, reroll any non-empty subset of your own dice (spec `030`).
+   * Legal only while the sequence is still open and you are still Aggressor.
+   */
+  | {
+      readonly type: "REROLL_DICE";
+      readonly playerId: PlayerId;
+      readonly dieIds: readonly DieId[];
+    }
+  /**
    * Bank an unabsorbed attribute into the player's pile, or grant Shield onto
    * a living owned creature (`creatureId` required for Shield only). Spec `016`.
    */
@@ -37,6 +46,69 @@ export type GameAction =
       readonly attackerId: CreatureId;
       readonly attackId: AttackId;
       readonly targetId: CreatureId;
+    }
+  /**
+   * Spec `030`. Tag Active with a living Reserve. Free, once per turn
+   * (`tag-this-turn`), in the opening window or the closing window.
+   * The switch resolves with the Chain. A closing Tag then ends the turn.
+   */
+  | {
+      readonly type: "TAG";
+      readonly playerId: PlayerId;
+      readonly reserveCreatureId: CreatureId;
+    }
+  /**
+   * Spec `030`. After your Active Fighter is KOed, name the living Reserve
+   * that becomes Active. Mandatory while `replace-ko-active` is pending.
+   * Does not spend the once-per-turn Tag or Meter, and is not a Chain object.
+   */
+  | {
+      readonly type: "RESOLVE_REPLACE_KO_ACTIVE";
+      readonly playerId: PlayerId;
+      readonly creatureId: CreatureId;
+    }
+  /**
+   * Spec `030`. After `[Tag out]`, the owner names the living Reserve that
+   * becomes Active. Does not spend the once-per-turn Tag or Meter.
+   */
+  | {
+      readonly type: "RESOLVE_TAG_OUT";
+      readonly playerId: PlayerId;
+      readonly creatureId: CreatureId;
+    }
+  /**
+   * Spec `030`. A Reserve Fighter's Assist, including a KOed Reserve.
+   * Free when that die shows assist; otherwise the Fighter's exceptional
+   * Meter, or `assistMeterCost`. Resolves on the Chain.
+   */
+  | {
+      readonly type: "ASSIST";
+      readonly playerId: PlayerId;
+      readonly reserveCreatureId: CreatureId;
+    }
+  /**
+   * Spec `030`. The Aggressor stops the offensive sequence. Not a Priority Pass.
+   * Does not move initiative.
+   */
+  | { readonly type: "END_SEQUENCE"; readonly playerId: PlayerId }
+  /**
+   * Spec `029`. Resolve the Active Fighter's showing face **Primary** effects.
+   */
+  | {
+      readonly type: "USE_FACE";
+      readonly playerId: PlayerId;
+      readonly creatureId: CreatureId;
+    }
+  /**
+   * Spec `029`. The Active Fighter uses a Technique. `secondaryDieId` is the
+   * other die you own. Either of those two dice may show the primary face.
+   */
+  | {
+      readonly type: "USE_TECHNIQUE";
+      readonly playerId: PlayerId;
+      readonly creatureId: CreatureId;
+      readonly techniqueId: string;
+      readonly secondaryDieId: DieId;
     }
   /**
    * The card's forge region. The player names which slots to give up and which
@@ -70,6 +142,14 @@ export type GameAction =
       readonly declaredTargetCreatureId?: CreatureId;
       /** Required when playing an Overload onto a face card. */
       readonly declaredFaceCardId?: FaceCardId;
+      /**
+       * Spec `030`. `exceptional` spends `exceptionalMeterCost` and may be
+       * played outside the reaction window. Omit for the normal mode.
+       */
+      readonly mode?: "normal" | "exceptional";
+      readonly dieId?: DieId;
+      readonly slotIndex?: number;
+      readonly techniqueId?: string;
     }
   /** Activates a ready Ritual on the engine field. */
   | {

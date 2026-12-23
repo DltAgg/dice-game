@@ -5,7 +5,11 @@ import type {
   PlayerId,
 } from "./ids.js";
 import type { EffectDefinition } from "./effects.js";
+import type { FaceType } from "./faceTypes.js";
+import type { HitStrength, HitType } from "./hitClass.js";
+import type { SequenceRole } from "./offensive.js";
 import type { SymbolTokens, SymbolType } from "./symbols.js";
+import type { Technique } from "./techniques.js";
 
 /**
  * Bible §9: the game is played with customizable d6. Six is structural rather
@@ -23,20 +27,8 @@ export type DieFaceLayout = readonly [
   FaceCardId,
 ];
 
-/** Two opening dice (`dicePerPlayer`). */
-export type StartingDiceLayout = readonly [DieFaceLayout, DieFaceLayout];
-
-/**
- * Natural and synthetic are bible §10. Untyped is Shield only: a starting-die
- * identity face that is not an attribute and is not Natural.
- */
-export type FaceKind = "natural" | "synthetic" | "untyped";
-
-/**
- * Attribute-keyed faces that can be forged. Shield is `untyped` and is never
- * a forge target.
- */
-export type ForgeableFaceKind = Exclude<FaceKind, "untyped">;
+/** Opening dice (`length === GameRulesConfig.dicePerPlayer`). */
+export type StartingDiceLayout = readonly DieFaceLayout[];
 
 /**
  * Whether forging (or other overwrite-installs) may replace a slot showing
@@ -66,9 +58,47 @@ export type WhileShowingModifier =
 export interface FaceCardDefinition {
   readonly id: FaceCardId;
   readonly name: string;
-  readonly kind: FaceKind;
-  /** The attribute this face produces, or Shield for the untyped starting face. */
-  readonly symbol: SymbolType;
+  /**
+   * Combat toolkit this face represents while showing (spec `028`).
+   * Distinct from `faceType` (spec `029`).
+   */
+  readonly technique?: Technique;
+  /**
+   * Named-action type (spec `029`). Extensible; no inherent damage.
+   * Omit on legacy / toolkit-only faces — those cannot `USE_FACE`.
+   */
+  readonly faceType?: FaceType;
+  /**
+   * Strength of this hit. Required on a face that can be used as a hit.
+   * Together with `hitType` it is the strike class (light kick, heavy punch).
+   */
+  readonly hitStrength?: HitStrength;
+  /** Kick or punch. Required on a face that can be used as a hit. */
+  readonly hitType?: HitType;
+  /**
+   * Resolved alone via `USE_FACE` (spec `029`). Empty / omit = not usable
+   * as a simple action.
+   */
+  readonly primaryEffects?: readonly EffectDefinition[];
+  /**
+   * Applied when this face is the **secondary** of a Fighter technique
+   * (spec `029`). `next-attack-bonus` here means local technique damage
+   * bonus for that resolution only.
+   */
+  readonly secondaryEffects?: readonly EffectDefinition[];
+  /**
+   * When set, `USE_FACE` is a sequence action (spec `030`): starter / extender /
+   * finisher. Omit to keep spec `029` immediate resolution.
+   */
+  readonly sequenceRole?: SequenceRole;
+  /** Ends the sequence after it resolves. A finisher does this even when omitted. */
+  readonly endsSequence?: boolean;
+  /** Passes initiative after it resolves. Not implied by `endsSequence`. */
+  readonly passesInitiative?: boolean;
+  /** Checked at declare and spent when the sequence link conducts. */
+  readonly meterCost?: number;
+  /** Granted when the sequence link conducts, after `meterCost`. */
+  readonly meterGain?: number;
   /**
    * English printing of the inherent-effect region. Empty on identity faces
    * (`+1 Attribute` is the footer, not rules text).
@@ -130,11 +160,21 @@ export interface FaceCardDefinition {
   readonly pestilenceSpreadAt?: number;
 }
 
-/** Yield minted for a showing face. Omitted `pips` is one pip of `symbol`. */
+/** Yield minted for a showing face. Omitted `pips` produces nothing. */
 export function inherentPipsOf(
-  face: Pick<FaceCardDefinition, "symbol" | "pips">,
+  face: Pick<FaceCardDefinition, "pips">,
 ): SymbolTokens {
-  return face.pips ?? { [face.symbol]: 1 };
+  return face.pips ?? {};
+}
+
+/** Pip symbols this face actually yields. Empty when `pips` is omitted. */
+export function pipSymbolsOf(face: Pick<FaceCardDefinition, "pips">): readonly SymbolType[] {
+  const pips = inherentPipsOf(face);
+  const symbols: SymbolType[] = [];
+  for (const symbol of Object.keys(pips) as SymbolType[]) {
+    if ((pips[symbol] ?? 0) > 0) symbols.push(symbol);
+  }
+  return symbols;
 }
 
 /**
@@ -191,8 +231,16 @@ export interface DieSlot {
 export interface DieState {
   readonly id: DieId;
   readonly ownerId: PlayerId;
-  /** Always exactly FACE_SLOTS_PER_DIE entries, indexed 0..5. */
+  /** Faces in play this match. In-match writes change these only. */
   readonly slots: readonly DieSlot[];
+  /**
+   * Face ids the match started from. Spec `030`: the Fighter's base die.
+   * Not rewritten by in-match modifications. The next match builds a new die
+   * from the base again.
+   */
+  readonly baseSlots: readonly FaceCardId[];
+  /** The Fighter this die belongs to. One die per Fighter. */
+  readonly boundCreatureId: CreatureId | null;
   /** Bible §22. A die with markers is not rolled and produces no symbols. */
   readonly stunMarkers: number;
   /** Bible §21: a retained die keeps its result instead of being rerolled. */

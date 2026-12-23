@@ -6,7 +6,6 @@ import { createPortal } from "react-dom";
 import {
   diceOf,
   formatEffectRegion,
-  formatFaceKind,
   formatTypeLine,
   getCard,
   getFaceCard,
@@ -17,11 +16,9 @@ import {
   type GameState,
   type PlayerId,
 } from "@server";
+import { faceRulesLines } from "@client/ui/cards/faceRulesLines";
 import { KeywordRemindersTooltip } from "@client/ui/keywords/KeywordReminders";
 import { facePrintText } from "@client/ui/keywords/reminders";
-import {
-  AttributePile,
-} from "./AttributePile";
 import {
   activateFaceSpendCost,
   convertRollCueForFace,
@@ -141,7 +138,6 @@ export function FaceCardTile({
 
   const face = getFaceCard(entry.faceCardId);
   const activated = face?.activated;
-  const kindLabel = face === undefined ? "?" : formatFaceKind(face.kind);
   const stayBits = stayStatusForFace(state, playerId, entry.faceCardId);
   const overchargeBits = overchargeStatusForFace(state, playerId, entry.faceCardId);
   const showingSlots = showingSlotsForFace(state, playerId, entry.faceCardId);
@@ -152,10 +148,11 @@ export function FaceCardTile({
       ? whileShowingStatusLine(whileShowingTotals(state, playerId))
       : null;
   const tooltip = [
-    kindLabel,
-    face?.symbol ?? "",
+    face?.name ?? "Face",
     entry.copies > 1 ? `Installed on ${String(entry.copies)} faces` : "Installed on dice",
-    face?.rulesText !== undefined && face.rulesText !== "" ? face.rulesText : null,
+    face?.rulesText !== undefined && face.rulesText !== ""
+      ? faceRulesLines(face.rulesText).join("\n")
+      : null,
     convertBits,
     whileShowingBits,
     stayBits,
@@ -250,7 +247,7 @@ export function FaceCardTile({
         {face?.name ?? "?"}
       </p>
       <p className="mt-1 text-xs capitalize text-stone-500">
-        {kindLabel} · {face?.symbol ?? "—"}
+        {face?.name ?? "—"}
         {entry.copies > 1 ? ` · ×${String(entry.copies)}` : ""}
       </p>
       {entry.showing && (
@@ -302,12 +299,11 @@ export function FaceCardTile({
   );
 }
 
-/** Shared face cards installed on this player's dice (one tile per unique face). */
+/** Faces currently showing on this player's dice. */
 export function FaceCardsInPlay({
   state,
   playerId,
   label,
-  facing,
   actingPlayerId,
   canAct,
   onActivateFace,
@@ -315,14 +311,14 @@ export function FaceCardsInPlay({
   state: GameState;
   playerId: PlayerId;
   label: string;
-  /** Same as Battlefield: P1 `up`, P2 `down` — flips faces vs pile toward the phase bar. */
+  /** Same as Battlefield: P1 `up`, P2 `down` — layout toward the phase bar. */
   facing: "up" | "down";
   actingPlayerId: PlayerId;
   canAct: boolean;
   onActivateFace: (dieId: DieId, slotIndex: number) => void;
 }) {
   const dice = diceOf(state, playerId);
-  const faces = uniqueInstalledFaces(state, playerId);
+  const faces = uniqueInstalledFaces(state, playerId).filter((entry) => entry.showing);
   const hasRolled = dice.some((die) => die.rolledSlotIndex !== null);
   const canActivateShowing =
     canAct &&
@@ -332,7 +328,7 @@ export function FaceCardsInPlay({
     playerId === actingPlayerId;
 
   const facesPane = (
-    <div className="min-h-0 flex-1 basis-1/2 overflow-y-auto">
+    <div className="min-h-0 flex-1 overflow-y-auto">
       <WhileShowingTotalsStrip state={state} playerId={playerId} />
       <div className="grid grid-cols-2 gap-2">
         {faces.map((entry) => (
@@ -348,20 +344,8 @@ export function FaceCardsInPlay({
         ))}
       </div>
       {faces.length === 0 && (
-        <p className="text-sm text-stone-600">No faces installed</p>
+        <p className="text-sm text-stone-600">No face showing</p>
       )}
-    </div>
-  );
-
-  const pilePane = (
-    <div
-      className={
-        facing === "down"
-          ? "flex min-h-0 flex-1 basis-1/2 flex-col overflow-hidden border-b border-stone-800/80 pb-2"
-          : "flex min-h-0 flex-1 basis-1/2 flex-col overflow-hidden border-t border-stone-800/80 pt-2"
-      }
-    >
-      <AttributePile state={state} playerId={playerId} dense />
     </div>
   );
 
@@ -369,21 +353,9 @@ export function FaceCardsInPlay({
     <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border border-stone-800 bg-black/25 p-3">
       <h2 className="mb-2 shrink-0 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-stone-500">
         {label}
-        {hasRolled ? " · showing after roll" : " · shared across dice"}
+        {" · showing"}
       </h2>
-      <div className="flex min-h-0 flex-1 flex-col gap-2">
-        {facing === "down" ? (
-          <>
-            {pilePane}
-            {facesPane}
-          </>
-        ) : (
-          <>
-            {facesPane}
-            {pilePane}
-          </>
-        )}
-      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-2">{facesPane}</div>
     </section>
   );
 }

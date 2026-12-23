@@ -1,4 +1,5 @@
 import type { EffectCondition, EffectDefinition } from "../model/effects.js";
+import { SkipToLegacy } from "./opcodes/generic.js";
 import type { StandingTrigger } from "../model/cards.js";
 import {
   literal,
@@ -22,6 +23,7 @@ export class AstCompiler {
     const amount = (value: number): ValueExpr => literal(value);
     switch (effect.type) {
       case "damage":
+      case "assist-hit":
         return { op: "damage", amount: amount(effect.amount), target: effect.target };
       case "heal":
         return { op: "heal", amount: amount(effect.amount), target: effect.target };
@@ -154,6 +156,8 @@ export class AstCompiler {
         };
       case "arm-blade-rain":
         return { op: "modify", stat: "blade-rain", duration: { kind: "end-of-turn" } };
+      case "reduce-damage":
+        throw new SkipToLegacy();
       case "grant-attack-prevent":
         return {
           op: "modify",
@@ -192,7 +196,6 @@ export class AstCompiler {
         return {
           op: "forge",
           faces: effect.faces,
-          kind: effect.kind,
           attribute: effect.attribute,
           forgeTarget: effect.target,
         };
@@ -251,6 +254,8 @@ export class AstCompiler {
         };
       case "choose-effect-mode":
         return { op: "choose-effect-mode" };
+      case "tag-out":
+        throw new SkipToLegacy();
       default:
         return { op: effect.type };
     }
@@ -264,7 +269,6 @@ export class AstCompiler {
         return {
           kind: "has-other-symbol",
           ...(when.symbol !== undefined ? { symbol: when.symbol } : {}),
-          ...(when.faceKind !== undefined ? { faceKind: when.faceKind } : {}),
         };
       case "this-die-attribute-count":
         return { kind: "this-die-attribute-count", atLeast: when.atLeast };
@@ -346,7 +350,6 @@ export class AstCompiler {
           when: {
             event: "on-absorb",
             ...(trigger.symbols !== undefined ? { symbols: trigger.symbols } : {}),
-            ...(trigger.faceKinds !== undefined ? { faceKinds: trigger.faceKinds } : {}),
             ...(trigger.absorberRelation !== undefined
               ? { absorberRelation: trigger.absorberRelation }
               : {}),

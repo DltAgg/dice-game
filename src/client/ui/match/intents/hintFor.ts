@@ -1,6 +1,4 @@
 import {
-  attributeLabel,
-  formatFaceKind,
   getCard,
   hasLegalReactionOffer,
   uniqueBounceHosts,
@@ -52,7 +50,7 @@ export function chooseCreatureFilterHint(filter: CreatureChoiceFilter): string {
     case "ally-damage-over-half":
       return "Choose an allied creature with more than half damage.";
     case "ally-with-tokens":
-      return "Choose an allied creature — the strip targets that owner's attribute pile.";
+      return "Choose an allied creature with Shield or Toxin.";
     case "adjacent-ally":
       return "Choose an adjacent allied creature.";
   }
@@ -186,17 +184,16 @@ export function hintFor(intent: Intent, state: GameState, isPendingChooser: bool
   }
   if (state.pendingDecision?.type === "choose-attribute-tokens") {
     return isPendingChooser
-      ? `Choose ${String(state.pendingDecision.amount)} pip(s) from that creature owner's attribute pile to discard.`
-      : "Waiting for the opponent to discard from an attribute pile.";
+      ? `Choose ${String(state.pendingDecision.amount)} leftover pip(s) to discard.`
+      : "Waiting for the opponent to discard leftover pips.";
   }
   if (state.pendingDecision?.type === "forge-faces") {
     if (!isPendingChooser) {
       return "Waiting for the opponent to choose a face from their pool to install on your die.";
     }
     const pending = state.pendingDecision;
-    const kind = formatFaceKind(pending.kind);
     const where = pending.target === "own-die" ? "one of your dice" : "one of the opponent's dice";
-    return `Choose a ${kind} ${pending.attribute} face from your face pool, then install it on ${where} (${String(pending.faces)} ${pending.faces === 1 ? "copy" : "copies"}).`;
+    return `Choose a face from your face pool, then install it on ${where} (${String(pending.faces)} ${pending.faces === 1 ? "copy" : "copies"}).`;
   }
   if (state.pendingDecision?.type === "replace-synthetic-face") {
     if (!isPendingChooser) {
@@ -295,6 +292,16 @@ export function hintFor(intent: Intent, state: GameState, isPendingChooser: bool
       ? "Instinct: Decline, or declare this creature's basic attack (pick a legal target)."
       : "Waiting for the opponent to decide on a bonus basic attack.";
   }
+  if (state.pendingDecision?.type === "replace-ko-active") {
+    return isPendingChooser
+      ? "Choose a living Reserve to replace the KOed Active Fighter."
+      : "Waiting for a living Reserve to replace the KOed Active Fighter.";
+  }
+  if (state.pendingDecision?.type === "tag-out-active") {
+    return isPendingChooser
+      ? "Tag out the Active Fighter. Choose a living Reserve to become Active."
+      : "Waiting for a living Reserve to replace the tagged-out Active Fighter.";
+  }
   if (state.pendingDecision?.type === "reaction-priority") {
     const who = state.pendingDecision.priorityPlayerId;
     if (!hasLegalReactionOffer(state, who)) {
@@ -305,7 +312,7 @@ export function hintFor(intent: Intent, state: GameState, isPendingChooser: bool
       : `${who} holds reaction priority. Waiting.`;
   }
   if (state.status === "finished") {
-    return "Match over — the opposing legendary was defeated. Start a new match to play again.";
+    return "Match over. Start a new match to play again.";
   }
 
   switch (intent.kind) {
@@ -336,11 +343,7 @@ export function hintFor(intent: Intent, state: GameState, isPendingChooser: bool
       }
       return "Forge: choose which face card from your pool represents the new face.";
     case "overcharge": {
-      const instance = state.cards[intent.cardInstanceId];
-      const def = instance !== undefined ? getCard(instance.cardId) : undefined;
-      const attribute =
-        def !== undefined ? attributeLabel(def.attribute) : "attribute";
-      return `Choose a face card to Overcharge (every die showing it Generates +1 ${attribute} on roll).`;
+      return "Choose a face card to Overcharge (every die showing it Generates the card's play-cost pip on roll).";
     }
     default:
       break;
@@ -348,8 +351,8 @@ export function hintFor(intent: Intent, state: GameState, isPendingChooser: bool
 
   switch (state.phase) {
     case "roll":
-      return "Both players’ dice roll automatically. Each seat banks their own attributes and fires their On roll / overloads. Convert Choose one is picked by the die owner. Rituals cannot activate during roll.";
+      return "Both players’ dice roll automatically. Reroll any number of your own dice once to move into actions, or press Actions without rerolling. Convert Choose one is picked by the die owner.";
     case "actions":
-      return "Bank attribute pips into your pile (one click), grant Shield onto a creature, spend, attack, play tactics, forge, Overcharge, and activate ready rituals. End turn from the phase bar when finished.";
+      return "Bank attribute pips into your pile (one click), grant Shield onto a creature, spend, attack, play tactics, and activate ready rituals. End turn from the phase bar when finished.";
   }
 }

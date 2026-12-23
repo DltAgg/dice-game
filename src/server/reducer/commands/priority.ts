@@ -2,9 +2,11 @@ import { getCreatureDefinition } from "../../content/creatures.js";
 import type { GameError } from "../../model/errors.js";
 import type { PlayerId } from "../../model/ids.js";
 import type { ChainLink } from "../../model/state.js";
+import { createRng, type RNG } from "../../rng/rng.js";
 import { opponentOf } from "../../rules/creatures.js";
 import { attackIgnoreShieldAmount } from "../../rules/discounts.js";
-import { emit, type Draft } from "../draft.js";
+import { emit, patchCreature, type Draft } from "../draft.js";
+import { conductEx, linkIsExCard } from "../exCard.js";
 import { drainResolution, pushEffect } from "../resolution.js";
 import { tryFlushRollBankQueue } from "../rollBank.js";
 import {
@@ -14,9 +16,20 @@ import {
   placeRitual,
   refreshRitualOrientations,
 } from "../zones.js";
+import { relocateResolvedOneShot } from "./playCard.js";
 import { finishRitualActivation } from "./ritual.js";
+import { conductAssist } from "./assist.js";
+import { conductTag } from "./tag.js";
+import {
+  conductCombatAction,
+  flushPendingOffenseSettle,
+  handoffSequenceTurn,
+  noteOffenseSeize,
+} from "../offensive.js";
+import { restartSequenceAfterOpponentEnd } from "../sequenceRestart.js";
+import { applyCardModify } from "../cardModify.js";
 
-export function passPriority(draft: Draft, playerId: PlayerId): GameError | null {
+export function passPriority(draft: Draft, playerId: PlayerId, rng: RNG): GameError | null {
   const pending = draft.pendingDecision;
   if (pending === null || pending.type !== "reaction-priority") return "INVALID_PHASE";
   if (pending.priorityPlayerId !== playerId) return "NOT_PRIORITY_PLAYER";
@@ -29,7 +42,7 @@ export function passPriority(draft: Draft, playerId: PlayerId): GameError | null
       playerId,
       nextPriorityPlayerId: null,
     });
-    return drainChain(draft);
+    return drainChain(draft, rng);
   }
 
   const nextPriorityPlayerId = opponentOf(draft, playerId);
@@ -46,33 +59,64 @@ export function passPriority(draft: Draft, playerId: PlayerId): GameError | null
   return null;
 }
 
-export function resumeAfterEffectPause(draft: Draft): GameError | null {
+export function resumeAfterEffectPause(draft: Draft, rng: RNG = createRng(draft.rng)): GameError | null {
   drainResolution(draft);
   if (draft.pendingDecision !== null) return null;
   tryFlushRollBankQueue(draft);
   if (draft.pendingDecision !== null) return null;
-  return drainChain(draft);
+  flushPendingOffenseSettle(draft);
+  if (draft.pendingDecision !== null) return null;
+  return drainChain(draft, rng);
 }
 
 /**
  * After both seats pass, resolve the remaining chain LILO without reopening
  * windows between links (ASSUMED in `008`).
  */
-function drainChain(draft: Draft): GameError | null {
+function drainChain(draft: Draft, rng: RNG): GameError | null {
+  let endedBy: PlayerId | null = null;
+  let stoppedSequenceActionId: string | undefined;
   while (draft.chainStack.length > 0) {
     if (draft.pendingDecision !== null) return null;
 
     const link = draft.chainStack.pop();
     if (link === undefined) break;
-
-    conductLink(draft, link);
+    // Combat-action finishers already pass the turn when they settle.
+    if (!link.negated && link.endsSequence === true && link.kind !== "combat-action") {
+      draft.endSequenceAfterChain = true;
+      endedBy = link.controllerId;
+    }
+    if (link.kind === "combat-action" && link.negated && link.sequenceActionId !== undefined) {
+      stoppedSequenceActionId = link.sequenceActionId;
+    }
+    const marked = draft.endSequenceAfterChain;
+    conductLink(draft, link, rng);
+    if (!marked && draft.endSequenceAfterChain) endedBy = link.controllerId;
     if (draft.pendingDecision !== null) return null;
   }
 
+  clearChainRedirects(draft);
+  flushPendingOffenseSettle(draft);
+  if (draft.pendingDecision !== null) return null;
+  if (!draft.endSequenceAfterChain) return null;
+  draft.endSequenceAfterChain = false;
+  // A finisher in this same chain already passed the turn, or already spent
+  // a queued extra actions phase inside that settle.
+  if (draft.status === "finished" || draft.phase !== "actions") return null;
+  if (restartSequenceAfterOpponentEnd(draft, endedBy, stoppedSequenceActionId)) return null;
+  handoffSequenceTurn(draft, draft.activePlayerId);
   return null;
 }
 
-function conductLink(draft: Draft, link: ChainLink): void {
+/** `[Redirect N]` lasts only for the Chain it was armed in. */
+function clearChainRedirects(draft: Draft): void {
+  for (const creature of Object.values(draft.creatures)) {
+    if (creature.redirectDamageThisTurn === 0) continue;
+    patchCreature(draft, creature.id, { redirectDamageThisTurn: 0 });
+  }
+}
+
+function conductLink(draft: Draft, link: ChainLink, rng: RNG): void {
   const negated = link.negated;
   emit(draft, {
     type: "chain-link-resolved",
@@ -81,6 +125,19 @@ function conductLink(draft: Draft, link: ChainLink): void {
     negated,
   });
 
+  if (link.kind === "combat-action") {
+    if (link.tagReserveId !== undefined) {
+      conductTag(draft, link);
+      return;
+    }
+    if (link.assistReserveId !== undefined && link.sequenceRole === undefined) {
+      conductAssist(draft, link);
+      return;
+    }
+    conductCombatAction(draft, link);
+    return;
+  }
+
   if (negated) {
     if (link.kind === "ritual-activate") {
       // Activation costs were paid; exhaust / GY even when the body is negated.
@@ -88,7 +145,8 @@ function conductLink(draft: Draft, link: ChainLink): void {
     } else if (
       link.kind === "ritual-place" ||
       link.kind === "equip-attach" ||
-      link.kind === "overload-attach"
+      link.kind === "overload-attach" ||
+      (link.kind === "tactic-effect" && link.modify?.subject === "moveset")
     ) {
       if (link.cardInstanceId !== null) {
         moveCard(draft, link.cardInstanceId, "graveyard");
@@ -97,8 +155,12 @@ function conductLink(draft: Draft, link: ChainLink): void {
     return;
   }
 
+  noteOffenseSeize(draft, link);
+
   switch (link.kind) {
     case "tactic-effect": {
+      if (linkIsExCard(draft, link)) conductEx(draft, link, rng);
+      applyCardModify(draft, link);
       for (const effect of [...link.effects].reverse()) {
         pushEffect(
           draft,
@@ -114,6 +176,7 @@ function conductLink(draft: Draft, link: ChainLink): void {
         );
       }
       drainResolution(draft);
+      relocateResolvedOneShot(draft, link);
       return;
     }
     case "ritual-activate": {

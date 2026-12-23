@@ -12,11 +12,11 @@ import type {
 } from "./ids.js";
 import type { Attribute } from "./attributes.js";
 import type { CardType } from "./cards.js";
-import type { ForgeableFaceKind } from "./dice.js";
 import type { CreatureChoiceFilter } from "./effects.js";
 import type { BounceHost, BounceHostChoice, SilenceHost, SilenceHostChoice } from "./targeting.js";
 import type { SymbolRequirement, SymbolType } from "./symbols.js";
 import type { ChainLinkKind, TurnPhase } from "./state.js";
+import type { OffensiveStateName } from "./offensive.js";
 
 /**
  * The event log is the seam reactions and triggered abilities will hang off
@@ -34,7 +34,8 @@ export type GameEvent =
       readonly type: "die-rolled";
       readonly dieId: DieId;
       readonly slotIndex: number;
-      readonly symbol: SymbolType;
+      /** First inherent pip, when the face yields any. */
+      readonly symbol?: SymbolType;
     }
   | {
       readonly type: "die-skipped";
@@ -101,6 +102,56 @@ export type GameEvent =
       readonly amount: number;
     }
   | { readonly type: "creature-defeated"; readonly creatureId: CreatureId }
+  | {
+      readonly type: "tag-switched";
+      readonly playerId: PlayerId;
+      readonly fromCreatureId: CreatureId;
+      readonly toCreatureId: CreatureId;
+    }
+  | {
+      readonly type: "assist-declared";
+      readonly playerId: PlayerId;
+      readonly reserveCreatureId: CreatureId;
+    }
+  | {
+      readonly type: "face-used";
+      readonly playerId: PlayerId;
+      readonly creatureId: CreatureId;
+      readonly dieId: DieId;
+      readonly faceCardId: FaceCardId;
+    }
+  | {
+      readonly type: "technique-used";
+      readonly playerId: PlayerId;
+      readonly creatureId: CreatureId;
+      readonly techniqueId: string;
+      readonly primaryDieId: DieId;
+      readonly secondaryDieId: DieId;
+      readonly primaryFaceCardId: FaceCardId;
+      readonly secondaryFaceCardId: FaceCardId;
+    }
+  | {
+      readonly type: "dice-rerolled";
+      readonly playerId: PlayerId;
+      readonly dieIds: readonly DieId[];
+    }
+  | {
+      readonly type: "offensive-state-changed";
+      readonly offensiveState: OffensiveStateName;
+      readonly aggressorPlayerId: PlayerId;
+    }
+  | { readonly type: "offense-seized"; readonly playerId: PlayerId }
+  | {
+      readonly type: "meter-changed";
+      readonly playerId: PlayerId;
+      readonly delta: number;
+      readonly meter: number;
+    }
+  | {
+      readonly type: "combo-changed";
+      readonly playerId: PlayerId;
+      readonly comboCount: number;
+    }
   | {
       readonly type: "attribute-token-gained";
       readonly playerId: PlayerId;
@@ -314,7 +365,6 @@ export type GameEvent =
       readonly type: "forge-faces-started";
       readonly playerId: PlayerId;
       readonly faces: number;
-      readonly kind: ForgeableFaceKind;
       readonly attribute: Attribute;
       readonly target: "own-die" | "opponent-die";
     }

@@ -1,0 +1,34 @@
+{
+  "$schema": "../schema/card.schema.json",
+  "id": "card-vega-drill",
+  "name": "Vega Drill",
+  "type": "modify",
+  "subtypes": [],
+  "lifecycle": "persistent",
+  "modifySubject": "moveset",
+  "fighterRestriction": "creature-vega",
+  "rulesText": "Stays on Fighter.\n[Moveset Drill].\nDrill · Heavy Punch · Finisher\nDash + Heavy: [Strike 2]. [Tag out] the opponent's Active Fighter and it cannot [Tag in] until the end of its next turn.",
+  "addedTechnique": {
+    "id": "technique-vega-drill",
+    "name": "Drill",
+    "primaryFaceId": "face-dash",
+    "hitStrength": "heavy",
+    "hitType": "punch",
+    "sequenceRole": "finisher",
+    "secondary": { "hitStrength": "heavy" },
+    "effects": [
+      {
+        "type": "damage",
+        "amount": 2,
+        "target": { "kind": "declared-target" }
+      },
+      {
+        "type": "tag-out",
+        "target": { "kind": "enemy-frontline" },
+        "preventTagIn": true
+      }
+    ],
+    "rulesText": "Heavy punch. Finisher. Dash + Heavy: [Strike 2]. [Tag out] the opponent's Active Fighter and it cannot [Tag in] until the end of its next turn."
+  },
+  "forge": { "faces": 1, "target": "own-die" }
+}

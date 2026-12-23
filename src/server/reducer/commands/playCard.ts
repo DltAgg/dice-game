@@ -1,16 +1,20 @@
 import { getCard } from "../../content/cards.js";
-import { getCreatureDefinition } from "../../content/creatures.js";
 import type { CardDefinition } from "../../model/cards.js";
+import type { ChainLink } from "../../model/state.js";
 import type { GameError } from "../../model/errors.js";
 import type {
   CardInstanceId,
   CreatureId,
+  DieId,
   FaceCardId,
   PlayerId,
 } from "../../model/ids.js";
-import { isReactionCard } from "../../rules/cards.js";
+import { isReactionCard, lifecycleOf } from "../../rules/cards.js";
+import { behaviorPlayError } from "../../rules/cardBehavior.js";
+import { cardRestrictionError } from "../../rules/fighters.js";
 import { playEffectsRefusal } from "../../rules/reforge.js";
 import {
+  chainAttackTargetId,
   buildEffectLink,
   buildEquipLink,
   buildOverloadLink,
@@ -23,6 +27,8 @@ import {
   topChainLink,
 } from "../chain.js";
 import { emit, type Draft } from "../draft.js";
+import { exPlayError, isExCard, markReplacedAttack } from "../exCard.js";
+import { spendMeter } from "../meter.js";
 import { payCardRequires, payHeaderCost } from "../payments.js";
 import { moveCard, overloadFitsFace } from "../zones.js";
 
@@ -37,6 +43,12 @@ export function playCard(
   cardInstanceId: CardInstanceId,
   declaredTargetCreatureId: CreatureId | null,
   declaredFaceCardId: FaceCardId | null,
+  options: {
+    readonly mode?: "normal" | "exceptional";
+    readonly dieId?: DieId | null;
+    readonly slotIndex?: number | null;
+    readonly techniqueId?: string | null;
+  } = {},
 ): GameError | null {
   const inReactionWindow = draft.pendingDecision?.type === "reaction-priority";
   if (!inReactionWindow && draft.phase !== "actions") return "INVALID_PHASE";
@@ -48,9 +60,32 @@ export function playCard(
 
   const definition = getCard(card.cardId);
   if (definition === undefined) return "UNKNOWN_ENTITY";
+  const ex = isExCard(definition);
 
-  // During a reaction window only hand reactions may respond.
-  if (inReactionWindow && !isReactionCard(definition)) {
+  const restriction = cardRestrictionError(draft, playerId, definition);
+  if (restriction !== null) return restriction;
+
+  const mode = options.mode ?? "normal";
+  const behaviorError = behaviorPlayError(draft, playerId, definition, {
+    mode,
+    dieId: options.dieId ?? null,
+    slotIndex: options.slotIndex ?? null,
+    faceCardId: declaredFaceCardId,
+    techniqueId: options.techniqueId ?? null,
+    targetCreatureId: declaredTargetCreatureId,
+  });
+  if (behaviorError !== null) return behaviorError;
+
+  // During a reaction window only a Response, a ritual reaction, a Modify
+  // that names a subject, or a legal EX card may be added.
+  if (ex) {
+    const gate = exPlayError(draft, playerId, definition);
+    if (gate !== null) return gate;
+  } else if (
+    inReactionWindow &&
+    !isReactionCard(definition) &&
+    definition.modifySubject === undefined
+  ) {
     return "CARD_NOT_AVAILABLE";
   }
 
@@ -68,7 +103,10 @@ export function playCard(
   }
 
   const region = definition.effect;
-  if (region === undefined) return "CARD_HAS_NO_EFFECT";
+  if (region === undefined && definition.modifySubject === undefined && !ex) {
+    return "CARD_HAS_NO_EFFECT";
+  }
+  const effects = region?.effects ?? [];
 
   if (declaredTargetCreatureId !== null) {
     const target = draft.creatures[declaredTargetCreatureId];
@@ -77,40 +115,41 @@ export function playCard(
   }
 
   // `[Requires]` gate first (hold, not burn), then header `[Spend]`.
-  if (region.requires !== undefined) {
+  if (region !== undefined && region.requires !== undefined) {
     const requiresError = payCardRequires(draft, playerId, region.requires);
     if (requiresError !== null) return requiresError;
   }
 
   // Negate / prevent reactions need a legal top link.
-  for (const effect of region.effects) {
+  for (const effect of effects) {
     if (effect.type !== "negate-card") continue;
     const top = topChainLink(draft);
     if (top === undefined || !linkMatchesNegateCard(draft, top, effect.cardTypes)) {
       return "INVALID_CHAIN_TARGET";
     }
   }
-  if (region.effects.some((effect) => effect.type === "negate-ritual")) {
+  if (effects.some((effect) => effect.type === "negate-ritual")) {
     const top = topChainLink(draft);
     if (top === undefined || top.negated || !isRitualNegatableLinkKind(top.kind)) {
       return "INVALID_CHAIN_TARGET";
     }
   }
   if (
-    region.effects.some(
+    effects.some(
       (effect) =>
-        effect.type === "grant-attack-prevent" || effect.type === "prevent-attack-reflect",
+        effect.type === "grant-attack-prevent" ||
+        effect.type === "prevent-attack-reflect" ||
+        effect.type === "reduce-damage",
     )
   ) {
-    const top = topChainLink(draft);
-    if (top === undefined || top.kind !== "attack") return "INVALID_CHAIN_TARGET";
-    if (top.attackTargetId === null) return "INVALID_CHAIN_TARGET";
-    const attackTarget = draft.creatures[top.attackTargetId];
+    const attackTargetId = chainAttackTargetId(draft.chainStack);
+    if (attackTargetId === null) return "INVALID_CHAIN_TARGET";
+    const attackTarget = draft.creatures[attackTargetId];
     if (attackTarget === undefined || attackTarget.ownerId !== playerId) {
       return "INVALID_TARGET";
     }
   }
-  if (region.effects.some((effect) => effect.type === "arm-prevent-draw")) {
+  if (effects.some((effect) => effect.type === "arm-prevent-draw")) {
     // Glimmer may sit above other reactions; only require an attack on the chain.
     let attackTargetId: CreatureId | null = null;
     for (let i = draft.chainStack.length - 1; i >= 0; i -= 1) {
@@ -132,23 +171,73 @@ export function playCard(
 
   const headerCostError = payHeaderCost(draft, playerId, definition, true);
   if (headerCostError !== null) return headerCostError;
+  const meterError = spendMeter(draft, playerId, definition.meterCost ?? 0);
+  if (meterError !== null) return meterError;
+  if (mode === "exceptional" && !ex) {
+    const exceptional = spendMeter(draft, playerId, definition.exceptionalMeterCost ?? 0);
+    if (exceptional !== null) return exceptional;
+  }
+  if (ex) markReplacedAttack(draft);
 
   emit(draft, { type: "card-played", playerId, cardInstanceId, cardId: card.cardId });
-  moveCard(draft, cardInstanceId, "graveyard");
+  // A moveset Modify stays in hand until it resolves onto the Fighter.
+  // One-shot leaves the hand for the graveyard now. A named destination is
+  // applied when the link resolves. Persistent stays in the in-play list.
+  if (definition.modifySubject !== "moveset") {
+    if (lifecycleOf(definition) === "persistent") {
+      moveCard(draft, cardInstanceId, "ritual");
+    } else {
+      moveCard(draft, cardInstanceId, "graveyard");
+    }
+  }
 
-  pushChainLink(
-    draft,
-    buildEffectLink({
-      kind: "tactic-effect",
+  const baseLink = {
+    ...buildEffectLink({
+      kind: "tactic-effect" as const,
       controllerId: playerId,
       cardInstanceId,
-      effects: region.effects,
+      effects,
       sourceCreatureId: null,
       declaredTargetCreatureId,
     }),
+    seizesOffense: definition.seizesOffense === true,
+    endsSequence: definition.endsSequence === true,
+  };
+  pushChainLink(
+    draft,
+    definition.type === "modify" && definition.modifySubject !== undefined
+      ? {
+          ...baseLink,
+          modify: {
+            subject: definition.modifySubject,
+            dieId: options.dieId ?? null,
+            slotIndex: options.slotIndex ?? null,
+            faceCardId: declaredFaceCardId,
+            techniqueId: options.techniqueId ?? null,
+          },
+        }
+      : baseLink,
   );
-  openReactionWindow(draft, playerId);
+  const keepPriority =
+    definition.type === "response" ||
+    definition.modifySubject !== undefined ||
+    draft.chainStack.some((link) => link.kind === "combat-action");
+  openReactionWindow(draft, playerId, keepPriority ? "same" : "opponent");
   return null;
+}
+
+/** One-shot destination override. Default discard already happened at play. */
+export function relocateResolvedOneShot(draft: Draft, link: ChainLink): void {
+  if (link.cardInstanceId === null) return;
+  const card = draft.cards[link.cardInstanceId];
+  if (card === undefined) return;
+  const definition = getCard(card.cardId);
+  const zone = definition?.afterResolveZone;
+  if (definition === undefined || lifecycleOf(definition) !== "one-shot" || zone === undefined) {
+    return;
+  }
+  if (card.zone === zone) return;
+  moveCard(draft, card.id, zone);
 }
 
 function equipCard(
@@ -172,16 +261,10 @@ function equipCard(
     return "INVALID_TARGET";
   }
 
-  if (region.creatureAttributes !== undefined) {
-    const creatureDefinition = getCreatureDefinition(target.definitionId);
-    const allowed = region.creatureAttributes.some((attribute) =>
-      creatureDefinition?.attributes.includes(attribute),
-    );
-    if (!allowed) return "INVALID_TARGET";
-  }
-
   const headerCostError = payHeaderCost(draft, playerId, definition, true);
   if (headerCostError !== null) return headerCostError;
+  const meterError = spendMeter(draft, playerId, definition.meterCost ?? 0);
+  if (meterError !== null) return meterError;
 
   emit(draft, { type: "card-played", playerId, cardInstanceId, cardId: definition.id });
   // Stay in hand until the chain link resolves (or is negated → GY).
@@ -212,6 +295,8 @@ function overloadCard(
 
   const headerCostError = payHeaderCost(draft, playerId, definition, true);
   if (headerCostError !== null) return headerCostError;
+  const meterError = spendMeter(draft, playerId, definition.meterCost ?? 0);
+  if (meterError !== null) return meterError;
 
   emit(draft, { type: "card-played", playerId, cardInstanceId, cardId: definition.id });
 
@@ -235,6 +320,8 @@ function placeRitualCard(
 ): GameError | null {
   const headerCostError = payHeaderCost(draft, playerId, definition, true);
   if (headerCostError !== null) return headerCostError;
+  const meterError = spendMeter(draft, playerId, definition.meterCost ?? 0);
+  if (meterError !== null) return meterError;
 
   emit(draft, { type: "card-played", playerId, cardInstanceId, cardId: definition.id });
 

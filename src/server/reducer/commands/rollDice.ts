@@ -1,10 +1,11 @@
 import { getFaceCard } from "../../content/faces.js";
-import { FACE_SLOTS_PER_DIE, type DieState } from "../../model/dice.js";
+import { pipSymbolsOf, type DieState } from "../../model/dice.js";
 import type { GameError } from "../../model/errors.js";
 import { type DieId, type PlayerId } from "../../model/ids.js";
 import type { RNG } from "../../rng/rng.js";
 import { opponentOf } from "../../rules/creatures.js";
 import { diceOf, isDieStunned, keepsPreviousResult } from "../../rules/dice.js";
+import { openingRollDone } from "../../rules/offensive.js";
 import { isSlotSilenced } from "../../rules/silence.js";
 import { emit, patchDie, type Draft } from "../draft.js";
 import { drainResolution } from "../resolution.js";
@@ -23,7 +24,6 @@ import {
   skipRollYieldAndOvercharge,
   type ShownFaceRollEntry,
 } from "./rollPips.js";
-import { enterPhase } from "./turn.js";
 
 /* ---------------------------------------------------------------- roll --- */
 
@@ -32,12 +32,15 @@ import { enterPhase } from "./turn.js";
  * generation carries no decision, so it happens here and shows up as its own
  * events rather than as a phase the player has to click through.
  *
- * Both players' dice are rolled (pips created, showing slots known) before
+ * Both players' dice are rolled, including Reserve and KOed Fighters (pips
+ * created, showing slots known) before
  * On roll fires so dice-geometry conditions can see both of **that owner's**
  * faces (spec `025`). The active player issues the single `ROLL_DICE`.
+ * The phase stays `roll` until `ADVANCE_PHASE` or a successful once-per-turn reroll.
  */
 export function rollDice(draft: Draft, playerId: PlayerId, rng: RNG): GameError | null {
   if (draft.phase !== "roll") return "INVALID_PHASE";
+  if (openingRollDone(draft)) return "ALREADY_USED";
 
   const rolled: ShownFaceRollEntry[] = [];
 
@@ -51,6 +54,19 @@ export function rollDice(draft: Draft, playerId: PlayerId, rng: RNG): GameError 
     }
   }
 
+  publishShownFaceRolls(draft, rolled);
+  draft.rerollAvailable = true;
+  return null;
+}
+
+/**
+ * On roll, convert choices, and absorb for a batch of freshly shown faces.
+ * Shared by the opening roll and the once-per-turn reroll (spec `030`).
+ */
+export function publishShownFaceRolls(
+  draft: Draft,
+  rolled: readonly ShownFaceRollEntry[],
+): void {
   // Fire onRoll in die order (later dice push on top so LIFO resolves
   // active die0, active die1, opponent die0, opponent die1). Both of each
   // owner's showing faces are already known (geometry). Convert faces open
@@ -67,7 +83,6 @@ export function rollDice(draft: Draft, playerId: PlayerId, rng: RNG): GameError 
       entry.dieId,
       entry.slotIndex,
       entry.faceCardId,
-      entry.symbol,
       entry.suppressInherent,
     );
   }
@@ -83,8 +98,6 @@ export function rollDice(draft: Draft, playerId: PlayerId, rng: RNG): GameError 
   if (!deferAbsorb) {
     drainResolution(draft);
   }
-
-  return enterPhase(draft, "actions");
 }
 
 /**
@@ -92,7 +105,12 @@ export function rollDice(draft: Draft, playerId: PlayerId, rng: RNG): GameError 
  * Retain is never randomized while `keepsPreviousResult`; spend retain only
  * when the owner is the active player.
  */
-function rollOneDie(draft: Draft, die: DieState, rng: RNG): ShownFaceRollEntry | undefined {
+export function rollOneDie(
+  draft: Draft,
+  die: DieState,
+  rng: RNG,
+  force = false,
+): ShownFaceRollEntry | undefined {
   const ownerId = die.ownerId;
 
   if (isDieStunned(die)) {
@@ -102,7 +120,7 @@ function rollOneDie(draft: Draft, die: DieState, rng: RNG): ShownFaceRollEntry |
 
   let slotIndex: number;
   let keptByRetain = false;
-  if (keepsPreviousResult(die) && die.rolledSlotIndex !== null) {
+  if (!force && keepsPreviousResult(die) && die.rolledSlotIndex !== null) {
     slotIndex = die.rolledSlotIndex;
     keptByRetain = true;
     emit(draft, { type: "die-skipped", dieId: die.id, reason: "retained" });
@@ -111,7 +129,8 @@ function rollOneDie(draft: Draft, die: DieState, rng: RNG): ShownFaceRollEntry |
       emit(draft, { type: "die-released", dieId: die.id, playerId: ownerId });
     }
   } else {
-    slotIndex = rng.integer(0, FACE_SLOTS_PER_DIE - 1);
+    const faceCount = Math.min(draft.config.facesPerDie, die.slots.length);
+    slotIndex = rng.integer(0, Math.max(0, faceCount - 1));
     patchDie(draft, die.id, { rolledSlotIndex: slotIndex });
   }
 
@@ -134,8 +153,14 @@ function rollOneDie(draft: Draft, die: DieState, rng: RNG): ShownFaceRollEntry |
     patchDie(draft, die.id, { slots: clearedSlots });
   }
 
+  const rolledSymbol = pipSymbolsOf(face)[0];
   if (!keptByRetain) {
-    emit(draft, { type: "die-rolled", dieId: die.id, slotIndex, symbol: face.symbol });
+    emit(draft, {
+      type: "die-rolled",
+      dieId: die.id,
+      slotIndex,
+      ...(rolledSymbol !== undefined ? { symbol: rolledSymbol } : {}),
+    });
   }
 
   const symbolIds = createShowingFacePips(draft, ownerId, die.id, slotIndex, face);
@@ -146,16 +171,17 @@ function rollOneDie(draft: Draft, die: DieState, rng: RNG): ShownFaceRollEntry |
     ownerId,
     slotIndex,
     faceCardId: slot.faceCardId,
-    symbol: face.symbol,
     suppressInherent,
     symbolIds,
     converting,
   };
-  appendFaceAppeared(draft, die.id, slotIndex, slot.faceCardId, face.kind);
+  appendFaceAppeared(draft, die.id, slotIndex, slot.faceCardId);
 
   const showingSlot = draft.dice[die.id]?.slots[slotIndex] ?? slot;
   if (!skipRollYieldAndOvercharge(face, silenced)) {
-    applyForgeYieldGenerate(draft, ownerId, showingSlot, face.symbol);
+    for (const symbol of pipSymbolsOf(face)) {
+      applyForgeYieldGenerate(draft, ownerId, showingSlot, symbol);
+    }
     applyOverchargeGenerate(draft, ownerId, showingSlot.faceCardId);
   }
 

@@ -4,15 +4,23 @@ import type { GameState, PendingDecision } from "../model/state.js";
 import { createRng, type RNG } from "../rng/rng.js";
 import type { GameAction } from "./actions.js";
 import { absorbSymbol } from "./commands/absorb.js";
+import { assist } from "./commands/assist.js";
 import { attack } from "./commands/attack.js";
 import { forgeCard, activateFace } from "./commands/forge.js";
+import { resolveReplaceKoActive } from "./commands/replaceKoActive.js";
+import { resolveTagOut } from "./commands/tagOut.js";
+import { tag } from "./commands/tag.js";
 import { overchargeCard } from "./commands/overcharge.js";
 import { playCard } from "./commands/playCard.js";
 import { passPriority } from "./commands/priority.js";
 import { resolveOptionalReroll } from "./commands/reroll.js";
+import { rerollDice } from "./commands/rerollDice.js";
 import { retainDie, rollDice } from "./commands/rollDice.js";
 import { activateRitual } from "./commands/ritual.js";
 import { advancePhase, endTurn } from "./commands/turn.js";
+import { endOffensiveSequence } from "./offensive.js";
+import { useFace } from "./commands/useFace.js";
+import { useTechnique } from "./commands/useTechnique.js";
 import { createDraft, type Draft } from "./draft.js";
 import {
   resolveChooseAttributeTokens,
@@ -66,19 +74,44 @@ export function reduce(state: GameState, action: GameAction, rng: RNG): ReduceRe
     const allowed =
       action.type === "PASS_PRIORITY" ||
       action.type === "PLAY_CARD" ||
-      action.type === "ACTIVATE_RITUAL";
+      action.type === "ACTIVATE_RITUAL" ||
+      action.type === "TAG" ||
+      action.type === "ASSIST";
     if (!allowed) return fail(state, "PENDING_DECISION");
   } else if (pending !== null && pending.type !== "reaction-priority") {
     if (!isMatchingPendingResolve(pending, action)) {
       return fail(state, "PENDING_DECISION");
     }
   } else if (state.activePlayerId !== action.playerId) {
-    return fail(state, "NOT_ACTIVE_PLAYER");
+    const aggressorSequence =
+      state.aggressorPlayerId === action.playerId &&
+      (action.type === "USE_FACE" ||
+        action.type === "USE_TECHNIQUE" ||
+        action.type === "END_SEQUENCE");
+    if (!aggressorSequence) return fail(state, "NOT_ACTIVE_PLAYER");
   }
 
   const draft = createDraft(state);
   const error = applyAction(draft, action, rng);
   if (error !== null) return fail(state, error);
+
+  if (
+    draft.phase !== "roll" &&
+    action.type !== "ROLL_DICE" &&
+    action.type !== "PASS_PRIORITY" &&
+    action.type !== "TAG"
+  ) {
+    draft.rerollAvailable = false;
+  }
+  if (
+    action.type !== "ROLL_DICE" &&
+    action.type !== "REROLL_DICE" &&
+    action.type !== "ADVANCE_PHASE" &&
+    action.type !== "PASS_PRIORITY" &&
+    action.type !== "TAG"
+  ) {
+    draft.actEngaged = true;
+  }
 
   draft.rng = rng.snapshot();
   return ok(draft);
@@ -154,6 +187,10 @@ function isMatchingPendingResolve(pending: ChoicePending, action: GameAction): b
       return action.type === "RESOLVE_CHOOSE_SILENCE_HOST";
     case "choose-bounce-card":
       return action.type === "RESOLVE_CHOOSE_BOUNCE_CARD";
+    case "replace-ko-active":
+      return action.type === "RESOLVE_REPLACE_KO_ACTIVE";
+    case "tag-out-active":
+      return action.type === "RESOLVE_TAG_OUT";
   }
 }
 
@@ -161,10 +198,32 @@ function applyAction(draft: Draft, action: GameAction, rng: RNG): GameError | nu
   switch (action.type) {
     case "ROLL_DICE":
       return rollDice(draft, action.playerId, rng);
+    case "REROLL_DICE":
+      return rerollDice(draft, action.playerId, action.dieIds, rng);
     case "ABSORB_SYMBOL":
       return absorbSymbol(draft, action.playerId, action.symbolId, action.creatureId);
     case "ATTACK":
       return attack(draft, action.playerId, action.attackerId, action.attackId, action.targetId);
+    case "TAG":
+      return tag(draft, action.playerId, action.reserveCreatureId);
+    case "RESOLVE_REPLACE_KO_ACTIVE":
+      return resolveReplaceKoActive(draft, action.playerId, action.creatureId);
+    case "RESOLVE_TAG_OUT":
+      return resolveTagOut(draft, action.playerId, action.creatureId);
+    case "ASSIST":
+      return assist(draft, action.playerId, action.reserveCreatureId);
+    case "END_SEQUENCE":
+      return endOffensiveSequence(draft, action.playerId);
+    case "USE_FACE":
+      return useFace(draft, action.playerId, action.creatureId);
+    case "USE_TECHNIQUE":
+      return useTechnique(
+        draft,
+        action.playerId,
+        action.creatureId,
+        action.techniqueId,
+        action.secondaryDieId,
+      );
     case "FORGE_CARD":
       return forgeCard(
         draft,
@@ -188,6 +247,12 @@ function applyAction(draft: Draft, action: GameAction, rng: RNG): GameError | nu
         action.cardInstanceId,
         action.declaredTargetCreatureId ?? null,
         action.declaredFaceCardId ?? null,
+        {
+          ...(action.mode !== undefined ? { mode: action.mode } : {}),
+          ...(action.dieId !== undefined ? { dieId: action.dieId } : {}),
+          ...(action.slotIndex !== undefined ? { slotIndex: action.slotIndex } : {}),
+          ...(action.techniqueId !== undefined ? { techniqueId: action.techniqueId } : {}),
+        },
       );
     case "ACTIVATE_RITUAL":
       return activateRitual(
@@ -283,7 +348,7 @@ function applyAction(draft: Draft, action: GameAction, rng: RNG): GameError | nu
     case "ACTIVATE_FACE":
       return activateFace(draft, action.playerId, action.dieId, action.slotIndex);
     case "PASS_PRIORITY":
-      return passPriority(draft, action.playerId);
+      return passPriority(draft, action.playerId, rng);
     case "ADVANCE_PHASE":
       return advancePhase(draft);
     case "END_TURN":

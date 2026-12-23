@@ -3,594 +3,167 @@
 How the game **plays today**. Open this in the app under **Rules**.
 
 <!--
-Agents: this file is the player-facing how-it-plays. Update it in the same
-change as any rules edit that changes play (`.cursor/rules/rulebook.mdc`).
-It is not the design bible and not a card catalogue. Individual cards stay
-in specs 002 / 003 / 004. Unsettled questions stay in OPEN_DESIGN.md.
-Unmodelled print stays in DEFERRED_CATALOGUE.md. Numeric knobs live in
-src/server/model/config.ts (DEFAULT_RULES_CONFIG).
+Agents: player-facing how-it-plays. Update it in the same change as any
+rules edit that changes play (`.cursor/rules/rulebook.mdc`).
+The source for this text is `docs/GAME_STATE.md`. Unsettled questions stay
+in `docs/OPEN_DESIGN.md`. Unmodelled print stays in `docs/DEFERRED_CATALOGUE.md`.
 -->
 
 ---
 
 ## 1. Object of the game
 
-Two players. You win by **defeating the opponent’s legendary creature**
-(Life reduced to 0). Defeating the other two creatures alone does **not**
-win. There is no deck-out loss, no reshuffle, and no secondary victory
-condition.
+Two players each have three Fighters. One is **Active**. Two are **Reserve**. Fighters stay for the whole match.
 
-Every legal squad has **exactly one** legendary. It opens in the **back**
-row; the other two open on the **frontline**. After the match starts, the
-legendary may `[Swap]` / reposition like any other creature.
+You lose when every one of your Fighters is defeated. The other player wins. If both players are in that state on the same check, the player whose turn it is loses. Defeating a Fighter marked legendary does not by itself end the match.
 
-Creature attacks are **one** damage path. Tactics, rituals, faces, equipment,
-and statuses may also deal the damage that ends the match.
-
----
+Drawing a card when your deck is empty loses. There is no reshuffle. Milling cards does not lose the match by itself.
 
 ## 2. What you bring
 
-Each player’s loadout is:
+Each player brings three Fighters, one die for each Fighter, and one shared deck of 30 to 40 cards. A deck has at most 3 copies of one card. A tag-fighter deck may include at most 9 Combat cards in total. Parry, Brace (the Block card), and Shift count. Counter does not. Shift stays a Modify; its play does not change. The opening hand is 5. There is no maximum hand size.
 
-| Piece | Rule |
-|---|---|
-| Squad | Exactly **3** creatures, including **exactly 1** legendary |
-| Tactics deck | **40–50** cards, **≤3** copies of the same card id |
-| Face deck | **≤12** face cards, **≤3** sharing one attribute |
-| Opening dice | Two d6 layouts (`startingDice`) |
+A deck may also include at most 2 EX cards for each Fighter, counted separately. Two for Magnus and two for Vega are allowed. Three copies of one EX card are not, even though another card may still have 3 copies. An EX card may name a Fighter who is not in your squad. You still cannot play it unless that Fighter is on your squad, alive, and your Active Fighter.
 
-Tactics cards always have both a **play** region and a **forge** region. On
-each use you pick one: play **or** forge, never both. Any hand card may
-instead be spent to **Overcharge** (see §11) — still one use: play, forge, or
-Overcharge, never two.
+Cards are **Response** or **Modify**. An EX card is a Modify, not a card type. Tag is an operation, not a card type. Assist is on the Fighter, not a card.
 
-**Opening dice**
-
-- Basics (identity Natural Martial / Wild / Arcane / Luminar / Toxin /
-  Mechanical / Corruption / Darkness, and untyped Shield) may sit on
-  opening slots **without** consuming the face deck. Shield faces are
-  optional; a die may open with none.
-- A named special on an opening slot (including a named natural such as
-  Dawnwright) **must** be in the face deck and starts **installed** (not
-  also in the leftover pool unless the list has another copy of that id).
-- Leftover face-deck rows are the mid-game forge pool.
-- Copying an already-installed matching face (including an opening special)
-  remains legal.
-
-Opening-layout caps (prototype knobs, `ASSUMED` unless noted):
-
-| Knob | Default |
-|---|---|
-| Same attribute on one die | **4** (`DEFINED`) |
-| Named synthetics per player / per die | **2** / **2** |
-| Faces with On roll, convert Choose one, or While showing per die | **2** |
-
-Forbidden Heritage, Pestilent Plague, and Arcane Echo are refused on
-`startingDice` (they may still sit in the face deck for mid-game).
-
-There is **no mulligan**. The opening hand of **5** is the hand you play.
-
----
+The face deck is not used in the online game. It is the future physical card for a face after Replace. Replace writes that face onto the die for the rest of the match. The face that was showing stays showing.
 
 ## 3. The table
 
-Each player has:
+The first Fighter in the squad starts Active, in front. The other two start in Reserve, behind. When the Active Fighter changes, the new Active Fighter moves to the front and every other living Fighter moves behind.
 
-- **Frontline** (2 slots) and **Back** (the third creature at setup is the
-  legendary). Frontline protects the back: a non-Range attack may hit a
-  back-row creature only if that player has **no living frontline**. Range
-  ignores this. Card and face effects that name creatures are not attacks:
-  they ignore this unless print says otherwise. Print that names **each
-  enemy** or **each ally** hits every living creature on that side.
-- **Engine area** for rituals.
-- **Two dice**, each with six faces that reference face cards.
-- Hand, tactics deck (top-first), graveyard, equipment, overloads.
+A hit targets the opponent’s Active Fighter. It does not choose a Fighter who is behind.
 
-Squad order (`creatureIds`) is left-to-right on the battlefield. Opening
-rows ignore squad index for the legendary: it is always placed **back**;
-non-legendaries fill frontline first.
-
----
+When your Active Fighter is defeated and a living Reserve remains, you choose who becomes Active. The defeated Fighter stays defeated. That choice spends no Tag and no Meter. If a decision is already waiting, the choice is skipped. If no living Reserve remains, there is no choice. Defeating a Reserve does not open that choice.
 
 ## 4. Match start
 
-- First player in `playerOrder` takes turn 1, phase **roll**.
-- Opening hand is 5. The first player does **not** draw extra before acting.
-  You draw **2** when **your** turn begins after an opponent’s turn ends.
-- Dice are built from that seat’s `startingDice`. Each seat’s leftover face
-  pool is independent.
+The match starts on turn 1, in the roll. The first player in the setup list takes that turn. Both players are dealt their opening hand of 5. That first player then draws for the start of the turn. The current draw fills the hand to 5, so that opening draw adds nothing.
 
----
+Each player has a Meter pool. It starts at 0. The cap is 8. It is not cleared when the turn ends or when you Tag.
 
 ## 5. Turn structure
 
-Two phases: **Roll → Actions**. End Turn is an **action**, not a phase.
-
-1. **Roll.** Both players’ dice are rolled on **every** roll phase. The turn
-   player issues the single `ROLL_DICE`; the opponent does not click Roll.
-   Each seat randomizes their non-retained dice, banks **their own** usable
-   attributes, and fires **their** On roll / overloads / convert Choose one
-   (including on the opponent’s turn). Geometry still sees both of **that
-   owner’s** showing faces before their On roll.
-   Named specials may produce **more than one pip** from the showing face
-   itself (inherent extra pips — not a `[Generate]` line). **Usable
-   attribute** pips from the roll then **auto-bank** into that seat’s
-   attribute pile (On absorb fires). Some faces print **Choose one** on roll
-   (Sigil Flare, Mainspring, Pyre of Names): **bank this die's pips**, or take
-   the printed payoff and **do not bank** that die (inherent extra pips,
-   showing pip, forge yield, Overcharge are forfeited). It is a real prompt —
-   the die owner picks. The **other** die of that owner banks normally.
-   **Shield** and locked/unusable pips stay in the turn pool. The non-active
-   player cannot absorb during the turn player’s actions, so **off-turn
-   Shield leftover has no absorb window** — it expires or is replaced like
-   other leftovers. Their attributes still auto-bank into their pile.
-   Effect-generated attributes also auto-bank when created. Then the turn
-   enters **actions** (still only the turn player’s window).
-   **While showing** is a continuous stance while that face is the showing
-   face (including retain). Both sides’ showing faces refresh every roll phase,
-   so defensive Reduce on the opponent uses **their new** showing face from
-   this shared roll. It is not a second On-roll trigger.
-   **Retain:** a retained die is never randomized while marked retained. The
-   keep is **not spent** on the opponent’s shared roll (the face stays, and
-   so does retain). It is spent on **your** next roll phase as the turn
-   player.
-2. **Actions.** In any order you may: absorb Shield onto a creature, pay
-   `[Spend]` from your pile (and meet `[Requires]` gates), attack, play, forge,
-   activate a **ready** ritual, retain/release dice, or end the turn.
-
-`[Reroll]` rolls **that one die** again during **actions** (you do not return
-to the roll phase). The **new** showing face fires On roll (and overloads on
-that face), then a usable attribute pip **auto-banks** (On absorb) unless
-that new face offers convert Choose one. The previous roll of that die is not undone: a token
-already in your pile stays, and an unabsorbed leftover (Shield, locked) is
-replaced by the new result rather than sitting beside it. `[Stamp]` is
-different: it re-fires the **current** showing face’s roll effects — On roll,
-overloads on that face, Overcharge pips, forge-yield extra Generate, and
-equipment on-roll-symbol — without changing the face or creating a new rolled
-pip (and without minting a second copy of inherent extra pips). Stamp on a
-convert face opens Choose one again (yield / Overcharge wait until you pick
-bank).
-
-On-roll lines may be **conditional on dice geometry** (your other die’s
-showing attribute, how many faces of this attribute sit on this die, both
-showing faces synthetic). Those are ordinary On-roll conditions, not a new
-phase. Both of that owner’s dice are rolled before their On roll fires, so
-geometry can see both showing faces.
-
-There is no dedicated absorb phase and no leftover-rolled flip. The turn
-pool mainly holds **Shield** (and locked/unusable pips). Attributes live in
-your pile.
-
-Ready rituals may activate during **actions**, not during roll.
-
-If a `pendingDecision` is open (search, discard, choose creature, reaction
-window, …), other match actions wait until it is answered. Those choices are
-part of conducting an effect — they do **not** open a new reaction window.
-
-Print that says you **may** (optional discard, optional reroll, optional
-reposition / swap) includes **Decline**. Declining skips that effect and any
-“if you do” rider. Naming a target for a **mandatory** effect (“choose an
-enemy”, “an allied creature you choose”) is not optional: if a legal target
-exists you must name one; if none exist, the effect whiffs.
-
----
-
-## 6. Symbols and the central split
-
-Every face is attribute-typed except **Shield** (untyped). Attributes are
-Martial, Wild, Toxin, Arcane, Luminar, Mechanical, Corruption, Darkness.
-Costs never require Shield.
-
-**Rolled and effect-generated usable attributes** auto-bank into your pile
-(On absorb fires). Locked/unusable pips and **Shield** stay in the turn pool.
-A die whose showing face offers convert **Choose one** banks only if you pick
-**bank this die's pips**. If you pick the printed payoff, that die’s pips
-from the roll (inherent extra pips, showing pip, forge yield, Overcharge) do
-not bank. The other die is untouched.
-
-`[Requires: …]` is a **gate**: your pile must hold it; it is not spent.
-`[Spend: …]` **burns** from your pile. Resonance wildcards may cover shortfall
-on either. An attack or card may print both. Costs may name attributes and/or
-**Any** (generic pile tokens of any attribute — not Shield, not a ninth
-colour). Named pips are reserved first; leftover tokens cover Any. Unabsorbed
-turn-pool symbols expire at end of turn. There is no “store a symbol.” The only
-way to keep a **die result** across a roll is **retain**.
-
-Shield absorb still names a creature (below).
-
----
-
-## 7. Absorption payoff
-
-- **Attribute** pips from a **roll** or **effect** bank into **your attribute
-  pile** automatically (usable pips only; On absorb fires). The pile persists
-  across turns until spent or removed. Same-turn attack after banking is legal.
-- Each **On absorb** hook (standing ability, face, or overload) fires **at
-  most once per turn** per source, so generated pips cannot re-trigger the same
-  absorb effect in a loop.
-- **Shield** pips grant **immediately** on absorb onto a living owned creature
-  (1 Shield prevents 1 damage, once). Shields stack and persist until spent.
-- Absorbing a Shield is **not** absorbing a Natural; `On absorb Natural`
-  does not fire.
-- Ritual `[Active when: …]` is a **one-time unlock** against your **pile**
-  (Resonance wildcards may help the first time). Once the ritual is **ready**,
-  spending pile tokens elsewhere does not put it back to preparing unless an
-  effect says so. Optional **Spend** on activate still burns from the pile
-  (wildcards may cover shortfall).
-- **`[Drain]`** deals damage to a chosen enemy creature and heals your
-  **most-damaged ally** for the HP actually lost (after Prevent/Shield).
-
-An unabsorbed Shield is wasted: nothing spends Shield from the pool.
-
----
-
-## 8. Playing and forging costs
-
-**Play** burns the tactic’s header `[Spend: …]` from your **attribute pile**.
-**Forge** depends on the forge region’s face kind:
-
-- **Natural forge** is free (no pile burn). Header `[Spend]` still applies when
-  you **play** the card for its effect. Natural `FORGE_CARD` does **not**
-  consume your first-synthetic waiver.
-- **Your first synthetic `FORGE_CARD` each turn is free.** It does not burn
-  header `[Spend]`. Later synthetic `FORGE_CARD`s **this turn** pay as usual
-  (`playCost` minus `forgeDiscountThisTurn` / while-showing `[Discount N] forge`).
-  Ritual / effect `forge-faces` does not count — only player `FORGE_CARD`.
-  Opponent-die synthetic `FORGE_CARD` uses the same waiver. The waiver clears
-  on `END_TURN` with the other ThisTurn bags.
-- **Discounts** (`[Discount N]`) cut N tokens from the header pile total
-  (minimum 0). Discount reduces **Any** pips first, then named attributes, so
-  `[Spend: Arcane + 2 x Any]` with Discount 1 still needs the Arcane plus one
-  Any. After discount you still pay with attributes that appear on the printed
-  cost, without exceeding each named attribute’s printed count — e.g. cost
-  `1 Arcane + 1 Corruption` with discount 1 needs **one** token: either Arcane
-  or Corruption. Any pips may be paid with any attribute leftover after named
-  pips. Spend of Any burns leftover tokens in attribute order (Martial first)
-  until a picker exists. **On roll** `[Discount N]` (no **forge** word) cheapens
-  the next **play** this turn. `[Discount N] forge` cheapens the next **paid**
-  synthetic `FORGE_CARD`. Play-cost discounts do not apply to forge; forge has a
-  separate one-turn discount from some gear that applies only to synthetic
-  forge (natural is already free and does not consume that discount). The free
-  first synthetic does **not** consume `forgeDiscountThisTurn` or while-showing
-  forge discount — save it for a later synthetic. That waiver is **not** a
-  consumed forge discount, so the immediate own-die synthetic bank (§11) still
-  applies. A synthetic install that **consumes** a forge discount does **not**
-  also get that bank — Discount 1 on a 2-cost Mechanical synthetic with 1 pip
-  in the pile spends that pip.
-  `[Discount]` never reduces a `[Requires]` gate.
-- Attacks (`[Requires]` gate and `[Spend]` discards) and ritual Active-when /
-  activate Spend also use the pile (see §6). A card may print header
-  `[Spend]` **and** a `[Requires]` gate; tokens stay unless Spend also names them.
-- Reactions pay pile costs during a reaction window.
-- Turn end is voluntary (`END_TURN`) or from effects that say so.
-
----
-
-## 9. Playing cards
-
-During actions (or as a legal reaction — §15):
-
-| Kind | What happens |
-|---|---|
-| Instant | Must meet any `[Requires]` gate, then pays header `[Spend]`, then resolves. |
-| Reaction | From hand, only while a reaction window is open and the response is legal. |
-| Equipment | Attaches to a creature; stays until destroyed or the host dies. Friendly vs opponent targeting is printed. |
-| Overload | Attaches to a **face card** (shared definition), not a physical die slot. Capacity is per face card. |
-| Ritual | Enters the engine area (see §10). |
-
-`[Spend]` burns from your **attribute pile** (wildcards may cover shortfall).
-`[Requires]` on an attack **or on a card’s effect** is a gate: the pile must
-hold it (wildcards may cover), and those tokens stay unless a `[Spend]` also
-names them. `[Discount]` reduces header Spend only — never the Requires gate.
-Forge does not check a card’s effect `[Requires]` (play vs forge is exclusive).
-
-Discard-from-hand effects **draw first**, then the player **names** which
-cards to discard. The engine never auto-discards the front of the hand.
-Optional `you may [Discard N]` lets you name fewer cards, including none.
-
-**Mill** puts cards from the **top of a tactics deck** into that deck’s
-owner’s graveyard. It is not discard-from-hand. An empty or short deck
-mills what remains (including nothing). There is no deck-out loss.
-
-Empty deck: draws quietly do nothing. No loss, no reshuffle.
-
----
-
-## 10. Rituals
-
-Played onto the engine area, not resolved from hand like an Instant.
-
-| Orientation | Meaning |
-|---|---|
-| Preparing | Owner’s attribute pile has not yet met Active-when (one-time unlock) |
-| Ready | Active-when unlocked once (or no Active-when); standing abilities on; may activate if print has an activate body |
-| Exhausted | Used this turn (once-per-turn rituals) |
-
-Rituals with no Active-when become ready on place. Otherwise the owner’s
-**attribute pile** must meet the printed Active-when **once** to unlock ready.
-Optional **Spend** on activate burns from that pile only.
-
-At the start of your turn, exhausted rituals come off exhausted and return to
-**ready** (they were already unlocked). Only rituals still in **preparing**
-need the pile gate.
-
-**Continuous** and **Reaction** rituals stay on the field. Activating (if they
-have an activate body) exhausts them until the owner's next turn.
-**Ritual / Instant** is retired from play; a leftover instant-subtype ritual
-still leaves for the graveyard after one activation.
-
-Reaction rituals may still respond in a reaction window from the field while
-**ready**. Standing triggers fire while **ready** and do not spend Active-when
-/ Spend.
-
-Destroying an opposing field ritual, attached equipment, or attached overload
-is not negate. Negate answers chain links; destroy answers a card already on
-the field. When an effect names `[Destroy Ritual]`, `[Destroy Equipment]`, or
-`[Destroy Overload]` your opponent controls, you pick one opposing card of that
-kind (always a prompt if at least one exists, including exactly one). An empty
-opposing field is a legal whiff.
-
-**Bounce** answers the same opposing field cards — ritual, equipment, or
-overload — but the chosen card **returns to its owner’s hand** instead of the
-graveyard. Detach first (equipment off the creature, overload off the face,
-ritual off the field). Preparing, ready, and exhausted rituals are all legal.
-Bounce is not discard and does not negate a chain link. An empty legal set is
-a legal whiff; if at least one eligible card exists you always pick.
-
----
-
-## 11. Forging
-
-During actions, `FORGE_CARD` installs a face from your leftover pool **or**
-copies an already-installed matching face onto a legal slot. **Natural** forge
-regions install for free (and never consume the first-synthetic waiver).
-**Your first synthetic `FORGE_CARD` each turn is free**; later synthetics this
-turn burn the card’s header `[Spend]` from your pile. Forge does **not** open
-a reaction window.
-
-You draw **one card per face installed** (own die or opponent’s). Empty
-deck still fails the draw quietly. This draw is a forge rule, not card text.
-
-**Own-die forge yield:** When you install a face onto **your own** die (via
-`FORGE_CARD` or a forge-faces effect), that slot gains **forge yield**. While
-that forged face is showing after your roll, you also generate one extra pip of
-its attribute (same auto-bank path as effect Generate), **unless** you pick
-the convert payoff on that showing face (Choose one). Shield / untyped faces
-grant no yield. Opponent-die installs (Corruption harassment) do **not** gain
-yield. Overwriting or peeling a slot clears yield unless the new install
-re-sets it.
-
-**Synthetic forge bank:** On a successful own-die **synthetic** `FORGE_CARD`
-only, you also bank one of the forged face’s attribute into your pile **per
-face installed** (immediate payoff), **unless this install consumed a forge
-discount**. The free first synthetic is not a consumed discount, so it **still
-banks**. Natural forge stays free install + draw + yield with no immediate
-bank. Discount and the bank do not stack on the same card.
-
-**Forge bonus effects.** Some cards print extra keyword clauses on the forge
-line (for example `[Forge] … [Empower 1].`). Those resolve **immediately after
-a successful `FORGE_CARD`**, still **without** a reaction window. They do
-**not** run if you play the card for its effect region (or attach /
-Overcharge). Play vs forge vs Overcharge remains exclusive — you still choose
-one use.
-
-Some faces **stay locked** on a slot for printed turns after install
-(forge-lock). That is not retain.
-
-**Desynthesis.** `[Desynthesize]` peels a **synthetic** attribute face on
-**any die** (yours or the opponent’s) back to that attribute’s **natural**
-identity face. It is not a forge (no forge-draw) and is **not** `[Reforge]`
-or `[Cross forge]` (overwrite slots on **your** die with synthetics from
-your pool). Stay / forge-lock does not block it. The natural belongs to the
-**die owner**; the displaced synthetic
-returns to its owner’s pool when the last copy leaves, and overloads /
-Overcharge on that orphaned face leave as they do on overwrite. An already
-generated pip on a showing slot stays; the next roll uses the natural.
-
-**Reforge / Cross forge.** `[Reforge N Attr]` on **one of your dice**: replace
-**any** N replaceable faces with N **synthetic** Attr faces from your pool
-(you name the slots and the pool faces). `[Cross forge N Y / Z]` is the same
-except those N slots must currently show **Y**, and the installs are synthetic
-**Z**. Neither is a forge (no forge-draw, no yield, no synthetic bank). Stay /
-cannot-replace slots are illegal. The §9.1 attribute cap still applies to the
-finished die. Displaced faces return to pool when orphaned; their overloads /
-Overcharge leave as on overwrite. Mechanical exclusive. You cannot play a
-Reforge / Cross forge (or a Choose one whose every mode is Reforge / Cross
-forge) when no legal assignment exists — the card stays in hand; it is not
-spent for a silent no-op.
-
-**Choose one.** Some cards (e.g. Tooling Order) and some faces (Sigil Flare,
-Mainspring, Pyre of Names) read "Choose one:" with two modes. You pick exactly
-one; the other is ignored. If only one mode can legally resolve, it is chosen
-automatically. If none can, the Choose one does nothing. On convert faces the
-modes are **bank this die's pips** or the printed payoff (do not bank).
-
-**Overcharge.** Once per turn during actions, you may spend **any** card
-from hand to Overcharge one **attribute face card** installed on your dice
-(not Shield / untyped). That face card gains +1 of the spent card’s
-attribute. The next time **any** of your dice show that face after a roll
-(including a retained keep or an actions-window reroll), **each** showing die
-also `[Generate]`s that pip — the same on-roll Generate path as forge yield /
-overload — **unless** you pick that showing face’s convert payoff (those Overcharge
-pips are forfeited with the rest of that die’s roll). One spend covers every
-copy you have showing. Overcharge does
-**not** pay pile cost, does **not** draw, does **not** set forge yield, and
-does **not** open a reaction window.
-
-Pips sit on the **face card** until the last copy you own leaves the dice
-(overwrite or peel) — the same moment overloads detach. Overwriting one of
-two copies keeps the Overcharge on the remaining copy. Stay / cannot-replace
-does not block Overcharge (you are not replacing the face). Forge kind
-(natural vs synthetic) and forge target (your die vs opponent’s) do **not**
-gate Overcharge. Multiple Overcharges on the same face card stack across
-turns.
-
----
-
-## 12. Overloads
-
-Overloads attach to the face **card**. When the last installed copy of that
-face leaves the dice, its overloads detach to the graveyard.
-
-`On roll` overloads fire during `ROLL_DICE` once per die that shows that
-face card. They do not wait for engine resolution and do not care whether
-the symbol is later absorbed. A later re-roll (including a retained showing
-face) fires again.
-
----
-
-## 13. Combat
-
-- Each living creature may attack **once per turn** during actions, unless an
-  effect grants extra attacks (`[Frenzy]` — Wild exclusive).
-- Fuel is the **owner’s attribute pile**. An attack may print a **`[Requires: …]`
-  gate** (must hold, not spent), a **`[Spend: …]` cost** (burned on declare),
-  or **both**. Basics usually Spend only. Specials typically Require a mix and
-  Spend one of those attributes.
-- Because banking is immediate, you may attack on the same turn you absorb
-  the fuel.
-- Declaring an attack opens a reaction window (§15). Prevent may answer;
-  negate may not.
-- Damage apply order: **`[Reduce]` → prevention → Shield → Life**.
-- `[Reduce N]` subtracts N from that incoming hit (minimum 0) before Prevent
-  and Shield. It applies to any damage that hits the creature, not only
-  attacks. It does not cancel the attack. **While showing** `[Reduce N]` uses
-  the same math for the controller’s living creatures while that face is
-  showing.
-- Pierce / ignore Shield skips that many Shields **without spending them**,
-  after prevention, before remaining Shields and HP. **While showing**
-  `[Pierce N]` applies to the controller’s attacks for as long as the face
-  is showing (every attack, not a one-shot arm).
-- **While showing** `[Empower N]` adds N to the controller’s attacks for as
-  long as the face is showing (every attack, not next-attack-once).
-- Some attacks queue follow-up effects after the damage link.
-
-Enemy creature movement (push) is **not** in the game. Ally reposition is
-Martial’s exclusive (`[Reposition]` / `[Swap]`): frontline ↔ back (swap if the
-frontline is full). Wild’s exclusive is `[Frenzy]` (extra attacks this turn).
-
----
-
-## 14. Damage extras
-
-**Reduce** (incoming hit math — not Prevent):
-
-- `[Reduce N]` on `On take damage:` cuts N from that hit before Prevent and
-  Shield. Optional `, once per turn` is a print qualifier, not a second
-  keyword. Distinct from `[Prevent]` (cancel the next attack) and
-  `[Discount]` (pile costs).
-
-**Prevention** (reaction to an attack declaration — not a proactive buffer):
-
-- `[Prevent]` is **reaction-exclusive**. It grants `attackPreventCount` only
-  while a living **attack** link is on the chain, and only onto **that attack’s
-  target**. Grants with no attack on the chain whiff (no charge).
-- That charge cancels the next **attack** against the creature (the whole
-  instance, before Shield). Unused charges **expire at end of turn**
-  (`preventExpiry: "end-of-turn"`) — they are not a lasting “arm next attack”
-  you set up on your turn.
-- Toxin ticks, face `[Strike]`, and other effect damage do **not** consume
-  attack-prevent.
-- Prevent reactions (Prismatic Barrier, Sidestep, Luminar Judgement) answer
-  an attack on the chain. Proactive Luminar absorb / attack follow-ups use
-  `[Mark N Shield]` or `[Heal]` instead.
-
-**Toxin:** counters on a creature (soft max **3** per creature; excess from
-`[Mark]` is discarded). At the **end** of **that creature’s owner’s** turn,
-it takes damage equal to its markers, then **all** markers are cleared.
-Markers applied during the owner’s own turn detonate at that same turn’s
-end.
-
-**Silence:** `[Silence]` names an opposing **creature**, **field ritual**, or
-**die slot** (the card lists which). Until the **start of your next turn**
-(the rest of this turn plus the opponent’s intervening turn):
-
-- That host cannot **activate** or **fire its effects**, including inherited
-  ones: a silenced creature’s standing abilities and attached equipment; a
-  silenced showing slot’s face On roll / On absorb, attached overloads, and
-  Overcharge / forge-yield extra pips; a silenced ritual cannot
-  `ACTIVATE_RITUAL`, and a silenced continuous ritual’s standing abilities
-  do not fire. Passive while-attached modifiers from silenced equipment or
-  a silenced continuous ritual do not apply.
-- Rolled **pips still generate**. Attacks may still be **declared**; Strike,
-  Prevent, and Shield still happen. Extra attack effects and follow-ups from
-  a silenced attacker are skipped.
-- Equipment and overloads are not named directly — they are silenced with
-  their host creature or showing slot. Hand, deck, and unattached cards are
-  not silenced.
-
-**Stun** is implemented on dice but **deferred**: nothing applies it.
-
----
-
-## 15. Reaction chain
-
-Yu-Gi-Oh–style stack: last-in, first-out. Costs are paid when the link is
-built; the body runs only after **both** seats `PASS_PRIORITY` in a row.
-
-The turn player starts. After a link is added, priority passes to the
-opponent. Seats alternate. A seat may add another legal reaction after the
-opponent passes.
-
-A window opens **after costs, before the body** for:
-
-- Playing a tactic for its effect
-- Placing a ritual
-- Activating a ready ritual
-- Attaching equipment
-- Attaching an overload
-- Declaring an attack
-
-**Forge does not open a window.**
-
-Legal responders: hand `reaction` cards, and ready ritual-reactions.
-
-| Response | Legal against |
-|---|---|
-| Negate (top card link) | Tactic effect, ritual place/activate, equip, overload — **not** attacks |
-| Negate ritual | Ritual place or activate only |
-| Prevent | Attack declaration (reaction only) |
-
-Once a link is conducting, it runs to completion. A negated card link keeps
-its costs paid and skips the body.
-
----
-
-## 16. Retain
-
-Per die you own, you may mark it retained (or release it) with `RETAIN_DIE`,
-in any phase, including before you roll.
-
-A retained die is never randomized while marked retained. The keep survives
-the opponent’s shared roll without spending; on **your** next roll phase it
-still generates that symbol, then retention clears. It does not persist turn
-after turn unless you set it again. Stunned dice cannot be retained. Setting
-retain needs a known showing face.
-
----
-
-## 17. What this rulebook is not
-
-Do not treat the following as current play:
-
-- Bible §16’s longer phase list (Absorption as its own step) — **overridden**
-  by Roll → Actions.
-- Storing a symbol for later — **dropped**; only retain a die remains.
-- Mulligan, deck-out, stun application, enemy push, a fuel cap on absorbed
-  tokens — not in play (stun/push/cap: deferred or open).
-- Catalogue English that is parked in `DEFERRED_CATALOGUE.md` — not a silent
-  engine effect.
-
----
-
-<!--
-Related docs (agents):
-- competitive_dice_game_agent_bible.md — design canon
-- docs/OPEN_DESIGN.md — OPEN / ASSUMED / DECIDED
-- docs/DEFERRED_CATALOGUE.md — unmodelled print
-- docs/KEYWORDS.md — print keywords (appended on the Rules tab)
-- docs/ARCHITECTURE.md — software advance path
-- src/server/model/config.ts — numeric knobs
-- specs 008–015 — chain, prevent, hooks, strip/destroy, vocabulary, markers, mill
--->
+A turn has two phases: **roll**, then **actions**. Ending the turn is an action, not a third phase.
+
+On your roll, you roll both players’ dice, including Reserve and defeated Fighters, and you stay in the roll. You may then reroll any number of your own dice once. That reroll does not roll the opponent’s dice, and it moves you into actions. There is no second reroll. You may instead continue into actions without rerolling. The roll does not absorb symbols.
+
+A match uses one turn-start draw rule. Draw a fixed number: you draw that many cards at the start of your turn. Draw up to a number: you draw until your hand has that many cards, and you draw nothing when it already does. The current match draws until your hand has 5 cards. A match never uses both rules.
+
+Cards you played during the opponent's turn are drawn back when your turn starts, if that draw would otherwise be smaller than the number you played. A hand that already has 5 cards still draws those cards back. A finisher that hands you the turn uses this same draw.
+
+When you end the turn, the opponent becomes the active player, the turn number goes up by 1, that player draws for the start of their turn, victory is checked, and the phase becomes roll.
+
+An extra actions phase is not that. It is another actions window for the same player, on the same turn, after a sequence ends. You do not draw, the turn number does not go up, and you do not get another opening reroll. Section 13 says when you get one.
+
+## 6. Meter
+
+A sequence hit that resolves, is not negated, and whose target is not already defeated spends that hit’s Meter cost first. If the spend fails, the hit does not grant Meter and does not apply its effects. If it succeeds, you gain the hit’s printed Meter gain, and also 2, 3, or 4 when the hit is light, medium, or heavy. The owner of the Fighter you hit gains 1. This is not Meter per damage.
+
+Light, medium, and heavy do not set the damage. The damage is the printed `[Strike N]`.
+
+Playing a card spends its Meter cost when the play is legal, before anyone else can answer. An illegal play spends nothing. An exceptional mode also spends its extra Meter. An Assist spends Meter only when that Assist prints a cost greater than 0. A Tag switch does not spend Meter.
+
+A sequence hit’s Meter is a different payment. It is spent when that hit resolves and is not negated, as the first paragraph says. An EX card spends its own Meter when you play it. The hit it replaces does not also spend or grant its sequence-hit Meter.
+
+Crushing Throw and Air Launcher each cost 8 Meter, the whole pool, paid when you play them. Open Palm costs 2 Meter whenever you play it. You choose one of your dice, then `[Choose face]` on that die. That face becomes the one showing. Call Out spends 2 Meter. That is an exceptional cost. A later Parry or Counter does not give that Meter back. You cannot spend the same Meter twice.
+
+## 7. The sequence
+
+The sequence is not a phase. It is **open** or in **combo**.
+
+Entering actions makes you the Aggressor and opens the sequence. Only the Aggressor declares hits. From open, the only legal role is starter. From combo, the legal roles are extender and finisher. Tag on this turn leaves those roles as they are.
+
+A face action uses the showing face of one of your Fighters. That Fighter may be Active, Reserve, or defeated. A Technique is only the Active Fighter. It uses two different dice you own that are showing a face. One of those dice is showing the Technique’s primary face. The other matches the Technique. Either of those faces may be the Active Fighter’s. One showing face cannot fill both inputs. The Technique’s sequence role is what the sequence checks. Both target the opponent’s Active Fighter when the hit resolves. Tag, Call Out, and `[Tag out]` that resolve before the hit change who that is, so the hit lands on the new Active Fighter. Shift is what aims that hit at a chosen Fighter instead. When more than one Shift aims that hit, the last one played is the aim that stays.
+
+The other face matches that Technique by any punch, any kick, any light, any medium, or any heavy, or by one strength together with one strike. It is not a movement face.
+
+Ryu Form’s Replace writes Form onto the chosen slot for the rest of the match. The slot that was showing stays the showing slot. Form opens the sequence when that slot is the one showing and the sequence is still open. A later roll can show a different slot. A starter is still illegal once the sequence is in combo.
+
+The die stays showing after a face action or a Technique. Declaring a face spends that face for another hit. Declaring a Technique spends that Technique. A face already used as a hit can still be a Technique's primary. That same showing face can be the primary of another Technique in this sequence. The secondary face stays available for its own hit and for another Technique.
+
+A starter or extender that hits and does not end the sequence adds 1 to your combo and sets the sequence to combo. You stay the Aggressor. A starter that hits Ryu while he is the Active Fighter deals half that Strike, rounded down, on every turn he is Active, including each time he tags in. An extender or a finisher that hits him deals its full Strike. When your Active Fighter is a Grappler, that Grappler’s first Starter of the turn against that Ryu does not hit: it deals no damage, grants no Meter, and leaves the sequence open. The face you use can belong to another Fighter. The next Starter hits at half damage and enters combo. Each later turn Ryu is Active asks for those two Starters again. When your Active Fighter is not a Grappler, one Starter hits him and enters combo.
+
+Grab hits Magnus executes, and Techniques Magnus executes, deal +1 damage. A Technique whose first face is a grab still deals that +1 once. The +1 is part of the damage when the hit conducts, including when an EX card replaced that hit. A negated or whiffed action still deals no damage. When the opponent starts a sequence with a light punch or a light kick, Magnus deals +2 damage on his next attack on his next turn. That next attack can be a face hit, a Technique, or a hit Assist he is the source of, including damage an EX card substituted onto it. The +2 stacks with the +1 when that attack is a grab hit or a Technique. A later light punch or light kick starter before he spends it keeps the bonus at +2 for the following turn. The +2 does nothing on the turn the opponent opened. If he does not attack on the turn it is available, it expires. A defeated Magnus does not gain it. Ryu’s half-damage starters and the Grappler’s first-starter whiff are unchanged.
+
+When Vega is your Active Fighter and an opponent’s effect would end your sequence, you start a new sequence if you can still declare a starter. The sequence is open and your combo is 0. You stay the active player. Hits and Techniques you already used stay spent, including the hit they stopped. That hit deals no damage. Meter you already gained stays. The next hit must be a starter. An extender or a finisher is illegal until that starter hits. A starter, face, or Technique you already used is illegal. If no starter is left, the turn is handed over. This does not apply while Vega is Reserve, or after she is defeated. Your own finisher, and your choice to end the sequence, still hand the turn over.
+
+A finisher ends the sequence. You may also end the sequence yourself. Ending a sequence hands the turn to the opponent, unless an extra actions phase is waiting. Then the sequence still ends, and you take that extra actions phase instead of handing the turn over. Whether every other sequence end is a different operation from ending a turn is not decided. Until it is, every other end is that one handoff.
+
+You may replace a hit you just declared with an EX card, as section 13 describes. The replaced hit does not deal its own Strike. If it is not negated, it still counts as the sequence role it was declared as. A finisher still ends the sequence.
+
+Defeating a Fighter clears that owner’s combo. A starter or extender that caused the defeat still enters combo, and the player who hit stays the Aggressor. A finisher that caused the defeat still ends the sequence and hands the turn to the opponent. The Active-Fighter replacement in section 3 still applies.
+
+## 8. Tag
+
+Tag is your action during actions, at most once per turn. It is legal in an opening window or a closing window.
+
+The opening window is before any face, Technique, Assist, card, or sequence end. The closing window is while you are the Aggressor and the sequence is in combo. A Chain, a pending decision, a second Tag, or a finisher already resolved this turn closes both windows.
+
+The chosen Fighter must be a living Reserve and must not be locked from Tagging in. Your Active Fighter must not be defeated. Tag enters the Chain. If it resolves and is not negated, that Reserve becomes Active, the previous Active becomes Reserve, and your combo becomes 0. Meter is not spent. A Tag declared in the closing window ends the turn after the switch.
+
+`[Tag out]` is different. It asks the opponent to choose a living Reserve to become their Active Fighter. It does not spend Tag or Meter. If that effect says the Fighter who left cannot Tag in, that Fighter cannot Tag in on the controller’s next turn. The lock ends when that turn ends. No living Reserve: nothing happens. A Fighter who is already defeated is not the target.
+
+## 9. Assist
+
+Assist names one of your Fighters who is not Active. That Fighter may be defeated. The Active Fighter cannot Assist. Each such Fighter can Assist once per turn.
+
+A hit Assist is legal on your turn during actions, while you are the Aggressor, and only when that hit’s sequence role fits. It is not legal while answering a Chain. Vega Cross is an extender: light punch, `[Strike 2]`. Ryu Seal is a finisher: medium punch, `[Strike 3]`. The hit aims at the opponent’s Active Fighter. It deals that Strike, counts for combo, and grants Meter from its strength. A finisher ends the sequence, so the turn is handed to the opponent. A finisher and an extender are legal only in combo, with no Chain open. Tag on this turn leaves those roles as they are.
+
+An Assist that is not a hit can be declared on your turn, or while you have priority and an opponent’s sequence hit or Technique is on the Chain. Magnus Wall is that kind. Its print is `When attacked: [Redirect 4] to this fighter.` `[Redirect 4]` sends 4 of the next attack damage in that Chain to Magnus. A hit and a Technique both count. Damage above 4 stays on the Fighter who was hit. The redirect ends when that Chain ends.
+
+## 10. The Chain
+
+A face action, a Technique, a hit Assist, Tag, a Response, and a Modify wait on the Chain before they take effect. The Chain is a stack. The last object added is the top.
+
+The player who added the object acts first. That player may add another legal object or pass. A pass gives priority to the opponent. Two passes in a row, with nothing added between them, resolve the Chain from the top down. No new window opens between objects.
+
+While the Chain is waiting, the player with priority may pass, play a Response, play a Modify that names what it changes, declare an Assist that is not a hit, or play an EX card when section 13 says that play is legal. A face action, a Technique, ending the sequence, and Tag are not legal then.
+
+A Response is legal only when an opponent’s object is on the Chain and is not already negated. `[Counter]` negates the top card. It does not negate a hit, and it does not end the sequence. It is also not legal when the top object is an EX card. `[Parry]` negates a hit that would damage your Fighter, including a hit an EX card replaced, and leaves you offensive. It ends the sequence, so the turn is handed to the opponent, unless an extra actions phase is waiting. When Vega is the Active Fighter of the sequence and she can still declare a starter, that handoff starts a new sequence instead, as section 7 describes. `[Block N]` uses the same target. Brace is `[Block 2]`. It lowers the next damage by N. It does not cancel the hit. Other Responses and Modifies are unchanged.
+
+A card’s Meter is spent when you play it, and only if that play is legal. A hit’s Meter is spent when the hit resolves and is not negated. A hit an EX card replaced does not spend or grant that hit Meter. Meter spent on the EX card is not returned if the hit is later negated.
+
+A one-shot card leaves your hand for the graveyard when you play it. A Moveset stays in hand until it resolves, then attaches to the Fighter. A negated object does not apply its effects. A negated hit does not add combo.
+
+## 11. Damage
+
+Damage is applied in this order:
+
+1. `[Redirect N]` on a living ally takes up to N of this attack damage, when this damage is a hit or a Technique in the Chain where that redirect was armed. That ally takes that much. The rest stays here. The redirect is then spent.
+2. Bonus damage on the next hit is added once.
+3. `[Block N]` is subtracted once. While a face is showing a reduction, and a standing reduction on taking damage, are the same kind of reduction. They lower damage. They do not cancel the hit.
+4. What remains is added to the Fighter’s damage. The Fighter is defeated when damage reaches that Fighter’s life.
+
+`[Parry]` cancels the waiting hit before this damage is applied.
+
+## 12. Cards
+
+A draw is not attached to a Fighter, and a draw does not happen again and again without a restriction or a condition. An attached draw is acceptable as part of a Technique or an Assist, and also when it has a restriction, such as draw 2 and discard 1, or pay Meter to draw that many cards. Those amounts are examples.
+
+Anchor is a Modify you play on your turn. When it resolves, choose one: `[Draw 2]; [Discard 1]`. Or spend 4 Meter: `[Draw 3]; [Discard 1]`. You draw first, then you choose the card you discard. The 4 Meter is spent when you choose that option. If you have less than 4 Meter, you draw 2 and discard 1.
+
+## 13. EX
+
+EX is a Modify you play on a hit you just declared, while you still have priority and that hit is the top of the Chain. You have not passed yet, and that hit is still the top object. The hit is yours, it is not negated, and it matches that card. After you pass, or after anything else is added above the hit, that EX card is illegal. It uses the priority you already have.
+
+The card names one Fighter. That Fighter must be your Active Fighter. The hit you replace must be that Fighter’s, and it must match the card: role, strike, and strength. Another Fighter’s hit does not qualify, even when the named Fighter is the one in front. The deck limit in section 2 is separate from this.
+
+Playing it spends its Meter, then puts the EX card on the Chain above the hit. You keep priority. The hit’s printed Strike does not happen. If the hit is a finisher, the sequence still ends. Shift cannot aim that hit. That play is illegal, and the hit stays where it was.
+
+`[Parry]` can still negate that hit. If it does, the EX card’s effect does not happen. The Meter you spent stays spent. `[Counter]` is illegal while an EX card is the top of the Chain. Counter remains illegal against a hit.
+
+**Crushing Throw** is Magnus’s EX card. It costs 8 Meter. Magnus must be your Active Fighter, and the hit must be Magnus’s heavy punch finisher. Power Bomb is that kind of hit. The printed Strike is replaced by `[Strike 6]`, then you reroll Magnus’s die twice, then `[Strike 2]` for each of those two rolls that lands on Grab. Both rolls count, and the die ends on the second roll. Only Magnus’s die rolls. Then Magnus cannot attack on your next turn.
+
+That ban is your next turn. An extra actions phase on this turn is still this turn, so Magnus can still attack during it. On the banned turn, Magnus cannot use a face, a Technique, or a hit Assist. You can still play Responses. Magnus can still use a non-hit Assist. You can still Tag. Your other Fighters can still attack. If the hit was negated, the ban does not start.
+
+**Air Launcher** is Vega’s EX card. It costs 8 Meter. Vega must be your Active Fighter, and the hit must be Vega’s kick finisher of any strength. Chase Kick is that kind of hit. The printed Strike is replaced by `[Strike 3]`. Then you reroll each of your dice once, including Reserve and defeated Fighters. The opponent’s dice stay as they are. This is not your once-per-turn reroll, and you do not get another opening reroll. Then you take one extra actions phase.
+
+The sequence still ends, because the hit was a finisher. When it would hand the turn over, you stay the active player and start that extra actions phase. The turn number stays, you do not draw, and you do not reroll for the opening of a turn. One Air Launcher gives one extra phase. Playing it again on a later sequence can give another. Choosing to end the turn does not spend a stored extra phase. The extra phase is not a new turn. If the hit was negated, you do not get the phase.
+
+Tag Skirmish includes one copy of each of these cards.
+
+## 14. What this rulebook is not
+
+There is no attribute pile, no turn-pool symbols, no Shield resource, no Ritual, and no Overload. Range and Reposition are not used. Dodge is not a current effect. Empower, Pierce, Desynthesize, Convert, and attribute-only verbs are not current print.

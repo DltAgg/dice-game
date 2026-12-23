@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  attackIsFuelled,
   basicAttackOf,
   canAbsorbSymbol,
   canResolvePlayEffects,
@@ -9,15 +8,19 @@ import {
   getCreatureDefinition,
   hasPlayableEffect,
   isAttributeSymbol,
+  legalModifyPlays,
   isEnabledHandReaction,
+  isLegalExPlay,
   isUnabsorbedPoolSymbol,
   hasLegalReactionOffer,
   legalCreaturesForFilter,
   legalTargetsFor,
   slotCannotBeReplacedByForge,
   TURN_PHASE_ORDER,
+  openingRollDone,
   type CardInstance,
   type CardInstanceId,
+  type CreatureId,
   type CreatureState,
   type DieId,
   type FaceCardId,
@@ -29,17 +32,18 @@ import { useDeckStore } from "@client/store/deckStore";
 import { PROTOTYPE_SAVED_DECK_ID, validateSavedDeck } from "@client/decks";
 import { actingPlayerIdOf, localSeatCanAct, localSeatIsPendingChooser, seatedAction } from "./seatGate";
 import { AttackArrowOverlay } from "./board/AttackArrowOverlay";
-import { Battlefield } from "./board/Battlefield";
+import { MatchTable } from "./board/MatchTable";
+import { isTagSkirmishMatch } from "./board/tagAssistLegality";
 import { ErrorSnackbar } from "./board/ErrorSnackbar";
-import { FaceCardsInPlay } from "./board/FaceCardsInPlay";
 import { HandStrip } from "./board/HandStrip";
+import { ModifyPlayPrompt } from "./board/ModifyPlayPrompt";
 import { MatchNotReady } from "./board/MatchNotReady";
-import { PhaseBar } from "./board/PhaseBar";
 import { SpectatorSeatDock } from "./board/SpectatorSeatDock";
 import { SymbolPool } from "./board/SymbolPool";
 import { ZoneDocks } from "./board/ZoneDocks";
 import { collectAttackArrows, creatureHasArmedAttack } from "./intents/attack";
 import { hintFor } from "./intents/hintFor";
+import { immediateMovesetChoice, playActionFromModifyChoice } from "./intents/modifyPlay";
 import { selectedHandCardId, type Intent } from "./intents/types";
 import { ChooseAttributeTokensModal } from "./modals/ChooseAttributeTokensModal";
 import { ChooseCreatureModal } from "./modals/ChooseCreatureModal";
@@ -63,10 +67,11 @@ import { MindControlModal } from "./modals/MindControlModal";
 import { OptionalBonusAttackModal } from "./modals/OptionalBonusAttackModal";
 import { OptionalOverchargeModal } from "./modals/OptionalOverchargeModal";
 import { OptionalRerollModal } from "./modals/OptionalRerollModal";
-import { OverchargeFacePick } from "./modals/OverchargeFacePick";
 import { OverloadFacePickModal } from "./modals/OverloadFacePickModal";
 import { PeekDeckModal } from "./modals/PeekDeckModal";
 import { ChooseEffectModePrompt } from "./modals/ChooseEffectModePrompt";
+import { ReplaceKoActivePrompt } from "./modals/ReplaceKoActivePrompt";
+import { TagOutPrompt } from "./modals/TagOutPrompt";
 import { ReplaceSyntheticFacePrompt } from "./modals/ReplaceSyntheticFacePrompt";
 import { ReplayGraveyardModal } from "./modals/ReplayGraveyardModal";
 import { SearchPanel } from "./modals/SearchPanel";
@@ -124,6 +129,10 @@ export function MatchBoard() {
     hasLegalReactionOffer(state, pending.priorityPlayerId);
   /** Bottom dock shows this seat's hand/pool — local seat online, priority/active in hotseat. Spectators see both. */
   const dockPlayerId = localPlayerId !== null ? localPlayerId : actingId;
+  const modifyPlay = intent.kind === "play" ? state.cards[intent.cardInstanceId] : undefined;
+  const modifyDef = modifyPlay !== undefined ? getCard(modifyPlay.cardId) : undefined;
+  const modifyChoices =
+    modifyDef?.modifySubject !== undefined ? legalModifyPlays(state, actingId, modifyDef) : [];
 
   const canStartNewMatch = useMemo(() => {
     const p1 = decks.find((deck) => deck.id === p1DeckId);
@@ -232,7 +241,8 @@ export function MatchBoard() {
   }, [intent, state.symbols]);
 
   const goToPhase = (target: TurnPhase) => {
-    if (!canAct || finished || pending !== null || phase === "roll") return;
+    if (!canAct || finished || pending !== null) return;
+    if (phase === "roll" && !openingRollDone(state)) return;
     const from = TURN_PHASE_ORDER.indexOf(phase);
     const to = TURN_PHASE_ORDER.indexOf(target);
     if (to <= from) return;
@@ -273,7 +283,6 @@ export function MatchBoard() {
       const def = getCreatureDefinition(attacker.definitionId);
       const basic = def !== undefined ? basicAttackOf(def) : undefined;
       if (basic === undefined) return;
-      if (!attackIsFuelled(state.players[pending.controllerId]?.attributePool ?? {}, basic)) return;
       if (!legalTargetsFor(state, pending.creatureId, basic).includes(creature.id)) return;
       tryDispatch({
         type: "RESOLVE_OPTIONAL_BONUS_ATTACK",
@@ -339,6 +348,20 @@ export function MatchBoard() {
     }
   };
 
+  const offerModify = (playerId: typeof actingId, card: CardInstance): boolean => {
+    const def = getCard(card.cardId);
+    if (def?.modifySubject === undefined) return false;
+    const plays = legalModifyPlays(state, playerId, def);
+    if (plays.length === 0) return false;
+    const immediate = immediateMovesetChoice(def, plays);
+    if (immediate !== null) {
+      tryDispatch(playActionFromModifyChoice(playerId, card.id, immediate));
+    } else {
+      setIntent({ kind: "play", cardInstanceId: card.id });
+    }
+    return true;
+  };
+
   const beginPlay = (card: CardInstance) => {
     if (!canAct) return;
     if (finished) return;
@@ -347,7 +370,12 @@ export function MatchBoard() {
     if (pending?.type === "reaction-priority") {
       if (card.ownerId !== actingId) return;
       if (localPlayerId !== null && localPlayerId !== pending.priorityPlayerId) return;
+      if (offerModify(actingId, card)) return;
       const def = getCard(card.cardId);
+      if (def !== undefined && isLegalExPlay(state, actingId, def)) {
+        tryDispatch({ type: "PLAY_CARD", playerId: actingId, cardInstanceId: card.id });
+        return;
+      }
       if (def === undefined || !isEnabledHandReaction(state, actingId, def)) return;
       tryDispatch({ type: "PLAY_CARD", playerId: actingId, cardInstanceId: card.id });
       return;
@@ -355,7 +383,12 @@ export function MatchBoard() {
 
     if (card.ownerId !== activeId || pending !== null || phase !== "actions") return;
     const def = getCard(card.cardId);
-    if (def === undefined || !hasPlayableEffect(def) || !canResolvePlayEffects(state, activeId, def)) return;
+    if (def === undefined || !hasPlayableEffect(def)) return;
+    if (def.modifySubject !== undefined) {
+      offerModify(activeId, card);
+      return;
+    }
+    if (!canResolvePlayEffects(state, activeId, def)) return;
 
     if (def.ritual !== undefined) {
       tryDispatch({ type: "PLAY_CARD", playerId: activeId, cardInstanceId: card.id });
@@ -386,12 +419,6 @@ export function MatchBoard() {
     if (finished || pending?.type !== "reaction-priority") return;
     if (!canAct) return;
     tryDispatch({ type: "PASS_PRIORITY", playerId: actingId });
-  };
-
-  const beginForgeOrOvercharge = (kind: "forge" | "overcharge", card: CardInstance) => {
-    if (!canAct) return;
-    if (card.ownerId !== activeId || finished || pending !== null || phase !== "actions") return;
-    setIntent({ kind, cardInstanceId: card.id });
   };
 
   const confirmForgeFace = (faceCardId: FaceCardId) => {
@@ -442,10 +469,46 @@ export function MatchBoard() {
 
   const winnerLabel =
     finished && state.winner !== null
-      ? `${state.winner} wins — opposing legendary defeated`
+      ? `${state.winner} wins`
       : finished
         ? "Match finished"
         : null;
+
+  const tagSkirmish = isTagSkirmishMatch(state);
+
+  const onTagReserve = (reserveCreatureId: CreatureId) => {
+    tryDispatch({ type: "TAG", playerId: activeId, reserveCreatureId });
+  };
+
+  const onAssistReserve = (reserveCreatureId: CreatureId) => {
+    if (isSpectator) return;
+    tryDispatch({ type: "ASSIST", playerId: actingId, reserveCreatureId });
+  };
+
+  const canEndSequence =
+    canAct &&
+    state.phase === "actions" &&
+    state.pendingDecision === null &&
+    state.offensiveState === "combo" &&
+    state.aggressorPlayerId === actingId;
+
+  const onEndSequence = () => {
+    tryDispatch({ type: "END_SEQUENCE", playerId: actingId });
+  };
+
+  const onUseFace = (creatureId: CreatureId) => {
+    tryDispatch({ type: "USE_FACE", playerId: actingId, creatureId });
+  };
+
+  const onUseTechnique = (creatureId: CreatureId, techniqueId: string, secondaryDieId: DieId) => {
+    tryDispatch({
+      type: "USE_TECHNIQUE",
+      playerId: actingId,
+      creatureId,
+      techniqueId,
+      secondaryDieId,
+    });
+  };
 
   const localDeckId = mode === "host" ? p1DeckId : mode === "client" ? p2DeckId : null;
   const localDeckName =
@@ -779,7 +842,7 @@ export function MatchBoard() {
         />
       )}
       {pending?.type === "choose-attribute-tokens" && !isPendingChooser && (
-        <WaitingBanner>Opponent is choosing pips from an attribute pile.</WaitingBanner>
+        <WaitingBanner>Opponent is choosing leftover pips.</WaitingBanner>
       )}
 
       {pending?.type === "forge-faces" && isPendingChooser && (
@@ -1185,6 +1248,27 @@ export function MatchBoard() {
         <WaitingBanner>Opponent may declare a bonus basic attack.</WaitingBanner>
       )}
 
+      {pending?.type === "replace-ko-active" && (
+        <ReplaceKoActivePrompt
+          state={state}
+          pending={pending}
+          isChooser={isPendingChooser}
+          onPick={(creatureId) =>
+            tryDispatch({ type: "RESOLVE_REPLACE_KO_ACTIVE", playerId: pending.controllerId, creatureId })
+          }
+        />
+      )}
+      {pending?.type === "tag-out-active" && (
+        <TagOutPrompt
+          state={state}
+          pending={pending}
+          isChooser={isPendingChooser}
+          onPick={(creatureId) =>
+            tryDispatch({ type: "RESOLVE_TAG_OUT", playerId: pending.controllerId, creatureId })
+          }
+        />
+      )}
+
       {reactionPriorityLive && !isPendingChooser && (
         <WaitingBanner>
           {`${pending.priorityPlayerId} holds reaction priority — they may respond or Pass.`}
@@ -1200,23 +1284,6 @@ export function MatchBoard() {
           onCancel={clearIntent}
         />
       )}
-      {intent.kind === "overcharge" && (
-        <OverchargeFacePick
-          state={state}
-          playerId={activeId}
-          cardInstanceId={intent.cardInstanceId}
-          onPick={(faceCardId) =>
-            tryDispatch({
-              type: "OVERCHARGE_CARD",
-              playerId: activeId,
-              cardInstanceId: intent.cardInstanceId,
-              faceCardId,
-            })
-          }
-          onCancel={clearIntent}
-        />
-      )}
-
       {overloadNeedsFace && intent.kind === "play" && (
         <OverloadFacePickModal
           state={state}
@@ -1240,8 +1307,6 @@ export function MatchBoard() {
         <FacePickModal
           state={state}
           playerId={activeId}
-          kind={forgeDef.forge.kind}
-          attribute={forgeDef.forge.attribute}
           forgingCard={forgeDef}
           sourceCard={forgeDef}
           subtitle={`${forgeDef.name} forges ${formatForgeLine(forgeDef.forge)}. Pick a face from your face pool (or an already-installed copy) to represent it.`}
@@ -1250,87 +1315,34 @@ export function MatchBoard() {
         />
       )}
 
-      {/* Field (≥70%) + faces (≤30%). Phase bar spans full width between seats. */}
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,30%)] items-stretch gap-x-3 gap-y-4">
-        <Battlefield
-          state={state}
-          playerId={MATCH_P2}
-          label="Player 2"
-          facing="down"
-          intent={intent}
-          absorbArmed={intent.kind === "absorb"}
-          onCreatureClick={onCreatureClick}
-          onAttackChoose={(attackerId, attackId) =>
-            setIntent({ kind: "attack", attackerId, attackId })
-          }
-          onCancelAttack={clearIntent}
-          actingPlayerId={actingId}
-          canAct={canAct}
-          onRitualActivate={(id) =>
-            tryDispatch({ type: "ACTIVATE_RITUAL", playerId: actingId, cardInstanceId: id })
-          }
-        />
-        <FaceCardsInPlay
-          state={state}
-          playerId={MATCH_P2}
-          label="P2 face cards"
-          facing="down"
-          actingPlayerId={actingId}
-          canAct={canAct}
-          onActivateFace={(dieId, slotIndex) =>
-            tryDispatch({
-              type: "ACTIVATE_FACE",
-              playerId: actingId,
-              dieId,
-              slotIndex,
-            })
-          }
-        />
-
-        <div className="col-span-2 min-w-0">
-          <PhaseBar
-            state={state}
-            canAct={canAct}
-            onGoToPhase={goToPhase}
-            onEndTurn={endTurn}
-          />
-        </div>
-
-        <Battlefield
-          state={state}
-          playerId={MATCH_P1}
-          label="Player 1"
-          facing="up"
-          intent={intent}
-          absorbArmed={intent.kind === "absorb"}
-          onCreatureClick={onCreatureClick}
-          onAttackChoose={(attackerId, attackId) =>
-            setIntent({ kind: "attack", attackerId, attackId })
-          }
-          onCancelAttack={clearIntent}
-          actingPlayerId={actingId}
-          canAct={canAct}
-          onRitualActivate={(id) =>
-            tryDispatch({ type: "ACTIVATE_RITUAL", playerId: actingId, cardInstanceId: id })
-          }
-        />
-        <FaceCardsInPlay
-          state={state}
-          playerId={MATCH_P1}
-          label="P1 face cards"
-          facing="up"
-          actingPlayerId={actingId}
-          canAct={canAct}
-          onActivateFace={(dieId, slotIndex) =>
-            tryDispatch({
-              type: "ACTIVATE_FACE",
-              playerId: actingId,
-              dieId,
-              slotIndex,
-            })
-          }
-        />
-      </div>
+      <MatchTable
+        tagSkirmish={tagSkirmish}
+        state={state}
+        intent={intent}
+        actingId={actingId}
+        canAct={canAct}
+        canEndSequence={canEndSequence}
+        isOnline={isOnline}
+        localPlayerId={localPlayerId}
+        onCreatureClick={onCreatureClick}
+        onAttackChoose={(attackerId, attackId) =>
+          setIntent({ kind: "attack", attackerId, attackId })
+        }
+        onCancelAttack={clearIntent}
+        onRitualActivate={(id) =>
+          tryDispatch({ type: "ACTIVATE_RITUAL", playerId: actingId, cardInstanceId: id })
+        }
+        onTag={onTagReserve}
+        onAssist={onAssistReserve}
+        onUseFace={onUseFace}
+        onUseTechnique={onUseTechnique}
+        onReroll={(dieIds) => {
+          tryDispatch({ type: "REROLL_DICE", playerId: activeId, dieIds });
+        }}
+        onGoToPhase={goToPhase}
+        onEndTurn={endTurn}
+        onEndSequence={onEndSequence}
+      />
       <div className="fixed inset-x-0 bottom-0 z-30 overflow-visible border-t border-stone-800/80 bg-[var(--felt-deep)]/95 shadow-[0_-12px_40px_rgba(0,0,0,0.35)] backdrop-blur">
         <div className="mx-auto flex max-w-5xl flex-col gap-2 overflow-visible px-4 py-2 sm:px-6">
           <button
@@ -1445,6 +1457,20 @@ export function MatchBoard() {
             </div>
           )}
 
+          {modifyDef?.modifySubject !== undefined && modifyChoices.length > 0 && (
+            <ModifyPlayPrompt
+              key={intent.kind === "play" ? intent.cardInstanceId : "modify"}
+              state={state}
+              cardName={modifyDef.name}
+              choices={modifyChoices}
+              onChoose={(choice) => {
+                if (intent.kind !== "play") return;
+                tryDispatch(playActionFromModifyChoice(actingId, intent.cardInstanceId, choice));
+              }}
+              onCancel={clearIntent}
+            />
+          )}
+
           <div
             id="match-hand-dock"
             className={handCollapsed ? "hidden" : "flex items-end gap-3"}
@@ -1458,8 +1484,6 @@ export function MatchBoard() {
                 reactionWindow={reactionPriorityLive}
                 selected={selectedHandCardId(intent)}
                 onPlay={beginPlay}
-                onForge={(card) => beginForgeOrOvercharge("forge", card)}
-                onOvercharge={(card) => beginForgeOrOvercharge("overcharge", card)}
                 onCancel={clearIntent}
               />
             </div>

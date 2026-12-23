@@ -1,0 +1,23 @@
+{
+  "$schema": "../schema/face.schema.json",
+  "id": "face-charge",
+  "name": "Charge",
+  "faceType": "attack",
+  "sequenceRole": "finisher",
+  "meterCost": 1,
+  "hitStrength": "heavy",
+  "hitType": "punch",
+  "rulesText": "Heavy Punch · Finisher. Spend 1 Meter. Primary: [Strike 4]. Secondary: +1 damage.",
+  "onRoll": [],
+  "onAbsorb": [],
+  "primaryEffects": [
+    {
+      "type": "damage",
+      "amount": 4,
+      "target": { "kind": "declared-target" }
+    }
+  ],
+  "secondaryEffects": [{ "type": "next-attack-bonus", "amount": 1 }],
+  "maxOverloads": 0,
+  "forgeRestriction": null
+}

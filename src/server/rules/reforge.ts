@@ -6,12 +6,8 @@ import type { GameError } from "../model/errors.js";
 import type { FaceCardId, DieId, PlayerId } from "../model/ids.js";
 import type { GameState } from "../model/state.js";
 import type { Draft } from "../reducer/draft.js";
-import { getFaceCard } from "../content/faces.js";
-import { forgeExceedsAttributeLimit } from "./cards.js";
-import {
-  matchingFacesInPool,
-  slotCannotBeReplacedByForge,
-} from "./faces.js";
+import { matchingFacesInPool, slotCannotBeReplacedByForge } from "./faces.js";
+import { canSpendMeter } from "./meter.js";
 
 type ChooseEffectModeEffect = Extract<EffectDefinition, { readonly type: "choose-effect-mode" }>;
 type ReplaceSyntheticFaceEffect = Extract<
@@ -25,11 +21,16 @@ type ReforgePlayError = Extract<
 
 export type ChooseEffectModeResolution =
   | { readonly kind: "whiff" }
-  | { readonly kind: "auto"; readonly mode: readonly EffectDefinition[] }
+  | {
+      readonly kind: "auto";
+      readonly mode: readonly EffectDefinition[];
+      readonly meterCost: number;
+    }
   | {
       readonly kind: "choose";
       readonly modes: readonly (readonly EffectDefinition[])[];
       readonly modeLabels: readonly string[];
+      readonly modeMeterCosts: readonly number[];
     };
 
 export interface ReforgeSpec {
@@ -38,42 +39,20 @@ export interface ReforgeSpec {
   readonly fromAttribute?: Attribute;
 }
 
-function combinations(values: readonly number[], n: number): readonly (readonly number[])[] {
-  const out: number[][] = [];
-  const walk = (start: number, acc: number[]): void => {
-    if (acc.length === n) {
-      out.push([...acc]);
-      return;
-    }
-    for (let i = start; i < values.length; i++) {
-      const next = values[i];
-      if (next === undefined) continue;
-      acc.push(next);
-      walk(i + 1, acc);
-      acc.pop();
-    }
-  };
-  walk(0, []);
-  return out;
-}
-
-/** Synthetic faces of the destination attribute still in the controller's pool. */
+/** Faces still in the controller's pool. Destination attribute is not a face filter. */
 export function eligiblePoolFacesForReforge(
   state: GameState | Draft,
   playerId: PlayerId,
-  attribute: Attribute,
+  _attribute: Attribute,
 ): readonly FaceCardId[] {
-  return matchingFacesInPool(state, playerId, "synthetic", attribute);
+  return matchingFacesInPool(state, playerId);
 }
 
 export function slotMatchesReforgeFilter(
   slot: DieSlot,
-  fromAttribute: Attribute | undefined,
+  _fromAttribute: Attribute | undefined,
 ): boolean {
-  if (slotCannotBeReplacedByForge(slot)) return false;
-  if (fromAttribute === undefined) return true;
-  const face = getFaceCard(slot.faceCardId);
-  return face !== undefined && face.symbol === fromAttribute;
+  return !slotCannotBeReplacedByForge(slot);
 }
 
 /**
@@ -99,11 +78,6 @@ export function legalSlotsForReplaceSyntheticFace(
       .filter((slot) => slotMatchesReforgeFilter(slot, spec.fromAttribute))
       .map((slot) => slot.index);
     if (candidates.length < spec.faces) continue;
-    const legalCombo = combinations(candidates, spec.faces).some(
-      (pick) =>
-        !forgeExceedsAttributeLimit(die, pick, spec.attribute, spec.faces, state.config),
-    );
-    if (!legalCombo) continue;
     for (const slotIndex of candidates) {
       results.push({ dieId, slotIndex });
     }
@@ -144,7 +118,7 @@ export function isLegalReforgeAssignment(
     if (slot === undefined || !slotMatchesReforgeFilter(slot, spec.fromAttribute)) return false;
   }
 
-  return !forgeExceedsAttributeLimit(die, slotIndexes, spec.attribute, spec.faces, state.config);
+  return true;
 }
 
 function reforgeSpec(effect: ReplaceSyntheticFaceEffect): ReforgeSpec {
@@ -186,24 +160,35 @@ function defaultModeLabel(index: number): string {
  * Drop illegal Reforge / Cross forge modes. Keep original labels aligned with
  * the surviving modes. Empty modes are never dropped.
  */
+function modeMeterCost(costs: readonly number[] | undefined, index: number): number {
+  const cost = costs?.[index] ?? 0;
+  return cost > 0 ? cost : 0;
+}
+
 export function legalChooseEffectModes(
   state: GameState | Draft,
   controllerId: PlayerId,
   modes: readonly (readonly EffectDefinition[])[],
   modeLabels?: readonly string[],
+  modeMeterCosts?: readonly number[],
 ): {
   readonly modes: readonly (readonly EffectDefinition[])[];
   readonly modeLabels: readonly string[];
+  readonly modeMeterCosts: readonly number[];
 } {
   const keptModes: (readonly EffectDefinition[])[] = [];
   const keptLabels: string[] = [];
+  const keptCosts: number[] = [];
   for (let index = 0; index < modes.length; index += 1) {
     const mode = modes[index];
     if (mode === undefined || !isEffectModeLegal(state, controllerId, mode)) continue;
+    const cost = modeMeterCost(modeMeterCosts, index);
+    if (!canSpendMeter(state, controllerId, cost)) continue;
     keptModes.push(mode);
     keptLabels.push(modeLabels?.[index] ?? defaultModeLabel(index));
+    keptCosts.push(cost);
   }
-  return { modes: keptModes, modeLabels: keptLabels };
+  return { modes: keptModes, modeLabels: keptLabels, modeMeterCosts: keptCosts };
 }
 
 /**
@@ -215,12 +200,23 @@ export function chooseEffectModeResolution(
   effect: ChooseEffectModeEffect,
 ): ChooseEffectModeResolution {
   if (effect.modes.length === 0) return { kind: "whiff" };
-  const legal = legalChooseEffectModes(state, controllerId, effect.modes, effect.modeLabels);
+  const legal = legalChooseEffectModes(
+    state,
+    controllerId,
+    effect.modes,
+    effect.modeLabels,
+    effect.modeMeterCosts,
+  );
   if (legal.modes.length === 0) return { kind: "whiff" };
   if (legal.modes.length === 1) {
-    return { kind: "auto", mode: legal.modes[0]! };
+    return { kind: "auto", mode: legal.modes[0]!, meterCost: legal.modeMeterCosts[0] ?? 0 };
   }
-  return { kind: "choose", modes: legal.modes, modeLabels: legal.modeLabels };
+  return {
+    kind: "choose",
+    modes: legal.modes,
+    modeLabels: legal.modeLabels,
+    modeMeterCosts: legal.modeMeterCosts,
+  };
 }
 
 function replaceSyntheticFaceBlockReason(

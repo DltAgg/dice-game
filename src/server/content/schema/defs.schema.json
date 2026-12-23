@@ -21,7 +21,7 @@
     },
     "symbolType": {
       "title": "SymbolType",
-      "description": "What a face can produce: an attribute, or Shield (untyped starting face only).",
+      "description": "What a die or an effect can produce. There is no Shield symbol.",
       "type": "string",
       "enum": [
         "martial",
@@ -31,21 +31,20 @@
         "luminar",
         "mechanical",
         "corruption",
-        "darkness",
-        "shield"
+        "darkness"
       ]
     },
     "cardType": {
       "title": "CardType",
-      "description": "Main kind on the type line. Instant / reaction / equipment / overload are first-class. Rituals use type ritual plus a subtype.",
+      "description": "Main kind on the type line. A card is a Modify or a Response. Equipment, overload, and ritual are regions, not types.",
       "type": "string",
-      "enum": ["instant", "reaction", "equipment", "overload", "ritual"]
+      "enum": ["modify", "response"]
     },
     "cardSubtype": {
       "title": "CardSubtype",
-      "description": "Ritual type-line modifier only. Instant subtype is retired (leftover copies still leave for GY after activation). Prefer continuous or reaction.",
+      "description": "Type-line modifier. ex is a Modify subcategory (spec 035); it is not a card type and does not change ritual duration. continuous and reaction change ritual duration. instant is retired (leftover copies still leave for GY after activation). combat is a deckbuilding cap tag and does not change how the card resolves.",
       "type": "string",
-      "enum": ["instant", "continuous", "reaction"]
+      "enum": ["instant", "continuous", "reaction", "combat", "ex"]
     },
     "faceKind": {
       "title": "FaceKind",
@@ -100,8 +99,8 @@
     },
     "faceId": {
       "type": "string",
-      "pattern": "^face-(?:natural|synthetic|untyped)-[a-z0-9]+(?:-[a-z0-9]+)*$",
-      "description": "Face card id, e.g. face-synthetic-ossuary or face-untyped-shield."
+      "pattern": "^face-(?:(?!natural(?:-|$))(?!synthetic(?:-|$))(?!untyped(?:-|$))[a-z0-9]+)(?:-(?:(?!natural(?:-|$))(?!synthetic(?:-|$))(?!untyped(?:-|$))[a-z0-9]+))*$",
+      "description": "Face card id, the move only, e.g. face-jab or face-power-grab. No kind token and no Fighter name."
     },
     "attackId": {
       "type": "string",
@@ -158,7 +157,7 @@
     },
     "symbolTokens": {
       "title": "SymbolTokens",
-      "description": "Face yield, e.g. { \"mechanical\": 1, \"luminar\": 1 } or { \"shield\": 1 }. Same bag as attributeTokens plus Shield. Omitted face pips means one pip of face.symbol.",
+      "description": "Face yield, e.g. { \"mechanical\": 1, \"luminar\": 1 }. Omitted pips produce nothing. There is no Shield yield.",
       "type": "object",
       "minProperties": 1,
       "additionalProperties": false,
@@ -170,8 +169,7 @@
         "luminar": { "$ref": "#/$defs/positiveAmount" },
         "mechanical": { "$ref": "#/$defs/positiveAmount" },
         "corruption": { "$ref": "#/$defs/positiveAmount" },
-        "darkness": { "$ref": "#/$defs/positiveAmount" },
-        "shield": { "$ref": "#/$defs/positiveAmount" }
+        "darkness": { "$ref": "#/$defs/positiveAmount" }
       }
     },
     "silenceHost": {
@@ -1108,19 +1106,17 @@
     },
     "forgeRegion": {
       "title": "ForgeRegion",
-      "description": "Every hand card has a forge region. The player chooses play, forge, or (natural own-die only) Overcharge — never two on the same use. Optional bonus effects fire only on FORGE_CARD; play still uses the play region. faces (1, 2, rarely 3) and natural vs synthetic are designed choices, not a default sticker.",
+      "description": "Every hand card has a forge region. The player names the face to install. There is no face kind and no attribute.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["faces", "kind", "attribute", "target"],
+      "required": ["faces", "target"],
       "properties": {
         "faces": {
           "type": "integer",
           "minimum": 1,
           "maximum": 6,
-          "description": "How many copies of one matching face to install on a single die."
+          "description": "How many copies of one face to install on a single die."
         },
-        "kind": { "$ref": "#/$defs/forgeableFaceKind" },
-        "attribute": { "$ref": "#/$defs/attribute" },
         "target": { "$ref": "#/$defs/forgeTarget" },
         "effects": {
           "description": "Optional one-shot effects that fire only on FORGE_CARD after a successful install. Play still uses the play region (effect / equipment / overload / ritual).",
@@ -1260,7 +1256,133 @@
         "followUpEffects": {
           "description": "Queued after the damage link (draw, mill, heal, …).",
           "$ref": "#/$defs/effectList"
+        },
+        "requiredTechniques": {
+          "description": "Spec 028. AND-gated on the showing technique of this fighter's bound die.",
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/technique" }
         }
+      }
+    },
+    "technique": {
+      "title": "Technique",
+      "description": "Combat-toolkit face category (spec 028). Not mana. Distinct from faceType / FighterTechniqueDefinition (spec 029).",
+      "type": "string",
+      "enum": [
+        "strike",
+        "guard",
+        "heavy",
+        "special",
+        "tag",
+        "assist",
+        "signature",
+        "combo",
+        "dodge",
+        "counter"
+      ]
+    },
+    "faceType": {
+      "title": "FaceType",
+      "description": "Named-action type on a die face (spec 029). Extensible; no inherent gameplay meaning.",
+      "type": "string",
+      "enum": ["attack", "grab", "guard", "projectile", "tag"]
+    },
+    "sequenceRole": {
+      "title": "SequenceRole",
+      "description": "Spec 030. Starter establishes Combo, extender maintains it, finisher ends it. Not a turn phase.",
+      "type": "string",
+      "enum": ["starter", "extender", "finisher"]
+    },
+    "hitStrength": {
+      "title": "HitStrength",
+      "description": "Strength of a hit or Technique. Paired with hitType.",
+      "type": "string",
+      "enum": ["light", "medium", "heavy"]
+    },
+    "hitType": {
+      "title": "HitType",
+      "description": "Kick or punch. Paired with hitStrength. Not faceType.",
+      "type": "string",
+      "enum": ["kick", "punch"]
+    },
+    "fighterTechniqueSecondary": {
+      "title": "FighterTechniqueSecondary",
+      "description": "Secondary requirement: a named face, a face type, a sequence role, or a strike class such as a light kick.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["faceId"],
+          "properties": {
+            "faceId": { "$ref": "#/$defs/faceId" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["faceType"],
+          "properties": {
+            "faceType": { "$ref": "#/$defs/faceType" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sequenceRole"],
+          "properties": {
+            "sequenceRole": { "$ref": "#/$defs/sequenceRole" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["hitStrength", "hitType"],
+          "properties": {
+            "hitStrength": { "$ref": "#/$defs/hitStrength" },
+            "hitType": { "$ref": "#/$defs/hitType" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["hitStrength"],
+          "properties": {
+            "hitStrength": { "$ref": "#/$defs/hitStrength" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["hitType"],
+          "properties": {
+            "hitType": { "$ref": "#/$defs/hitType" }
+          }
+        }
+      ]
+    },
+    "fighterTechniqueDefinition": {
+      "title": "FighterTechniqueDefinition",
+      "description": "Two-face Fighter move (spec 029). Not a combo system.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "primaryFaceId", "hitStrength", "hitType", "secondary", "effects"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^technique-"
+        },
+        "name": { "type": "string", "minLength": 1 },
+        "primaryFaceId": { "$ref": "#/$defs/faceId" },
+        "hitStrength": { "$ref": "#/$defs/hitStrength" },
+        "hitType": { "$ref": "#/$defs/hitType" },
+        "secondary": { "$ref": "#/$defs/fighterTechniqueSecondary" },
+        "effects": { "$ref": "#/$defs/effectList" },
+        "sequenceRole": { "$ref": "#/$defs/sequenceRole" },
+        "meterCost": { "type": "integer", "minimum": 0 },
+        "meterGain": { "type": "integer", "minimum": 0 },
+        "rulesText": { "type": "string" }
       }
     },
     "faceStayPolicy": {

@@ -1,6 +1,5 @@
 import type { Attribute } from "./attributes.js";
 import type { CardType } from "./cards.js";
-import type { ForgeableFaceKind } from "./dice.js";
 import type {
   BounceHost,
   CreatureChoiceFilter,
@@ -121,7 +120,6 @@ export type PendingDecision =
       readonly type: "forge-faces";
       readonly controllerId: PlayerId;
       readonly faces: number;
-      readonly kind: ForgeableFaceKind;
       readonly attribute: Attribute;
       readonly target: "own-die" | "opponent-die";
       readonly sourceCardInstanceId: CardInstanceId | null;
@@ -141,6 +139,7 @@ export type PendingDecision =
       readonly controllerId: PlayerId;
       readonly modes: readonly (readonly EffectDefinition[])[];
       readonly modeLabels: readonly string[];
+      readonly modeMeterCosts: readonly number[];
       readonly sourceCardInstanceId: CardInstanceId | null;
       readonly sourceFaceCardId: FaceCardId | null;
       readonly sourceDieId: DieId | null;
@@ -271,4 +270,27 @@ export type PendingDecision =
        * applying it after the choice does not re-open this decision. Spec `023`.
        */
       readonly deferred: PendingEffect;
+    }
+  /**
+   * Spec `030`. The Active Fighter was just KOed and a living Reserve remains.
+   * Only `controllerId` may answer, with `RESOLVE_REPLACE_KO_ACTIVE`. Mandatory:
+   * no pass, no cancel. Not the once-per-turn Tag, and not a Chain object.
+   */
+  | {
+      readonly type: "replace-ko-active";
+      readonly controllerId: PlayerId;
+      readonly defeatedCreatureId: CreatureId;
+    }
+  /**
+   * Spec `030`. `[Tag out]` made this player's Active Fighter leave.
+   * Only `controllerId` may answer, with `RESOLVE_TAG_OUT`. Mandatory.
+   * Not the once-per-turn Tag, and not a Chain object. The Fighter who
+   * left stays on the team.
+   */
+  | {
+      readonly type: "tag-out-active";
+      readonly controllerId: PlayerId;
+      readonly fromCreatureId: CreatureId;
+      /** The Fighter who leaves cannot Tag in until the end of its next turn. */
+      readonly preventTagIn?: boolean;
     };

@@ -1,8 +1,12 @@
+import { turnStartDrawCount } from "../../model/config.js";
 import type { GameError } from "../../model/errors.js";
 import type { PlayerId, SymbolInstanceId } from "../../model/ids.js";
 import { TURN_PHASE_ORDER, type TurnPhase } from "../../model/state.js";
 import { opponentOf } from "../../rules/creatures.js";
+import { openingRollDone } from "../../rules/offensive.js";
 import { emit, type Draft } from "../draft.js";
+import { setComboCount } from "../meter.js";
+import { beginOffensiveWindow } from "../offensive.js";
 import { clearRollBankQueue } from "../rollBank.js";
 import {
   checkVictory,
@@ -23,12 +27,22 @@ export function advancePhase(draft: Draft): GameError | null {
   const next = TURN_PHASE_ORDER[index + 1];
   // The final phase is left by ending the turn, not by advancing past it.
   if (next === undefined) return "INVALID_PHASE";
+  if (draft.phase === "roll" && !openingRollDone(draft)) return "INVALID_PHASE";
   return enterPhase(draft, next);
 }
 
 export function enterPhase(draft: Draft, phase: TurnPhase): GameError | null {
   draft.phase = phase;
   emit(draft, { type: "phase-entered", phase });
+  if (phase === "roll") {
+    draft.rerollAvailable = false;
+  }
+  if (phase === "actions") {
+    beginOffensiveWindow(draft, draft.activePlayerId);
+    draft.rerollAvailable = false;
+    draft.actEngaged = false;
+    draft.usedSequenceActionIds = [];
+  }
   return null;
 }
 
@@ -61,6 +75,10 @@ function finishTurn(draft: Draft, playerId: PlayerId, nextPlayerId: PlayerId): G
   // Toxin detonates at end of the creature owner's turn (before the switch).
   tickToxins(draft, playerId);
   clearTurnTriggerState(draft);
+  expireDelayedAttackBonuses(draft);
+  if (draft.config.comboResetsOnEndTurn) {
+    setComboCount(draft, playerId, 0);
+  }
 
   emit(draft, { type: "turn-ended", playerId });
 
@@ -76,12 +94,40 @@ function finishTurn(draft: Draft, playerId: PlayerId, nextPlayerId: PlayerId): G
   // one-time unlock so they return to ready.
   resetExhaustedRituals(draft, nextPlayerId);
 
-  // Drawn on entering your own turn, so the opening hand is not topped up
-  // before the first player has had a turn to use it.
-  drawCards(draft, nextPlayerId, draft.config.cardsDrawnPerTurn);
+  // Same draw as turn 1. Setup deals the opening hand, then this draw.
+  // A card played on the opponent's turn has already left the hand. Up-to
+  // then sees a full hand and draws nothing, so that card is not replaced.
+  const nextHand = draft.players[nextPlayerId]?.hand.length ?? 0;
+  const normal = turnStartDrawCount(draft.config, nextHand);
+  const playedOffTurn = cardsPlayedOnPreviousTurn(draft, nextPlayerId);
+  drawCards(draft, nextPlayerId, Math.max(normal, playedOffTurn));
 
   checkVictory(draft);
   return enterPhase(draft, "roll");
+}
+
+/**
+ * Cards this player played after the previous turn started and before the
+ * turn that just started. That window is the opponent's turn. `finishTurn`
+ * has already logged the new `turn-started`.
+ */
+function cardsPlayedOnPreviousTurn(draft: Draft, playerId: PlayerId): number {
+  let passedStart = false;
+  let count = 0;
+  for (let i = draft.log.length - 1; i >= 0; i -= 1) {
+    const event = draft.log[i]?.event;
+    if (event === undefined) continue;
+    if (event.type === "turn-started") {
+      if (!passedStart) {
+        passedStart = true;
+        continue;
+      }
+      break;
+    }
+    if (!passedStart) continue;
+    if (event.type === "card-played" && event.playerId === playerId) count += 1;
+  }
+  return count;
 }
 
 function detachDice(draft: Draft): void {
@@ -104,6 +150,15 @@ function expireTurnSymbols(draft: Draft): void {
     delete draft.symbols[symbol.id];
   }
   if (expired.length > 0) emit(draft, { type: "symbols-expired", symbolIds: expired });
+}
+
+/** A punish that was available this turn and was not spent expires with the turn. */
+function expireDelayedAttackBonuses(draft: Draft): void {
+  for (const creature of Object.values(draft.creatures)) {
+    const bonus = creature.delayedAttackBonus;
+    if (bonus === null || bonus.availableOnTurn > draft.turn) continue;
+    draft.creatures[creature.id] = { ...creature, delayedAttackBonus: null };
+  }
 }
 
 function resetCombatCounters(draft: Draft): void {

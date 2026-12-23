@@ -111,6 +111,22 @@ When you **add or rename** a subagent, update all of:
 A new skill used by an existing agent is enough to mention in that agent’s
 Read first list. Do not add a fifth always-on rule for it.
 
+## Content terminology
+
+When you tune card-designer, deck-designer, author-content,
+standardize-card-effects, or the content rules, the source is
+`docs/GAME_STATE.md`. Print is the whole of `docs/KEYWORDS.md`. Read that
+glossary before the edit. The change is not done when an artifact's print
+instructions and the glossary disagree. Do not paste the glossary into a
+file whose job is not print.
+
+Die, Fighter, Response, Modify, Meter, Tag, Assist.
+
+Do not put back attribute-pile fuel, Instant, Reaction, Overload, or Ritual
+as card types, natural/synthetic faces, Shield as a resource, per-fighter
+decks, or deckbuilding dice. A moveset Modify may attach in the equipment
+zone. Do not create a second authoring skill for the same job.
+
 ## Anti-patterns
 
 - Implementing `src/server` or `src/client` from this skill

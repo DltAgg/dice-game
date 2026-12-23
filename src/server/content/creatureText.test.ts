@@ -1,88 +1,89 @@
 import { describe, expect, it } from "vitest";
-import type { AttackDefinition, CreatureDefinition } from "../model/creatures.js";
-import { asAttackId, asCreatureDefinitionId } from "../model/ids.js";
-import { isNonEmptyRequirement } from "../rules/tokens.js";
-import {
-  ALL_CREATURES,
-  DAWN_WARDEN,
-  DUSKTHRONE_ORACLE,
-  GRAVEMARROW_SHADE,
-  LODESTAR_ARTIFICER,
-  RIFTSCRIBE_ADEPT,
-  TORQUE_WRIGHT,
-} from "./creatures.js";
-import { formatAttackCost, formatAttackFuel, formatAttackLine, primaryAttribute } from "./creatureText.js";
+import type { AttackDefinition } from "../model/creatures.js";
+import { asAttackId } from "../model/ids.js";
+import { secondaryMatches } from "../rules/faceActions.js";
+import { ALL_CREATURES, MAGNUS, RYU, VEGA } from "./creatures.js";
+import { ALL_FACE_CARDS, FOCUS, getFaceCard, JAB, LARIAT, VEGA_FLASH_KICK } from "./faces.js";
+import { formatAttackCost, formatAttackFuel, formatAttackLine } from "./creatureText.js";
 
-const TEMPO_IDS = [DAWN_WARDEN, LODESTAR_ARTIFICER, TORQUE_WRIGHT] as const;
-const CONTROL_IDS = [RIFTSCRIBE_ADEPT, GRAVEMARROW_SHADE, DUSKTHRONE_ORACLE] as const;
+const TAG_SQUAD = [VEGA, MAGNUS, RYU] as const;
 
 describe("creature catalogue", () => {
-  it("includes the Mechanical / Luminar Tempo squad", () => {
+  it("includes the Tag Skirmish trio", () => {
     const ids = new Set(ALL_CREATURES.map((creature) => creature.id));
-    for (const id of TEMPO_IDS) {
-      expect(ids.has(id)).toBe(true);
-    }
+    for (const id of TAG_SQUAD) expect(ids.has(id)).toBe(true);
+    expect(ids.size).toBe(TAG_SQUAD.length);
   });
 
-  it("includes the Arcane / Darkness Control squad", () => {
-    const ids = new Set(ALL_CREATURES.map((creature) => creature.id));
-    for (const id of CONTROL_IDS) {
-      expect(ids.has(id)).toBe(true);
-    }
-  });
-
-  it("catalogues exactly one legendary win target per attribute pairing", () => {
-    const legendaries = ALL_CREATURES.filter((creature) => creature.legendary === true);
-    expect(legendaries.map((creature) => creature.id)).toEqual([
-      LODESTAR_ARTIFICER,
-      DUSKTHRONE_ORACLE,
-    ]);
-  });
-
-  it("gives every catalogue creature a passive, a basic and a special", () => {
+  it("gives every fighter a passive", () => {
     for (const creature of ALL_CREATURES) {
-      if (creature.id.startsWith("creature-baseline-")) continue;
       expect(creature.passiveRulesText.length).toBeGreaterThan(0);
-      expect(creature.attacks.some((attack) => attack.kind === "basic")).toBe(true);
-      expect(creature.attacks.some((attack) => attack.kind === "special")).toBe(true);
-      expect(creature.attacks.every((attack) => attack.effect !== undefined)).toBe(true);
     }
   });
 
-  it("gives every attack a Requires gate, a Spend, or both", () => {
-    for (const creature of ALL_CREATURES) {
-      if (creature.id.startsWith("creature-baseline-")) continue;
-      for (const attack of creature.attacks) {
-        const hasRequires = isNonEmptyRequirement(attack.requires);
-        const hasDiscards = isNonEmptyRequirement(attack.discards);
-        expect(
-          hasRequires || hasDiscards,
-          `${creature.name} ${attack.name} needs Requires and/or Spend`,
-        ).toBe(true);
-        if (attack.kind === "special") {
-          expect(hasRequires, `${creature.name} ${attack.name} special has a Requires gate`).toBe(
-            true,
-          );
-          expect(hasDiscards, `${creature.name} ${attack.name} special Spends`).toBe(true);
-        }
+  it("hits with a face or a two-face technique, not a basic or special attack", () => {
+    for (const creature of TAG_SQUAD) {
+      const definition = ALL_CREATURES.find((entry) => entry.id === creature);
+      expect(definition?.attacks).toEqual([]);
+      expect((definition?.techniques?.length ?? 0) > 0).toBe(true);
+    }
+    const step = VEGA && ALL_CREATURES.find((entry) => entry.id === VEGA);
+    const stepKick = step?.techniques?.find((technique) => technique.id === "technique-vega-step-jab");
+    expect(stepKick?.name).toBe("Step Kick");
+    expect(stepKick?.primaryFaceId).toBe(VEGA_FLASH_KICK);
+    expect(stepKick?.sequenceRole).toBe("starter");
+    expect(stepKick?.effects[0]).toMatchObject({ type: "damage", amount: 3 });
+    expect(stepKick?.secondary).toEqual({
+      hitStrength: "light",
+    });
+    const collar = ALL_CREATURES.find((entry) => entry.id === MAGNUS);
+    const lariatTie = collar?.techniques?.find((technique) => technique.id === "technique-magnus-collar-tie");
+    expect(lariatTie?.name).toBe("Lariat Tie");
+    expect(lariatTie?.primaryFaceId).toBe(LARIAT);
+    expect(lariatTie?.sequenceRole).toBe("starter");
+    expect(lariatTie?.effects[0]).toMatchObject({ type: "damage", amount: 3 });
+    expect(lariatTie?.secondary).toEqual({
+      hitType: "kick",
+    });
+    const check = ALL_CREATURES.find((entry) => entry.id === RYU);
+    const checkFocus = check?.techniques?.find((technique) => technique.id === "technique-ryu-check-fire");
+    expect(checkFocus?.name).toBe("Check Focus");
+    expect(checkFocus?.primaryFaceId).toBe(FOCUS);
+    expect(checkFocus?.sequenceRole).toBe("starter");
+    expect(checkFocus?.effects[0]).toMatchObject({ type: "damage", amount: 2 });
+    expect(checkFocus?.secondary).toEqual({
+      sequenceRole: "extender",
+    });
+    expect(getFaceCard(JAB)?.primaryEffects?.[0]).toMatchObject({ type: "damage", amount: 1 });
+    for (const creature of TAG_SQUAD) {
+      const definition = ALL_CREATURES.find((entry) => entry.id === creature);
+      if (creature === VEGA) {
+        expect(definition?.baseDie?.includes(JAB)).toBe(true);
       }
     }
-  });
-
-  it("Control attacks that Spend an attribute do not Generate that attribute", () => {
-    const control = new Set<string>(CONTROL_IDS);
+    const dashId = ALL_CREATURES.find((entry) => entry.id === VEGA)?.baseDie?.[3];
+    const dash = dashId === undefined ? undefined : getFaceCard(dashId);
+    expect(dash?.sequenceRole).toBe("extender");
+    expect(dash === undefined ? false : secondaryMatches(dash, { sequenceRole: "extender" })).toBe(true);
+    const projectileId = ALL_CREATURES.find((entry) => entry.id === RYU)?.baseDie?.[1];
+    const projectile = projectileId === undefined ? undefined : getFaceCard(projectileId);
+    expect(projectile?.faceType).toBe("projectile");
+    expect(projectile === undefined ? false : secondaryMatches(projectile, { faceType: "projectile" })).toBe(true);
+    const kickId = ALL_CREATURES.find((entry) => entry.id === VEGA)?.baseDie?.[2];
+    const kick = kickId === undefined ? undefined : getFaceCard(kickId);
+    expect(kick?.hitStrength).toBe("light");
+    expect(kick?.hitType).toBe("kick");
+    expect(kick === undefined ? false : secondaryMatches(kick, { hitStrength: "light", hitType: "kick" })).toBe(true);
+    expect(kick === undefined ? false : secondaryMatches(kick, { hitType: "punch" })).toBe(false);
+    for (const face of ALL_FACE_CARDS) {
+      if ((face.primaryEffects?.length ?? 0) === 0) continue;
+      expect(face.hitStrength, face.id).toBeDefined();
+      expect(face.hitType, face.id).toBeDefined();
+    }
     for (const creature of ALL_CREATURES) {
-      if (!control.has(creature.id)) continue;
-      for (const attack of creature.attacks) {
-        const spent = attack.discards ?? {};
-        for (const effect of attack.followUpEffects ?? []) {
-          if (effect.type !== "generate-symbol") continue;
-          if (effect.symbol === "shield") continue;
-          expect(
-            spent[effect.symbol] ?? 0,
-            `${creature.name} ${attack.name} refunds spent ${effect.symbol}`,
-          ).toBe(0);
-        }
+      for (const technique of creature.techniques ?? []) {
+        expect(technique.hitStrength, technique.id).toBeDefined();
+        expect(technique.hitType, technique.id).toBeDefined();
       }
     }
   });
@@ -119,15 +120,4 @@ describe("English creature printing", () => {
     expect(formatAttackCost({ martial: 1, toxin: 1 })).toBe("Martial + Toxin");
   });
 
-  it("reads the first listed attribute as primary", () => {
-    const creature: CreatureDefinition = {
-      id: asCreatureDefinitionId("creature-example"),
-      name: "Example",
-      life: 10,
-      attributes: ["luminar", "arcane"],
-      passiveRulesText: "A passive.",
-      attacks: [],
-    };
-    expect(primaryAttribute(creature)).toBe("luminar");
-  });
 });

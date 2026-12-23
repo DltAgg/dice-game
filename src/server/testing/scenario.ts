@@ -24,6 +24,7 @@ import type {
 import type { GameAction } from "../reducer/actions.js";
 import { advance } from "../reducer/reduce.js";
 import { resolveFaceForForge } from "../rules/faces.js";
+import { isOpeningBasicFace } from "../rules/loadout.js";
 import { createMatch, type MatchSetup, type PlayerSetup } from "../setup/createMatch.js";
 import {
   TEST_FACE_DECK,
@@ -49,6 +50,13 @@ export const P2: PlayerId = asPlayerId("p2");
 const TEST_SETUP_CONFIG = {
   ...DEFAULT_RULES_CONFIG,
   deckMinCards: 0,
+  // Empty harness decks must not lose at setup, and must not shift RNG.
+  // Pin fixed so an up-to preset does not draw the harness deck at setup.
+  turnDrawMode: "fixed" as const,
+  cardsDrawnPerTurn: 0,
+  deckOutEnabled: false,
+  // Opening named faces are packed into the harness deck on top of the pool.
+  faceDeckMaxCards: 24,
 };
 
 type ScenarioPlayer = Omit<PlayerSetup, "startingDice"> & {
@@ -77,13 +85,21 @@ export function newMatch(
     },
   ];
   const raw = overrides.players ?? defaultPlayers;
-  const toSetup = (player: ScenarioPlayer): PlayerSetup => ({
-    id: player.id,
-    squad: player.squad,
-    deck: player.deck ?? [],
-    faceDeck: player.faceDeck ?? TEST_FACE_DECK,
-    startingDice: player.startingDice ?? TEST_STARTING_DICE,
-  });
+  const toSetup = (player: ScenarioPlayer): PlayerSetup => {
+    const startingDice = player.startingDice ?? TEST_STARTING_DICE;
+    const faceDeck = [...(player.faceDeck ?? TEST_FACE_DECK)];
+    for (const id of startingDice.flat()) {
+      if (isOpeningBasicFace(id) || faceDeck.includes(id)) continue;
+      faceDeck.push(id);
+    }
+    return {
+      id: player.id,
+      squad: player.squad,
+      deck: player.deck ?? [],
+      faceDeck,
+      startingDice,
+    };
+  };
   const players: [PlayerSetup, PlayerSetup] = [toSetup(raw[0]), toSetup(raw[1])];
   return createMatch({
     matchId: "match-test",
@@ -189,13 +205,7 @@ export function forgeAction(
   if (instance === undefined) throw new Error(`scenario: unknown card ${cardInstanceId}`);
   const definition = getCard(instance.cardId);
   if (definition === undefined) throw new Error(`scenario: unknown definition ${instance.cardId}`);
-  const faceCardId = resolveFaceForForge(
-    state,
-    playerId,
-    definition.forge.kind,
-    definition.forge.attribute,
-    definition,
-  );
+  const faceCardId = resolveFaceForForge(state, playerId, definition);
   if (faceCardId === null) {
     throw new Error(`scenario: no eligible face for ${definition.name}`);
   }
@@ -281,26 +291,15 @@ export function withSymbols(
 }
 
 /**
- * Fuels a player's attribute pile directly (spec `016`). Same-turn attack after
- * banking is legal; tests use this to skip the absorb setup.
+ * Test helper kept for call-site stability. Attribute pile banking was removed;
+ * this is a no-op identity.
  */
 export function withAttributePool(
   state: GameState,
-  playerId: PlayerId,
-  tokens: AttributeTokens,
+  _playerId: PlayerId,
+  _tokens: AttributeTokens,
 ): GameState {
-  const player = state.players[playerId];
-  if (player === undefined) throw new Error(`scenario: unknown player ${playerId}`);
-  return {
-    ...state,
-    players: {
-      ...state.players,
-      [playerId]: {
-        ...player,
-        attributePool: { ...player.attributePool, ...tokens },
-      },
-    },
-  };
+  return state;
 }
 
 /**

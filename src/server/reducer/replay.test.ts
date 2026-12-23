@@ -21,15 +21,13 @@ import { advance } from "./reduce.js";
 const EQUIP = testCard({
   id: "card-test-replay-equip",
   playCost: { mechanical: 2 },
-  attribute: "mechanical",
-  type: "equipment",
+  type: "modify",
   equipment: { mayTargetOpponent: false, abilities: [] },
 });
 
 const REPLAY = testCard({
   id: "card-test-replay-graveyard",
   playCost: { darkness: 3 },
-  attribute: "darkness",
   effect: { effects: [{ type: "replay-graveyard-tactic" }] },
 });
 
@@ -48,7 +46,7 @@ describe("replay", () => {
       }),
     );
     const cloned = jsonClone(played);
-    expect(cloned.players[P1]?.attributePool.mechanical).toBe(played.players[P1]?.attributePool.mechanical);
+    expect(cloned).toEqual(played);
   });
 
   it("replays equipment attach after chain resolves", () => {

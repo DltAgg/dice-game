@@ -1,6 +1,6 @@
 import { getCard } from "../content/cards.js";
 import { getCreatureDefinition } from "../content/creatures.js";
-import { getFaceCard, SHIELD_FACE_ID } from "../content/faces.js";
+import { getFaceCard } from "../content/faces.js";
 import type {
   CreatureChoiceFilter,
   DieChoiceFilter,
@@ -17,18 +17,16 @@ import {
   type PlayerId,
   type SymbolInstanceId,
 } from "../model/ids.js";
+import type { SequenceRole } from "../model/offensive.js";
 import type { PendingEffect } from "../model/state.js";
 import type { SymbolStatus, SymbolType } from "../model/symbols.js";
 import { isAttributeSymbol } from "../model/symbols.js";
 import { isSyntheticOnlyAttribute } from "../model/attributes.js";
-import { evaluateCondition, faceKindOfSymbol } from "./conditions.js";
+import { evaluateCondition } from "./conditions.js";
+import { starterStrikeAmount } from "../rules/starterGuard.js";
 import { whileShowingTotals } from "../rules/whileShowing.js";
-import {
-  forgeExceedsAttributeLimit,
-  replayableGraveyardTactics,
-  searchableInGraveyard,
-} from "../rules/cards.js";
-import { legendaryCreatureOf, livingCreaturesOf, opponentOf } from "../rules/creatures.js";
+import { replayableGraveyardTactics, searchableInGraveyard } from "../rules/cards.js";
+import { livingCreaturesOf, opponentOf } from "../rules/creatures.js";
 import {
   countInstalledCopies,
   hasLegalForgeFacesChoice,
@@ -49,10 +47,12 @@ import {
   choiceFilterForSelector,
   livingCreaturesForMultiSelector,
 } from "../rules/targets.js";
-import { isRitualNegatableLinkKind, linkMatchesNegateCard } from "./chain.js";
+import { chainAttackTargetId, isRitualNegatableLinkKind, linkMatchesNegateCard } from "./chain.js";
 import { bankAttributeIntoPile } from "./attributeBank.js";
 import { emit, nextInstanceId, patchCreature, patchDie, patchPlayer, type Draft } from "./draft.js";
 import { fireOnDealDamage, fireOnTakeDamageEffects, fireOnToxinDamage, applyOnTakeDamageReduce } from "./triggers.js";
+import { grantMeterFromStrike, spendMeter } from "./meter.js";
+import { checkVictory, promoteOnKo } from "./victory.js";
 import {
   applyDestroyDeclaredCard,
   tryOpenOpposingCardChoice,
@@ -77,6 +77,7 @@ import { AstExecutor } from "../ast/executor.js";
 import { AstValidator } from "../ast/validator.js";
 import { createGenericRegistry } from "../ast/opcodes/generic.js";
 import { refireShownFaceRollEffects } from "./commands/shownFace.js";
+import { beginTagOut } from "./commands/tagOut.js";
 
 /**
  * Effect resolution (SPDD §17). Effects are drained from an explicit stack
@@ -120,6 +121,8 @@ export function pushEffect(
   ignoreShield = 0,
   sourceCardInstanceId: CardInstanceId | null = null,
   fromAttack = false,
+  chainAttack = false,
+  sequenceRole: SequenceRole | null = null,
 ): void {
   draft.resolutionStack.push({
     id: asEffectInstanceId(nextInstanceId(draft, "effect")),
@@ -133,6 +136,8 @@ export function pushEffect(
     sourceCardInstanceId,
     ignoreShield,
     fromAttack,
+    ...(chainAttack ? { chainAttack: true } : {}),
+    ...(sequenceRole !== null ? { sequenceRole } : {}),
   });
 }
 
@@ -269,15 +274,8 @@ function resolveTarget(
     case "ally-all":
     case "enemy-all":
       return null;
-    case "chain-attack-target": {
-      for (let i = draft.chainStack.length - 1; i >= 0; i -= 1) {
-        const link = draft.chainStack[i];
-        if (link?.kind === "attack" && link.attackTargetId !== null) {
-          return link.attackTargetId;
-        }
-      }
-      return null;
-    }
+    case "chain-attack-target":
+      return chainAttackTargetId(draft.chainStack);
   }
 }
 
@@ -471,11 +469,22 @@ function applyEffectBody(draft: Draft, pending: PendingEffect): boolean {
   if (opcodePause !== null) return opcodePause;
 
   switch (effect.type) {
-    case "damage": {
+    case "tag-out":
+      return beginTagOut(
+        draft,
+        pending.controllerId,
+        pending.declaredTargetCreatureId,
+        effect.preventTagIn === true,
+      );
+    case "damage":
+    case "assist-hit": {
       applyToTargets(draft, pending, effect.target, (targetId) => {
         const dealt = dealDamage(draft, targetId, effect.amount, {
           ignoreShield: pending.ignoreShield,
           fromAttack: pending.fromAttack,
+          dealerId: pending.controllerId,
+          chainAttack: pending.chainAttack === true,
+          ...(pending.sequenceRole !== undefined ? { sequenceRole: pending.sequenceRole } : {}),
         });
         if (dealt > 0 && pending.sourceCreatureId !== null) {
           fireOnDealDamage(draft, pending.sourceCreatureId, targetId);
@@ -751,9 +760,20 @@ function applyEffectBody(draft: Draft, pending: PendingEffect): boolean {
       return applyBounce(draft, pending, effect);
     case "desynthesize":
       return applyDesynthesize(draft, pending, effect);
+    case "reduce-damage": {
+      const attackTargetId = resolveTarget(draft, pending, { kind: "chain-attack-target" });
+      if (attackTargetId === null) return false;
+      const blocked = draft.creatures[attackTargetId];
+      if (blocked === undefined || blocked.defeated) return false;
+      patchCreature(draft, attackTargetId, {
+        nextIncomingDamageReduce: (blocked.nextIncomingDamageReduce ?? 0) + effect.amount,
+      });
+      return false;
+    }
     case "grant-attack-prevent": {
-      // Reaction-exclusive: only while a living attack is on the chain, and
-      // only onto that attack's target (Barrier / Sidestep). Proactive grants whiff.
+      // Reaction-exclusive: only while a living hit or attack is on the chain,
+      // and only onto that hit's target. Proactive grants whiff. The hit is
+      // prevented (no damage, no combo) and the sequence ends.
       const attackTargetId = resolveTarget(draft, pending, { kind: "chain-attack-target" });
       if (attackTargetId === null) return false;
       const creature = draft.creatures[attackTargetId];
@@ -761,6 +781,15 @@ function applyEffectBody(draft: Draft, pending: PendingEffect): boolean {
       patchCreature(draft, attackTargetId, {
         attackPreventCount: creature.attackPreventCount + effect.amount,
       });
+      for (let i = draft.chainStack.length - 1; i >= 0; i -= 1) {
+        const link = draft.chainStack[i];
+        if (link?.kind === "combat-action" && !link.negated) {
+          link.negated = true;
+          emit(draft, { type: "chain-link-negated", linkId: link.id });
+          break;
+        }
+      }
+      draft.endSequenceAfterChain = true;
       return false;
     }
     case "prevent-attack-reflect": {
@@ -780,8 +809,6 @@ function applyEffectBody(draft: Draft, pending: PendingEffect): boolean {
           draft,
           pending.controllerId,
           effect.faces,
-          effect.kind,
-          effect.attribute,
           effect.target,
         )
       ) {
@@ -791,7 +818,6 @@ function applyEffectBody(draft: Draft, pending: PendingEffect): boolean {
         type: "forge-faces",
         controllerId: pending.controllerId,
         faces: effect.faces,
-        kind: effect.kind,
         attribute: effect.attribute,
         target: effect.target,
         ...effectChoiceSource(draft, pending),
@@ -800,7 +826,6 @@ function applyEffectBody(draft: Draft, pending: PendingEffect): boolean {
         type: "forge-faces-started",
         playerId: pending.controllerId,
         faces: effect.faces,
-        kind: effect.kind,
         attribute: effect.attribute,
         target: effect.target,
       });
@@ -850,6 +875,7 @@ function applyEffectBody(draft: Draft, pending: PendingEffect): boolean {
       const next = chooseEffectModeResolution(draft, pending.controllerId, effect);
       if (next.kind === "whiff") return false;
       if (next.kind === "auto") {
+        if (spendMeter(draft, pending.controllerId, next.meterCost) !== null) return false;
         for (const child of [...next.mode].reverse()) {
           pushEffect(
             draft,
@@ -871,6 +897,7 @@ function applyEffectBody(draft: Draft, pending: PendingEffect): boolean {
         controllerId: pending.controllerId,
         modes: next.modes,
         modeLabels: next.modeLabels,
+        modeMeterCosts: next.modeMeterCosts,
         ...effectChoiceSource(draft, pending),
         sourceDieId: pending.sourceDieId,
         sourceSlotIndex: pending.sourceSlotIndex,
@@ -1025,14 +1052,12 @@ function applyEffectBody(draft: Draft, pending: PendingEffect): boolean {
     }
     case "dark-pact": {
       const deck = draft.players[pending.controllerId]?.deck ?? [];
-      const rituals = deck.flatMap((id) => {
+      const rituals = deck.filter((id) => {
         const card = draft.cards[id];
-        if (card === undefined) return [];
-        const definition = getCard(card.cardId);
-        return definition?.type === "ritual" ? [definition.attribute] : [];
+        if (card === undefined) return false;
+        return getCard(card.cardId)?.ritual !== undefined;
       });
-      const attributes = new Set(rituals);
-      if (rituals.length < 2 || attributes.size < 2) return false;
+      if (rituals.length < 2) return false;
       draft.pendingDecision = {
         type: "dark-pact",
         controllerId: pending.controllerId,
@@ -1151,12 +1176,7 @@ function applyEffectBody(draft: Draft, pending: PendingEffect): boolean {
     }
     case "arm-wildcard-from-synthetic-pool": {
       const eligible = poolSymbols(draft, pending.controllerId)
-        .filter((symbol) => {
-          if (symbol.usable === false) return false;
-          const kind = faceKindOfSymbol(draft, symbol.sourceDieId);
-          if (kind === "synthetic") return true;
-          return isSyntheticOnlyAttribute(symbol.symbol);
-        })
+        .filter((symbol) => symbol.usable !== false && isSyntheticOnlyAttribute(symbol.symbol))
         .map((symbol) => symbol.id);
       if (eligible.length === 0) return false;
       draft.pendingDecision = {
@@ -1456,12 +1476,6 @@ function applyPestilenceCounter(draft: Draft, pending: PendingEffect): void {
     if (current === undefined) return;
     const target = current.slots[index];
     if (target === undefined || slotCannotBeReplacedByForge(target)) continue;
-    if (
-      spreading !== undefined &&
-      forgeExceedsAttributeLimit(current, [index], spreading.symbol, 1, draft.config)
-    ) {
-      continue;
-    }
     if (!alreadyInstalled && !takeFaceFromPool(draft, ownerId, spreadingId)) {
       return;
     }
@@ -1492,31 +1506,12 @@ function applyPestilenceCounter(draft: Draft, pending: PendingEffect): void {
   }
 }
 
+/** There is no Shield face to leave behind, so this does not remove faces. */
 export function consumeSyntheticCorruptionOnDie(
-  draft: Draft,
-  dieId: DieId,
+  _draft: Draft,
+  _dieId: DieId,
 ): number {
-  const die = draft.dice[dieId];
-  if (die === undefined) return 0;
-  let consumed = 0;
-  const displaced: Array<{ faceCardId: typeof die.slots[0]["faceCardId"]; ownerId: PlayerId }> = [];
-  const slots = die.slots.map((slot) => {
-    const face = getFaceCard(slot.faceCardId);
-    if (face?.kind !== "synthetic" || face.symbol !== "corruption") return slot;
-    consumed += 1;
-    displaced.push({ faceCardId: slot.faceCardId, ownerId: slot.faceCardOwnerId });
-    return overwrittenSlot(slot, SHIELD_FACE_ID, die.ownerId);
-  });
-  if (consumed === 0) return 0;
-  patchDie(draft, dieId, { slots });
-  for (const old of displaced) {
-    returnFaceToPoolIfOrphaned(draft, old.faceCardId, old.ownerId);
-    if (countInstalledCopies(draft, old.faceCardId, old.ownerId) === 0) {
-      clearOverloadsOnFace(draft, old.faceCardId, old.ownerId);
-      clearOverchargeOnFace(draft, old.faceCardId, old.ownerId);
-    }
-  }
-  return consumed;
+  return 0;
 }
 
 function applyPreventAttackReflect(draft: Draft, controllerId: PlayerId): void {
@@ -1588,37 +1583,30 @@ export function createSymbol(
     ...(options?.usable === false ? { usable: false } : {}),
   };
   emit(draft, { type: "symbol-generated", symbolId: id, symbol, ownerId, source });
-  // Spec `016`: usable attribute pips auto-bank (rolled path banks after on-roll;
-  // effect-generated bank immediately so they never sit in the turn pool).
+  // Usable attribute pips auto-absorb (rolled path after on-roll; effect-
+  // generated immediately) so On absorb still fires. No persistent pile.
   if (options?.usable !== false && isAttributeSymbol(symbol)) {
     bankAttributeIntoPile(draft, ownerId, id);
   }
   return id;
 }
 
-/** Each shield stops 1 damage and is spent doing so; they persist until used. */
-export function grantShield(draft: Draft, creatureId: CreatureId, amount: number): void {
-  const creature = draft.creatures[creatureId];
-  if (creature === undefined || creature.defeated || amount <= 0) return;
-
-  patchCreature(draft, creatureId, { shields: creature.shields + amount });
-  emit(draft, { type: "shield-gained", creatureId, amount });
+/** There is no Shield counter. The call does not change the creature. */
+export function grantShield(
+  _draft: Draft,
+  _creatureId: CreatureId,
+  _amount: number,
+): void {
+  return;
 }
 
-/** Strips Shield counters without dealing damage (Rending Claw). */
-export function removeShield(draft: Draft, creatureId: CreatureId, amount: number): void {
-  const creature = draft.creatures[creatureId];
-  if (creature === undefined || creature.defeated || amount <= 0) return;
-
-  const removed = Math.min(creature.shields, amount);
-  if (removed <= 0) return;
-  patchCreature(draft, creatureId, { shields: creature.shields - removed });
-  emit(draft, {
-    type: "shield-removed",
-    creatureId,
-    amount: removed,
-    shieldsRemaining: creature.shields - removed,
-  });
+/** There is no Shield counter to strip. */
+export function removeShield(
+  _draft: Draft,
+  _creatureId: CreatureId,
+  _amount: number,
+): void {
+  return;
 }
 
 export function applyToxin(draft: Draft, creatureId: CreatureId, amount: number): void {
@@ -1693,34 +1681,14 @@ export function setSuppressInherentNextRoll(
   patchDie(draft, dieId, { slots });
 }
 
-/** Strip a face to natural Shield; return displaced face to its owner's pool. */
+/** There is no Shield face to install, so the slot stays. */
 export function stripFaceToShield(
-  draft: Draft,
-  dieId: DieId,
-  slotIndex: number,
-  shieldOwnerId: PlayerId,
+  _draft: Draft,
+  _dieId: DieId,
+  _slotIndex: number,
+  _shieldOwnerId: PlayerId,
 ): void {
-  const die = draft.dice[dieId];
-  if (die === undefined) return;
-  const slot = die.slots[slotIndex];
-  if (slot === undefined) return;
-  const displaced = { faceCardId: slot.faceCardId, ownerId: slot.faceCardOwnerId };
-  const slots = die.slots.map((candidate) =>
-    candidate.index === slotIndex
-      ? {
-          ...overwrittenSlot(candidate, SHIELD_FACE_ID, shieldOwnerId),
-          corruptionMarkers: 0,
-          suppressInherentNextRoll: false,
-          resourceLockedThisTurn: false,
-        }
-      : candidate,
-  );
-  patchDie(draft, dieId, { slots });
-  returnFaceToPoolIfOrphaned(draft, displaced.faceCardId, displaced.ownerId);
-  if (countInstalledCopies(draft, displaced.faceCardId, displaced.ownerId) === 0) {
-    clearOverloadsOnFace(draft, displaced.faceCardId, displaced.ownerId);
-    clearOverchargeOnFace(draft, displaced.faceCardId, displaced.ownerId);
-  }
+  return;
 }
 
 export function clearResourceLocks(draft: Draft): void {
@@ -1794,7 +1762,13 @@ export function dealDamage(
   draft: Draft,
   creatureId: CreatureId,
   amount: number,
-  options?: { readonly ignoreShield?: number; readonly fromAttack?: boolean },
+  options?: {
+    readonly ignoreShield?: number;
+    readonly fromAttack?: boolean;
+    readonly dealerId?: PlayerId;
+    readonly chainAttack?: boolean;
+    readonly sequenceRole?: SequenceRole;
+  },
 ): number {
   const creature = draft.creatures[creatureId];
   if (creature === undefined || creature.defeated) return 0;
@@ -1804,11 +1778,14 @@ export function dealDamage(
 
   let incoming = amount;
 
-  const redirected = takeRedirect(draft, creatureId, incoming);
+  const redirected = takeRedirect(draft, creatureId, incoming, options?.chainAttack === true);
   if (redirected.amount > 0 && redirected.to !== null) {
-    dealDamage(draft, redirected.to, redirected.amount);
+    dealDamage(draft, redirected.to, redirected.amount, {
+      ...(options?.sequenceRole !== undefined ? { sequenceRole: options.sequenceRole } : {}),
+    });
     incoming -= redirected.amount;
   }
+  incoming = starterStrikeAmount(draft, creatureId, incoming, options?.sequenceRole);
   if (incoming <= 0) return 0;
 
   const afterRedirect = draft.creatures[creatureId];
@@ -1816,6 +1793,11 @@ export function dealDamage(
   if (afterRedirect.nextIncomingDamageBonus > 0) {
     incoming += afterRedirect.nextIncomingDamageBonus;
     patchCreature(draft, creatureId, { nextIncomingDamageBonus: 0 });
+  }
+  const block = draft.creatures[creatureId]?.nextIncomingDamageReduce ?? 0;
+  if (block > 0) {
+    incoming = Math.max(0, incoming - block);
+    patchCreature(draft, creatureId, { nextIncomingDamageReduce: 0 });
   }
 
   incoming = Math.max(
@@ -1849,24 +1831,7 @@ export function dealDamage(
   const refreshed = draft.creatures[creatureId];
   if (refreshed === undefined || refreshed.defeated) return 0;
 
-  const ignore = options?.ignoreShield ?? 0;
-  const effectiveShields = Math.max(0, refreshed.shields - ignore);
-  const fromShield = Math.min(effectiveShields, remaining);
-  if (fromShield > 0) {
-    patchCreature(draft, creatureId, { shields: refreshed.shields - fromShield });
-    remaining -= fromShield;
-    emit(draft, {
-      type: "damage-prevented",
-      creatureId,
-      amount: fromShield,
-      shieldsRemaining: refreshed.shields - fromShield,
-      source: "shield",
-    });
-  }
-
-  if (remaining <= 0) return 0;
-
-  const afterShield = draft.creatures[creatureId];
+  const afterShield = refreshed;
   if (afterShield === undefined || afterShield.defeated) return 0;
 
   const damage = afterShield.damage + remaining;
@@ -1874,12 +1839,20 @@ export function dealDamage(
   patchCreature(draft, creatureId, { damage, defeated });
   emit(draft, { type: "damage-dealt", creatureId, amount: remaining });
   fireOnTakeDamageEffects(draft, creatureId);
+  grantMeterFromStrike(
+    draft,
+    creatureId,
+    remaining,
+    options?.fromAttack === true,
+    options?.dealerId,
+  );
 
   if (!defeated) return remaining;
 
   emit(draft, { type: "creature-defeated", creatureId });
   releaseDiceHeldBy(draft, creatureId);
   releaseEquipmentOn(draft, creatureId);
+  promoteOnKo(draft, creatureId);
   checkVictory(draft);
   return remaining;
 }
@@ -1888,7 +1861,9 @@ function takeRedirect(
   draft: Draft,
   creatureId: CreatureId,
   amount: number,
+  chainAttack: boolean,
 ): { readonly amount: number; readonly to: CreatureId | null } {
+  if (!chainAttack) return { amount: 0, to: null };
   const target = draft.creatures[creatureId];
   if (target === undefined || amount <= 0) return { amount: 0, to: null };
   const owner = draft.players[target.ownerId];
@@ -1898,9 +1873,7 @@ function takeRedirect(
     const ally = draft.creatures[allyId];
     if (ally === undefined || ally.defeated || ally.redirectDamageThisTurn <= 0) continue;
     const shifted = Math.min(amount, ally.redirectDamageThisTurn);
-    patchCreature(draft, allyId, {
-      redirectDamageThisTurn: ally.redirectDamageThisTurn - shifted,
-    });
+    patchCreature(draft, allyId, { redirectDamageThisTurn: 0 });
     return { amount: shifted, to: allyId };
   }
   return { amount: 0, to: null };
@@ -1932,20 +1905,7 @@ function releaseDiceHeldBy(draft: Draft, creatureId: CreatureId): void {
 }
 
 /**
- * Playtest DECIDED: defeating the opponent's legendary creature wins immediately.
- * Non-legendary defeats do not end the match.
+ * Wipe victory lives in `victory.ts` (spec `028`) so this frozen file does
+ * not grow.
  */
-export function checkVictory(draft: Draft): void {
-  if (draft.status === "finished") return;
-
-  for (const playerId of draft.playerOrder) {
-    const legendary = legendaryCreatureOf(draft, playerId);
-    if (legendary === undefined || !legendary.defeated) continue;
-
-    const winnerId = opponentOf(draft, playerId);
-    draft.status = "finished";
-    draft.winner = winnerId;
-    emit(draft, { type: "match-finished", winnerId });
-    return;
-  }
-}
+export { checkVictory } from "./victory.js";

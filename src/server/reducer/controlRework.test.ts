@@ -22,13 +22,12 @@ import {
   withHand,
   withPhase,
 } from "../testing/scenario.js";
-import { DRIVE_SHAFT, DRIVE_SHAFT_FUEL } from "../testing/tempoCatalogue.js";
+import { DRIVE_SHAFT } from "../testing/tempoCatalogue.js";
 
 const HEAL_RITUAL = testCard({
   id: "card-test-heal-ritual",
   playCost: { luminar: 3 },
-  attribute: "luminar",
-  type: "ritual",
+  type: "modify",
   subtypes: ["continuous"],
   ritual: {
     spend: { luminar: 3 },
@@ -42,8 +41,7 @@ const HEAL_RITUAL = testCard({
 const CONTINUOUS_RITUAL = testCard({
   id: "card-test-stay-ritual",
   playCost: { luminar: 1, any: 1 },
-  attribute: "luminar",
-  type: "ritual",
+  type: "modify",
   subtypes: ["continuous"],
   ritual: {
     spend: { luminar: 2, any: 1 },
@@ -60,8 +58,7 @@ const CONTINUOUS_RITUAL = testCard({
 const PREVENT_REFLECT = testCard({
   id: "card-test-rework-prevent-reflect",
   playCost: { luminar: 3 },
-  attribute: "luminar",
-  type: "reaction",
+  type: "response",
   effect: { effects: [{ type: "prevent-attack-reflect" }] },
 });
 
@@ -91,7 +88,6 @@ describe("luminar control surface", () => {
       },
       players: {
         ...placed.players,
-        [P1]: { ...placed.players[P1]!, attributePool: { luminar: 3 } },
       },
     };
     const wounded = withDamage(armed, allyId, 4);
@@ -144,16 +140,13 @@ describe("luminar control surface", () => {
       [PREVENT_REFLECT.id],
     );
     const opened = expectOk(
-      advance(
-        { ...combat, players: { ...combat.players, [P1]: { ...combat.players[P1]!, attributePool: { ...DRIVE_SHAFT_FUEL } } } },
-        {
-          type: "ATTACK",
-          playerId: P1,
-          attackerId: attacker,
-          attackId: DRIVE_SHAFT,
-          targetId: target,
-        },
-      ),
+      advance(combat, {
+        type: "ATTACK",
+        playerId: P1,
+        attackerId: attacker,
+        attackId: DRIVE_SHAFT,
+        targetId: target,
+      }),
     );
     const judged = expectOk(
       advance(opened, {

@@ -10,12 +10,11 @@ import {
   advance,
   asPlayerId,
   createMatch,
+  rulesConfigForLoadout,
   currentLife,
   livingCreaturesOf,
   type GameState,
 } from "@server";
-import { CardCatalogue } from "@client/ui/cards/CardCatalogue";
-
 /**
  * Smoke page for the engine and the tactic-card layout. The match board is a
  * later milestone; this page proves the reducer runs in the browser and that
@@ -29,6 +28,7 @@ function buildSampleTurn(): GameState {
   const start = createMatch({
     matchId: "browser-smoke",
     seed: Date.now() % 100_000,
+    config: rulesConfigForLoadout(PROTOTYPE_STARTING_DICE.length),
     players: [
       {
         id: P1,
@@ -100,10 +100,6 @@ export function EngineStatus() {
         <div className="mt-2">
           <Row label="Phase" value={state.phase} />
           <Row label="Turn" value={String(state.turn)} />
-          <Row
-            label="Attribute pile (p1)"
-            value={JSON.stringify(state.players[P1]?.attributePool ?? {})}
-          />
           <Row label="Symbols rolled" value={rolledSymbols || "none"} />
           <Row label="Hand size (p1)" value={String(handSize)} />
           <Row
@@ -115,8 +111,6 @@ export function EngineStatus() {
           <Row label="Log entries" value={String(state.log.length)} />
         </div>
       </section>
-
-      <CardCatalogue />
     </main>
   );
 }

@@ -1,0 +1,85 @@
+{
+  "$schema": "../schema/creature.schema.json",
+  "id": "creature-ryu",
+  "name": "Ryu",
+  "life": 12,
+  "archetype": "zoner",
+  "passiveRulesText": "· Starter attacks deal half damage to Ryu.\n· Grappler fighters need to use 2 starters, the 1st Starter attack does not hit, to enter combo against Ryu.",
+  "halveStarterDamage": true,
+  "grapplerStarterWhiff": true,
+  "assistName": "Seal",
+  "assistRulesText": "Hit · Medium Punch · Finisher: [Strike 2].",
+  "exceptionalAssistMeter": 0,
+  "assistEffects": [
+    {
+      "type": "assist-hit",
+      "amount": 2,
+      "hitStrength": "medium",
+      "hitType": "punch",
+      "sequenceRole": "finisher",
+      "target": { "kind": "declared-target" }
+    }
+  ],
+  "baseDie": [
+    "face-projectile",
+    "face-projectile",
+    "face-focus",
+    "face-focus",
+    "face-crescent",
+    "face-forward-rush"
+  ],
+  "techniques": [
+    {
+      "id": "technique-ryu-check-fire",
+      "name": "Check Focus",
+      "primaryFaceId": "face-focus",
+      "hitStrength": "light",
+      "hitType": "punch",
+      "secondary": { "sequenceRole": "extender" },
+      "sequenceRole": "starter",
+      "rulesText": "Focus + Extender: [Strike 2].",
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 2,
+          "target": { "kind": "declared-target" }
+        }
+      ]
+    },
+    {
+      "id": "technique-ryu-focused-shot",
+      "name": "Focused Shot",
+      "primaryFaceId": "face-projectile",
+      "hitStrength": "medium",
+      "hitType": "punch",
+      "secondary": { "hitType": "punch" },
+      "sequenceRole": "extender",
+      "rulesText": "Projectile + Punch: [Strike 3].",
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 3,
+          "target": { "kind": "declared-target" }
+        }
+      ]
+    },
+    {
+      "id": "technique-ryu-charged-shot",
+      "name": "Charged Shot",
+      "primaryFaceId": "face-projectile",
+      "hitStrength": "heavy",
+      "hitType": "punch",
+      "secondary": { "hitType": "kick" },
+      "sequenceRole": "finisher",
+      "rulesText": "Projectile + Kick: [Strike 4].",
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 4,
+          "target": { "kind": "declared-target" }
+        }
+      ]
+    }
+  ],
+  "attacks": []
+}

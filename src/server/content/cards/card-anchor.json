@@ -1,0 +1,29 @@
+{
+  "$schema": "../schema/card.schema.json",
+  "id": "card-anchor",
+  "name": "Anchor",
+  "type": "modify",
+  "subtypes": [],
+  "lifecycle": "one-shot",
+  "rulesText": "Choose one:\n· [Draw 2]; [Discard 1].\n· Spend 4 meter: [Draw 3]; [Discard 1].",
+  "forge": { "faces": 1, "target": "own-die" },
+  "effect": {
+    "effects": [
+      {
+        "type": "choose-effect-mode",
+        "modeLabels": ["[Draw 2]; [Discard 1].", "Spend 4 meter: [Draw 3]; [Discard 1]."],
+        "modeMeterCosts": [0, 4],
+        "modes": [
+          [
+            { "type": "draw-cards", "amount": 2 },
+            { "type": "discard-cards", "amount": 1 }
+          ],
+          [
+            { "type": "draw-cards", "amount": 3 },
+            { "type": "discard-cards", "amount": 1 }
+          ]
+        ]
+      }
+    ]
+  }
+}

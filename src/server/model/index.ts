@@ -10,3 +10,8 @@ export * from "./ids.js";
 export * from "./result.js";
 export * from "./state.js";
 export * from "./symbols.js";
+export * from "./techniques.js";
+export * from "./faceTypes.js";
+export * from "./hitClass.js";
+export * from "./fighterTechniques.js";
+export * from "./offensive.js";

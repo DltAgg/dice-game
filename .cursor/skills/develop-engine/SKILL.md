@@ -2,10 +2,9 @@
 name: develop-engine
 description: >-
   Extend the pure game engine: EffectDefinition vocabulary, reducer actions,
-  resolution, phases, attribute pile (spec 016), purity, and tests. Use when
-  implementing new rules behavior, wiring deferred catalogue clauses, changing
-  reduce()/advance(), RNG, or anything under src/server outside of simple
-  catalogue data edits.
+  resolution, phases, purity, and tests. Use when implementing new rules
+  behavior, wiring deferred catalogue clauses, changing reduce()/advance(),
+  RNG, or anything under src/server outside of simple catalogue data edits.
 ---
 
 # Develop the game engine
@@ -19,17 +18,9 @@ description: >-
    `modify`, `damage`, …). A genuinely new verb adds one `IOpcodeHandler` class
    under `src/server/ast/opcodes/` plus a compile mapping. Do not attach functions
    to `GameState` or catalogue documents.
-5. **Intent actions** — players declare choices (`PLAY_CARD`, `ATTACK`,
-   `OVERCHARGE_CARD`, …); amounts and legality are derived by the host/engine.
-   Spec `021` tactic `[Overcharge]` (`OVERCHARGE_CARD` + `faceCardId`,
-   `PlayerState.overchargeByFace`, queries `canOvercharge` /
-   `legalOverchargeFaces`) is **not** spec `013`
-   `optional-overcharge` (Mechanical face-marker opcode).
+5. **Intent actions** — players declare choices. Amounts and legality are derived by the host. The current actions are in `docs/RULEBOOK.md`.
 6. **Failures** — return `GameError` + original state; do not throw for illegal moves.
-7. **Proving cards** — print uses holder voice and
-   [`docs/KEYWORDS.md`](../../../docs/KEYWORDS.md); do not default new proving
-   cards to 1-token `playCost` when 2+ is enough (bible §34.5). A new token joins Mark/Strip
-   X — do not add Dose-style verbs. New tokens are Mark/Strip arguments, not new opcodes.
+7. **Proving cards** — read [`docs/KEYWORDS.md`](../../../docs/KEYWORDS.md) before print. The source is [`docs/GAME_STATE.md`](../../../docs/GAME_STATE.md). Response or Modify, not a new card type. A new token joins `[Mark]` / `[Strip]`. The change is not done when the print and the glossary disagree. User-supplied print stays verbatim. If those words are outside the glossary, the card is not finished, and the supplied words stay intact.
 
 ## Typical change: new effect kind
 
@@ -54,9 +45,7 @@ Prefer composing existing opcodes + `ValueExpr` + `Duration` in catalogue JSON
 | Effect stack | `src/server/reducer/resolution.ts` |
 | Zones / cards helpers | `src/server/reducer/zones.ts` |
 | Setup | `src/server/setup/createMatch.ts` |
-| Attribute pile | `src/server/reducer/attributeBank.ts`, `rollBank.ts`, `commands/absorb.ts` |
 | Queries | `src/server/rules/*` |
-| Tactic Overcharge (`021`) | `OVERCHARGE_CARD` + `faceCardId`, `PlayerState.overchargeByFace`, `src/server/rules/overcharge.ts` (`canOvercharge` / `legalOverchargeFaces`). **Not** spec `013` `optional-overcharge`. |
 | Scenario helpers | `src/server/testing/*` |
 
 ## Networking boundary
@@ -67,15 +56,9 @@ Never put rules in `src/client/networking/` or the UI.
 
 ## Phases
 
-`TURN_PHASE_ORDER`: `roll` → `actions`.
-`END_TURN` is an action, not a phase. Symbol generation happens inside `ROLL_DICE`,
-which then enters `actions`. Usable rolled attributes **auto-bank** into
-`attributePool` after on-roll effects (spec `016`). Absorb (Shield onto creature;
-leftover attribute bank) and `[Spend]` / `[Requires]` checks use the turn pool
-and/or pile as documented in [attribute-pile.md](../author-content/attribute-pile.md).
-There is no leftover-rolled flip. The actions phase is one window for absorb,
-attacks, plays, forges, Overcharge, and ready rituals (any order).
-Ready rituals may activate during actions; not during roll.
+`TURN_PHASE_ORDER`: `roll` → `actions`. `END_TURN` is an action, not a phase.
+How that turn plays is [`docs/RULEBOOK.md`](../../../docs/RULEBOOK.md). Do not
+extend pile absorb, forge, Overcharge, or ritual types. Those are not current play.
 
 ## When content-only is enough
 

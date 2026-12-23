@@ -1,52 +1,28 @@
 import { describe, expect, it } from "vitest";
 import { getCard } from "../content/cards.js";
 import type { CardDefinition } from "../model/cards.js";
-import { asCardId, type PlayerId } from "../model/ids.js";
-import type { GameState } from "../model/state.js";
+import { asCardId } from "../model/ids.js";
 import { TEST_REQUIRES_GATE } from "../testing/fixtures/index.js";
-import { newMatch, P1, withAttributePool } from "../testing/scenario.js";
-import { canAffordForge, canAffordPlay, isReactionCard, ritualDurationOf } from "./cards.js";
+import { newMatch, P1 } from "../testing/scenario.js";
+import {
+  canAffordForge,
+  canAffordPlay,
+  isReactionCard,
+  lifecycleOf,
+  meterPlayCost,
+  ritualDurationOf,
+} from "./cards.js";
 
 function exampleCard(overrides: Partial<CardDefinition> = {}): CardDefinition {
   return {
     id: asCardId("card-example-afford"),
     name: "Example Afford",
     playCost: { mechanical: 2 },
-    type: "instant",
+    type: "modify",
     subtypes: [],
-    attribute: "mechanical",
-    forge: { faces: 1, kind: "synthetic", attribute: "mechanical", target: "own-die" },
+    forge: { faces: 1, target: "own-die" },
     rulesText: "Test.",
     ...overrides,
-  };
-}
-
-function withForgeDiscount(
-  state: GameState,
-  playerId: PlayerId,
-  amount: number,
-): GameState {
-  return {
-    ...state,
-    forgeDiscountThisTurn: { ...state.forgeDiscountThisTurn, [playerId]: amount },
-  };
-}
-
-function withPlayCostDiscount(
-  state: GameState,
-  playerId: PlayerId,
-  amount: number,
-): GameState {
-  return {
-    ...state,
-    playCostDiscountThisTurn: { ...state.playCostDiscountThisTurn, [playerId]: amount },
-  };
-}
-
-function withSyntheticForgedThisTurn(state: GameState, playerId: PlayerId): GameState {
-  return {
-    ...state,
-    syntheticForgedThisTurn: { ...state.syntheticForgedThisTurn, [playerId]: true },
   };
 }
 
@@ -63,129 +39,90 @@ describe("canAffordPlay / canAffordForge", () => {
     expect(canAffordForge(state, P1, empty)).toBe(true);
   });
 
-  it("returns false when the pile cannot cover the header cost", () => {
-    const state = withAttributePool(newMatch(), P1, { mechanical: 1 });
-    const card = exampleCard({ playCost: { mechanical: 2 } });
-    expect(canAffordPlay(state, P1, card)).toBe(false);
-    expect(canAffordForge(state, P1, card)).toBe(true);
-    expect(canAffordForge(withSyntheticForgedThisTurn(state, P1), P1, card)).toBe(false);
-  });
-
-  it("returns true when the pile covers the full header cost", () => {
-    const state = withAttributePool(newMatch(), P1, { mechanical: 2 });
+  it("returns true regardless of printed header cost or forge waiver state", () => {
+    const state = {
+      ...newMatch(),
+      syntheticForgedThisTurn: { [P1]: true as const },
+    };
     const card = exampleCard({ playCost: { mechanical: 2 } });
     expect(canAffordPlay(state, P1, card)).toBe(true);
     expect(canAffordForge(state, P1, card)).toBe(true);
   });
 
-  it("On roll play-cost-discount covers a play but not a forge", () => {
-    const card = exampleCard({ playCost: { mechanical: 2 } });
-    const state = withSyntheticForgedThisTurn(
-      withPlayCostDiscount(withAttributePool(newMatch(), P1, { mechanical: 1 }), P1, 1),
-      P1,
-    );
-    expect(canAffordPlay(state, P1, card)).toBe(true);
-    expect(canAffordForge(state, P1, card)).toBe(false);
-  });
-
-  it("Arcane + 2 Any is payable with one Arcane and off-attribute tokens", () => {
+  it("returns true for multi-attribute costs and Requires fixtures", () => {
     const card = exampleCard({
-      attribute: "arcane",
       playCost: { arcane: 1, any: 2 },
-      forge: { faces: 1, kind: "synthetic", attribute: "arcane", target: "own-die" },
+      forge: { faces: 1, target: "own-die" },
     });
-    const splash = withSyntheticForgedThisTurn(
-      withAttributePool(newMatch(), P1, { arcane: 1, martial: 2 }),
-      P1,
-    );
-    const mono = withSyntheticForgedThisTurn(
-      withAttributePool(newMatch(), P1, { martial: 3 }),
-      P1,
-    );
-    expect(canAffordPlay(splash, P1, card)).toBe(true);
-    expect(canAffordForge(splash, P1, card)).toBe(true);
-    expect(canAffordPlay(mono, P1, card)).toBe(false);
-    expect(canAffordForge(mono, P1, card)).toBe(false);
-  });
-
-  it("applies forgeDiscountThisTurn to forge but not play", () => {
-    const state = withForgeDiscount(
-      withSyntheticForgedThisTurn(withAttributePool(newMatch(), P1, { mechanical: 1 }), P1),
-      P1,
-      1,
-    );
-    const card = exampleCard({ playCost: { mechanical: 2 } });
-    expect(canAffordForge(state, P1, card)).toBe(true);
-    expect(canAffordPlay(state, P1, card)).toBe(false);
-  });
-
-  it("treats natural forge as free regardless of pile or playCost", () => {
-    const state = withAttributePool(newMatch(), P1, {});
-    const card = exampleCard({
-      playCost: { mechanical: 2 },
-      forge: { faces: 1, kind: "natural", attribute: "luminar", target: "own-die" },
-    });
-    expect(canAffordForge(state, P1, card)).toBe(true);
-    expect(canAffordPlay(state, P1, card)).toBe(false);
-  });
-
-  it("multi-attr forge discount 1 accepts either printed attribute", () => {
-    const card = exampleCard({
-      playCost: { mechanical: 1, luminar: 1 },
-      attribute: "mechanical",
-      forge: { faces: 1, kind: "synthetic", attribute: "mechanical", target: "own-die" },
-    });
-    const mechanical = withForgeDiscount(
-      withSyntheticForgedThisTurn(withAttributePool(newMatch(), P1, { mechanical: 1 }), P1),
-      P1,
-      1,
-    );
-    const luminar = withForgeDiscount(
-      withSyntheticForgedThisTurn(withAttributePool(newMatch(), P1, { luminar: 1 }), P1),
-      P1,
-      1,
-    );
-    expect(canAffordForge(mechanical, P1, card)).toBe(true);
-    expect(canAffordForge(luminar, P1, card)).toBe(true);
-    expect(canAffordPlay(mechanical, P1, card)).toBe(false);
-    expect(canAffordPlay(luminar, P1, card)).toBe(false);
-  });
-
-  it("Requires gate is unmet even when Discount 1 would cover the header", () => {
     const tooling = getCard(TEST_REQUIRES_GATE);
     if (tooling === undefined) throw new Error("requires-gate fixture");
-    const state = withSyntheticForgedThisTurn(
-      withForgeDiscount(
-        withPlayCostDiscount(
-          withAttributePool(newMatch(), P1, { mechanical: 1 }),
-          P1,
-          2,
-        ),
-        P1,
-        1,
-      ),
-      P1,
-    );
-    expect(canAffordPlay(state, P1, tooling)).toBe(false);
+    const state = newMatch();
+    expect(canAffordPlay(state, P1, card)).toBe(true);
+    expect(canAffordForge(state, P1, card)).toBe(true);
+    expect(canAffordPlay(state, P1, tooling)).toBe(true);
     expect(canAffordForge(state, P1, tooling)).toBe(true);
   });
 
-  it("first synthetic forge is affordable on an empty pile; later synthetics are not", () => {
-    const state = withAttributePool(newMatch(), P1, {});
-    const card = exampleCard({ playCost: { mechanical: 2 } });
+  it("returns true for natural forge and repeated synthetics", () => {
+    const state = {
+      ...newMatch(),
+      syntheticForgedThisTurn: { [P1]: true as const },
+    };
+    const card = exampleCard({
+      playCost: { mechanical: 2 },
+      forge: { faces: 1, target: "own-die" },
+    });
     expect(canAffordForge(state, P1, card)).toBe(true);
-    expect(canAffordForge(withSyntheticForgedThisTurn(state, P1), P1, card)).toBe(false);
+    expect(canAffordPlay(state, P1, card)).toBe(true);
+    expect(
+      canAffordForge({ ...state, syntheticForgedThisTurn: { [P1]: true } }, P1, exampleCard()),
+    ).toBe(true);
+  });
+});
+
+describe("meterPlayCost", () => {
+  it("ignores a leftover pile playCost", () => {
+    expect(meterPlayCost(exampleCard({ playCost: { mechanical: 2 } }))).toBe(0);
+  });
+
+  it("counts Meter spent on every play", () => {
+    expect(meterPlayCost(exampleCard({ meterCost: 1, playCost: { arcane: 4 } }))).toBe(1);
+  });
+
+  it("counts exceptional Meter when a Tag Modify can only be played that way", () => {
+    const callOut = getCard(asCardId("card-call-out"));
+    if (callOut === undefined) throw new Error("call out");
+    expect(meterPlayCost(callOut)).toBe(2);
+    expect(callOut.rulesText).toBe("[Tag in] a Reserve Fighter.");
+  });
+
+  it("counts Open Palm's 2 Meter on every play", () => {
+    const palm = getCard(asCardId("card-open-palm"));
+    if (palm === undefined) throw new Error("open palm");
+    expect(palm.meterCost).toBe(2);
+    expect(palm.exceptionalMeterCost).toBeUndefined();
+    expect(meterPlayCost(palm)).toBe(2);
+    expect(palm.rulesText).toBe("[Choose face] of selected die.");
+  });
+});
+
+describe("Vega Drill", () => {
+  it("prevents the tagged-out Fighter from Tagging in", () => {
+    const drill = getCard(asCardId("card-vega-drill"));
+    const tagOut = drill?.addedTechnique?.effects.find((effect) => effect.type === "tag-out");
+    expect(tagOut).toMatchObject({ preventTagIn: true });
   });
 });
 
 describe("ritualDurationOf", () => {
   const ritualBase: Partial<CardDefinition> = {
-    type: "ritual",
+    type: "modify",
+    ritual: { effects: [] },
   };
 
   it("returns null for non-rituals", () => {
-    expect(ritualDurationOf(exampleCard({ type: "instant" }))).toBeNull();
-    expect(ritualDurationOf(exampleCard({ type: "reaction", subtypes: [] }))).toBeNull();
+    expect(ritualDurationOf(exampleCard({ type: "modify" }))).toBeNull();
+    expect(ritualDurationOf(exampleCard({ type: "response", subtypes: [] }))).toBeNull();
   });
 
   it("maps continuous and reaction subtypes to stay/exhaust", () => {
@@ -202,5 +139,17 @@ describe("ritualDurationOf", () => {
     expect(ritualDurationOf(leftover)).toBe("instant");
     expect(isReactionCard(leftover)).toBe(false);
   });
-});
 
+  it("treats a combat-only subtype like an empty subtype list", () => {
+    const empty = exampleCard({ ...ritualBase, subtypes: [] });
+    const combat = exampleCard({ ...ritualBase, subtypes: ["combat"] });
+    expect(ritualDurationOf(combat)).toBe(ritualDurationOf(empty));
+    expect(lifecycleOf(combat)).toBe(lifecycleOf(empty));
+    expect(isReactionCard(combat)).toBe(isReactionCard(empty));
+
+    const responseEmpty = exampleCard({ type: "response", subtypes: [] });
+    const responseCombat = exampleCard({ type: "response", subtypes: ["combat"] });
+    expect(isReactionCard(responseCombat)).toBe(isReactionCard(responseEmpty));
+    expect(lifecycleOf(responseCombat)).toBe(lifecycleOf(responseEmpty));
+  });
+});

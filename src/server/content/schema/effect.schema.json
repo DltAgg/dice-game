@@ -183,6 +183,7 @@
       "description": "type-discriminated union the engine interprets today. Prefer AST op nodes for newly edited cards.",
       "oneOf": [
         { "$ref": "#/$defs/damage" },
+        { "$ref": "#/$defs/assistHit" },
         { "$ref": "#/$defs/heal" },
         { "$ref": "#/$defs/grantShield" },
         { "$ref": "#/$defs/generateSymbol" },
@@ -205,6 +206,7 @@
         { "$ref": "#/$defs/desynthesize" },
         { "$ref": "#/$defs/destroyOverload" },
         { "$ref": "#/$defs/grantAttackPrevent" },
+        { "$ref": "#/$defs/reduceDamage" },
         { "$ref": "#/$defs/preventAttackReflect" },
         { "$ref": "#/$defs/armPreventDraw" },
         { "$ref": "#/$defs/forgeFaces" },
@@ -246,8 +248,24 @@
         { "$ref": "#/$defs/armResolveNextFaceEffectTwice" },
         { "$ref": "#/$defs/optionalBonusBasicAttack" },
         { "$ref": "#/$defs/grantExtraAttack" },
-        { "$ref": "#/$defs/millCards" }
+        { "$ref": "#/$defs/millCards" },
+        { "$ref": "#/$defs/tagOut" }
       ]
+    },
+    "tagOut": {
+      "title": "tag-out",
+      "description": "[Tag out]. The opponent's Active Fighter leaves. They choose a living Reserve. No KO. No Tag spend. No living Reserve: nothing happens. preventTagIn: that Fighter cannot Tag in until the end of its controller's next turn.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "target"],
+      "properties": {
+        "type": { "const": "tag-out" },
+        "target": { "$ref": "defs.schema.json#/$defs/targetSelector" },
+        "preventTagIn": {
+          "type": "boolean",
+          "description": "The Fighter who leaves cannot Tag in until the end of its controller's next turn."
+        }
+      }
     },
     "damage": {
       "title": "damage",
@@ -258,6 +276,21 @@
       "properties": {
         "type": { "const": "damage" },
         "amount": { "$ref": "defs.schema.json#/$defs/amount" },
+        "target": { "$ref": "defs.schema.json#/$defs/targetSelector" }
+      }
+    },
+    "assistHit": {
+      "title": "assist-hit",
+      "description": "Assist that is a sequence hit. [Strike N] is amount. hitStrength, hitType, and sequenceRole use the same gates as a face or Technique hit.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "amount", "hitStrength", "hitType", "sequenceRole", "target"],
+      "properties": {
+        "type": { "const": "assist-hit" },
+        "amount": { "$ref": "defs.schema.json#/$defs/amount" },
+        "hitStrength": { "$ref": "defs.schema.json#/$defs/hitStrength" },
+        "hitType": { "$ref": "defs.schema.json#/$defs/hitType" },
+        "sequenceRole": { "$ref": "defs.schema.json#/$defs/sequenceRole" },
         "target": { "$ref": "defs.schema.json#/$defs/targetSelector" }
       }
     },
@@ -509,6 +542,18 @@
         "target": { "$ref": "defs.schema.json#/$defs/targetSelector" }
       }
     },
+    "reduceDamage": {
+      "title": "reduce-damage",
+      "description": "[Block N] — reaction to an attack. The next hit on that attack's target deals N less (minimum 0). Does not cancel the attack.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "amount", "target"],
+      "properties": {
+        "type": { "const": "reduce-damage" },
+        "amount": { "$ref": "defs.schema.json#/$defs/amount" },
+        "target": { "$ref": "defs.schema.json#/$defs/targetSelector" }
+      }
+    },
     "grantAttackPrevent": {
       "title": "grant-attack-prevent",
       "description": "[Prevent N] — Luminar reaction-exclusive. Amount is incoming attack instances to cancel before Shields.",
@@ -619,6 +664,11 @@
         "modeLabels": {
           "type": "array",
           "items": { "type": "string" }
+        },
+        "modeMeterCosts": {
+          "type": "array",
+          "items": { "type": "integer", "minimum": 0 },
+          "description": "Meter spent when that mode is chosen. Omit or 0 is free. A mode the controller cannot pay is not offered."
         }
       }
     },

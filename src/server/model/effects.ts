@@ -1,6 +1,7 @@
 import type { Attribute } from "./attributes.js";
 import type { CardType } from "./cards.js";
-import type { FaceKind, ForgeableFaceKind } from "./dice.js";
+import type { HitStrength, HitType } from "./hitClass.js";
+import type { SequenceRole } from "./offensive.js";
 import type { SymbolType } from "./symbols.js";
 import type { BounceHost, SilenceHost, TargetSelector } from "./targeting.js";
 
@@ -34,6 +35,19 @@ export { NATURAL_CONVERT_SYMBOLS } from "./targeting.js";
  */
 export type EffectDefinition =
   | { readonly type: "damage"; readonly amount: number; readonly target: TargetSelector }
+  /**
+   * Assist that is a sequence hit. `[Strike N]` is `amount`. Strength, strike
+   * (kick or punch), and sequence role use the same gates as a face or
+   * Technique hit. `damage` cannot carry those fields.
+   */
+  | {
+      readonly type: "assist-hit";
+      readonly amount: number;
+      readonly hitStrength: HitStrength;
+      readonly hitType: HitType;
+      readonly sequenceRole: SequenceRole;
+      readonly target: TargetSelector;
+    }
   | { readonly type: "heal"; readonly amount: number; readonly target: TargetSelector }
   | { readonly type: "grant-shield"; readonly amount: number; readonly target: TargetSelector }
   | { readonly type: "generate-symbol"; readonly symbol: SymbolType; readonly amount: number }
@@ -169,6 +183,15 @@ export type EffectDefinition =
       readonly target: TargetSelector;
     }
   /**
+   * `[Block N]`. The next hit on the attack’s target deals N less (minimum 0).
+   * Does not cancel the attack. Reaction to an attack declaration.
+   */
+  | {
+      readonly type: "reduce-damage";
+      readonly amount: number;
+      readonly target: TargetSelector;
+    }
+  /**
    * Cancel damage on the waiting attack chain link and deal that amount to the
    * attacker (Luminar Judgement). Spec `009`.
    */
@@ -185,7 +208,6 @@ export type EffectDefinition =
   | {
       readonly type: "forge-faces";
       readonly faces: number;
-      readonly kind: ForgeableFaceKind;
       readonly attribute: Attribute;
       readonly target: "own-die" | "opponent-die";
     }
@@ -230,13 +252,16 @@ export type EffectDefinition =
   /**
    * Pending: controller chooses one of N modes. Each mode is an array of
    * effects that replace this node on the stack. `modeLabels` are short
-   * player-facing strings (e.g. `"Mechanical → Luminar"`). If only one mode
-   * is legal the engine auto-picks it; if none are legal, the effect whiffs.
+   * player-facing strings (e.g. `"Mechanical → Luminar"`).
+   * `modeMeterCosts` is Meter spent when that mode is chosen. Omit or 0 is
+   * free. A mode the controller cannot pay is not offered. One legal mode
+   * is chosen without a prompt. None legal: the effect whiffs.
    */
   | {
       readonly type: "choose-effect-mode";
       readonly modes: readonly (readonly EffectDefinition[])[];
       readonly modeLabels?: readonly string[];
+      readonly modeMeterCosts?: readonly number[];
     }
   /** Pending: choose an owned retainable die and mark it retained. */
   | { readonly type: "retain-die" }
@@ -424,6 +449,19 @@ export type EffectDefinition =
       readonly type: "mill-cards";
       readonly amount: number;
       readonly player: "controller" | "opponent";
+    }
+  /**
+   * `[Tag out]`. The opponent's Active Fighter leaves. They choose a living
+   * Reserve to become Active. The Fighter who left is not KOed, and their
+   * once-per-turn Tag is not spent. No living Reserve: nothing happens.
+   * If that Active Fighter was already KOed by this same hit, nothing happens.
+   * `preventTagIn` stops that Fighter from being Tagged in until the end of
+   * its controller's next turn.
+   */
+  | {
+      readonly type: "tag-out";
+      readonly target: TargetSelector;
+      readonly preventTagIn?: boolean;
     };
 
 export type EffectCondition =
@@ -433,7 +471,6 @@ export type EffectCondition =
   | {
       readonly type: "has-other-symbol";
       readonly symbol?: SymbolType;
-      readonly faceKind?: FaceKind;
     }
   /** Another living ally is a `creatureIds` neighbor (±1). */
   | { readonly type: "has-adjacent-ally" }

@@ -1,0 +1,82 @@
+{
+  "$schema": "../schema/creature.schema.json",
+  "id": "creature-magnus",
+  "name": "Magnus",
+  "life": 18,
+  "archetype": "grappler",
+  "passiveRulesText": "· Grab hits you execute and Techniques you execute deal +1 damage.\n· When the opponent starts a sequence with a light action, your next attack on your next turn deals +2 damage.",
+  "executedGrabOrTechniqueBonus": 1,
+  "lightStarterPunish": 2,
+  "assistName": "Wall",
+  "assistRulesText": "When attacked: [Redirect 4] to this fighter.",
+  "exceptionalAssistMeter": 0,
+  "assistEffects": [
+    {
+      "type": "arm-redirect-damage",
+      "amount": 4,
+      "target": { "kind": "source-creature" }
+    }
+  ],
+  "baseDie": [
+    "face-power-grab",
+    "face-power-grab",
+    "face-lariat",
+    "face-boot-kick",
+    "face-heavy",    
+    "face-bull-rush"
+  ],
+  "techniques": [
+    {
+      "id": "technique-magnus-collar-tie",
+      "name": "Collar Tie",
+      "primaryFaceId": "face-power-grab",
+      "hitStrength": "light",
+      "hitType": "punch",
+      "secondary": { "hitType": "kick" },
+      "sequenceRole": "starter",
+      "rulesText": "Power Grab + Kick: [Strike 3].",
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 3,
+          "target": { "kind": "declared-target" }
+        }
+      ]
+    },
+    {
+      "id": "technique-magnus-lariat-throw",
+      "name": "Power Grab Throw",
+      "primaryFaceId": "face-power-grab",
+      "hitStrength": "heavy",
+      "hitType": "punch",
+      "secondary": { "hitStrength": "medium" },
+      "sequenceRole": "finisher",
+      "rulesText": "Power Grab + Medium: [Strike 4].",
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 4,
+          "target": { "kind": "declared-target" }
+        }
+      ]
+    },
+    {
+      "id": "technique-magnus-power-bomb",
+      "name": "Power Bomb",
+      "primaryFaceId": "face-heavy",
+      "hitStrength": "heavy",
+      "hitType": "punch",
+      "secondary": { "hitType": "punch" },
+      "sequenceRole": "finisher",
+      "rulesText": "Heavy + Punch: [Strike 5].",
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 5,
+          "target": { "kind": "declared-target" }
+        }
+      ]
+    }
+  ],
+  "attacks": []
+}

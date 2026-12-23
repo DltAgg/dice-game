@@ -1,0 +1,11 @@
+{
+  "id": "card-open-palm",
+  "name": "Open Palm",
+  "type": "modify",
+  "subtypes": [],
+  "lifecycle": "one-shot",
+  "modifySubject": "roll",
+  "meterCost": 2,
+  "rulesText": "[Choose face] of selected die.",
+  "forge": { "faces": 1, "target": "own-die" }
+}

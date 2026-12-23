@@ -1,0 +1,20 @@
+{
+  "$schema": "../schema/card.schema.json",
+  "id": "card-parry",
+  "name": "Parry",
+  "type": "response",
+  "subtypes": ["combat"],
+  "lifecycle": "one-shot",
+  "rulesText": "[Parry].",
+  "forge": { "faces": 1, "target": "own-die" },
+  "endsSequence": true,
+  "effect": {
+    "effects": [
+      {
+        "type": "grant-attack-prevent",
+        "amount": 1,
+        "target": { "kind": "chain-attack-target" }
+      }
+    ]
+  }
+}

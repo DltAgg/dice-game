@@ -1,7 +1,7 @@
-import type { CardDuration, CardInstance } from "./cards.js";
+import type { CardDuration, CardInstance, CardModifyIntent } from "./cards.js";
 import type { GameRulesConfig } from "./config.js";
 import type { CreatureState } from "./creatures.js";
-import type { DieState, FaceKind } from "./dice.js";
+import type { DieState } from "./dice.js";
 import type { Attribute } from "./attributes.js";
 import type { EffectDefinition } from "./effects.js";
 import type { LoggedEvent } from "./events.js";
@@ -16,8 +16,14 @@ import type {
   PlayerId,
   SymbolInstanceId,
 } from "./ids.js";
-import type { AttributeTokens, SymbolInstance, SymbolType } from "./symbols.js";
+import type { SymbolInstance, SymbolType } from "./symbols.js";
 import type { PendingDecision } from "./pendingDecision.js";
+import type {
+  OffensiveStateName,
+  PendingOffenseSettle,
+  SequenceRole,
+} from "./offensive.js";
+import type { HitStrength, HitType } from "./hitClass.js";
 import type { RngState } from "../rng/rng.js";
 
 export type { PendingDecision };
@@ -29,7 +35,8 @@ export type ChainLinkKind =
   | "ritual-activate"
   | "equip-attach"
   | "overload-attach"
-  | "attack";
+  | "attack"
+  | "combat-action";
 
 /**
  * A waiting chain link. Bodies run only after both seats pass priority
@@ -45,6 +52,11 @@ export interface ChainLink {
   readonly effects: readonly EffectDefinition[];
   readonly sourceCreatureId: CreatureId | null;
   readonly declaredTargetCreatureId: CreatureId | null;
+  /**
+   * Sequence hits aim at the opponent's Active Fighter when this is omitted
+   * or true. Shift sets false so the chosen Fighter stays the target.
+   */
+  readonly followsActive?: boolean;
   readonly equipTargetCreatureId: CreatureId | null;
   readonly overloadFaceCardId: FaceCardId | null;
   readonly attackerId: CreatureId | null;
@@ -55,6 +67,40 @@ export interface ChainLink {
   readonly attackFollowUpEffects: readonly EffectDefinition[];
   /** Used when finishing a ritual-activate link (exhaust vs GY). */
   readonly ritualDuration: CardDuration | null;
+  /**
+   * Sequence role for a `combat-action` link (spec `030`). Other kinds omit it.
+   */
+  readonly sequenceRole?: SequenceRole;
+  /** Spent when a non-negated `combat-action` link conducts. */
+  readonly meterCost?: number;
+  /** Granted when a non-negated `combat-action` link conducts, after the spend. */
+  readonly meterGain?: number;
+  /**
+   * Strength of a sequence hit. Conduct grants Meter from this, not from
+   * `meterPerDamageDealt`. Kick and punch do not change that grant.
+   */
+  readonly hitStrength?: HitStrength;
+  /** Kick or punch on a sequence hit. Paired with `hitStrength`. */
+  readonly hitType?: HitType;
+  /** Hand reaction that takes offensive control if it resolves (spec `030`). */
+  readonly seizesOffense?: boolean;
+  /** Spec `030`. Present on a Modify link. Applied when that link conducts. */
+  readonly modify?: CardModifyIntent;
+  /** Face or technique id used for the once-per-sequence check. */
+  readonly sequenceActionId?: string;
+  /** This action ends the offensive sequence and returns play to Open. */
+  readonly endsSequence?: boolean;
+  /** This action passes initiative. Not implied by ending the sequence. */
+  readonly passesInitiative?: boolean;
+  /** Set when the link is a Tag. Conducted by the shared chain. */
+  readonly tagReserveId?: CreatureId;
+  /** Set when the link is an Assist. Conducted by the shared chain. */
+  readonly assistReserveId?: CreatureId;
+  /**
+   * Spec `035`. Set on the combat-action an EX card replaced. Conduct skips
+   * that hit's Strike, its Meter spend, and its sequence-hit grant.
+   */
+  exReplaced?: boolean;
 }
 
 /**
@@ -66,10 +112,12 @@ export interface ChainLink {
  * legal move is noise rather than a decision point.
  *
  * Turn phases are `roll` and `actions` only — banking happens during actions.
- * `ROLL_DICE` enters `actions`. Attribute pile banking, Shield absorb onto a
- * creature, `[Requires]` gates, `[Spend]` burns, attacks, plays, forges, and
- * ready-ritual activates all share that window. Unabsorbed pool symbols stay
- * absorbable until used or the turn ends. Rituals cannot activate during roll.
+ * `ROLL_DICE` stays in `roll`. The active player may reroll their own dice
+ * once; that reroll enters `actions`. Skipping the reroll is `ADVANCE_PHASE`.
+ * Rolled pips, Shield absorb onto a creature, attacks, plays, forges, and
+ * ready-ritual activates all share that actions window.
+ * Unabsorbed pool symbols stay absorbable until used or the turn ends.
+ * Rituals cannot activate during roll.
  */
 export type TurnPhase = "roll" | "actions";
 
@@ -103,6 +151,16 @@ export interface PendingEffect {
    * split of that Strike). Attack-prevent consumes only then. Spec `009`.
    */
   readonly fromAttack: boolean;
+  /**
+   * True when this effect is Strike damage from a hit or Technique on the
+   * Chain. `[Redirect N]` applies only then.
+   */
+  readonly chainAttack?: boolean;
+  /**
+   * Sequence role of the combat-action that queued this effect. Starter
+   * damage against a Fighter who halves starters reads this.
+   */
+  readonly sequenceRole?: SequenceRole;
 }
 
 export interface PlayerState {
@@ -130,11 +188,6 @@ export interface PlayerState {
   /** Ritual cards this player owns that are waiting / ready on the engine field. */
   readonly ritual: readonly CardInstanceId[];
   /**
-   * Persistent attribute pile (spec `016`). Absorbed attribute pips bank here
-   * immediately; attacks and ritual Active-when / Spend read this pool.
-   */
-  readonly attributePool: AttributeTokens;
-  /**
    * Player-scoped once-per-turn keys (Adrenaline reroll, etc.). Cleared on END_TURN.
    */
   readonly spentOncePerTurnKeys: readonly string[];
@@ -144,6 +197,12 @@ export interface PlayerState {
    * dice. Cleared when the last owned copy leaves.
    */
   readonly overchargeByFace: Readonly<Record<string, readonly Attribute[]>>;
+  /** Spec `028`. Living Active fighter; Reserve is the other squad members. */
+  readonly activeCreatureId: CreatureId;
+  /** Spec `028`. Combat momentum; clamped to `meterCap`. */
+  readonly meter: number;
+  /** Spec `028`. Successful Active `ATTACK` declares this combat. */
+  readonly comboCount: number;
 }
 
 export interface GameState {
@@ -218,7 +277,6 @@ export interface GameState {
     readonly dieId: DieId;
     readonly slotIndex: number;
     readonly faceCardId: FaceCardId;
-    readonly kind: FaceKind;
   }[];
   /**
    * Overcharge absorb: next face-sourced effect (`sourceDieId` set) resolves
@@ -230,6 +288,39 @@ export interface GameState {
    * on-absorb triggers wait for on-roll effects (and choices) to finish first.
    */
   readonly rollBankQueue: readonly SymbolInstanceId[];
+  /**
+   * Seat currently applying offensive pressure (spec `030`). Starts as the
+   * turn owner; a seizing reaction can move it. Not `activePlayerId`.
+   */
+  readonly aggressorPlayerId: PlayerId;
+  /** `open` when no sequence is in progress; `combo` while one is. Not a turn phase. */
+  readonly offensiveState: OffensiveStateName;
+  /** Action ids already used in this sequence. An opponent end can keep them. */
+  readonly usedSequenceActionIds: readonly string[];
+  /** True after the opening roll, until the phase becomes `actions`. */
+  readonly rerollAvailable: boolean;
+  /** True after the first Act action that is not the opening reroll or Tag. */
+  readonly actEngaged: boolean;
+  /**
+   * Controller of a seize that resolved while a `combat-action` link was
+   * still waiting. Cleared when that action settles.
+   */
+  readonly offenseSeizedBy: PlayerId | null;
+  /**
+   * Set when a `combat-action` body pauses on a player choice. Settled once
+   * that choice and the chain are idle.
+   */
+  readonly pendingOffenseSettle: PendingOffenseSettle | null;
+  /**
+   * A resolved, non-negated link asked to end the sequence. Applied once the
+   * chain is idle. Ending the sequence passes the turn.
+   */
+  readonly endSequenceAfterChain: boolean;
+  /**
+   * Spec `035`. Extra actions phases queued by a resolved EX body. A sequence
+   * handoff spends one. `END_TURN` does not.
+   */
+  readonly extraActionPhases: number;
   readonly winner: PlayerId | null;
   readonly log: readonly LoggedEvent[];
 

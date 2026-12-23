@@ -6,7 +6,6 @@ import { createPortal } from "react-dom";
 import {
   formatAttackCost,
   formatEffectRegion,
-  formatForgeLine,
   formatRequirementLine,
   formatTypeLine,
   getCard,
@@ -17,7 +16,7 @@ import {
 import { KeywordRemindersTooltip, KeywordRichText } from "@client/ui/keywords/KeywordReminders";
 import { tacticPrintText } from "@client/ui/keywords/reminders";
 import {
-  formatPlayCostCompact,
+  formatCostDetail,
   formatPlayCostHover,
   ritualStayLabel,
 } from "../intents/format";
@@ -73,18 +72,6 @@ export function RitualTile({
   const ready = card.ritualOrientation === "ready";
   const preparing = card.ritualOrientation === "preparing";
   const exhausted = card.ritualOrientation === "exhausted";
-  const pile = state.players[card.ownerId]?.attributePool ?? {};
-  const gateVsPile =
-    def.ritual?.activeWhen !== undefined
-      ? Object.entries(def.ritual.activeWhen)
-          .filter(([, n]) => (n ?? 0) > 0)
-          .map(
-            ([attr, needed]) =>
-              `${attr} ${String(pile[attr as keyof typeof pile] ?? 0)}/${String(needed)}`,
-          )
-          .join(" · ")
-      : null;
-
   return (
     <div
       ref={rootRef}
@@ -115,9 +102,6 @@ export function RitualTile({
                 {durationLabel !== null ? ` · ${durationLabel}` : ""}
                 {silenced ? " · Silenced" : ""}
               </p>
-              {gateVsPile !== null && gateVsPile !== "" && preparing && (
-                <p className="mt-1 text-xs text-amber-200/80">Active-when vs pile: {gateVsPile}</p>
-              )}
               {ready && def.ritual?.activeWhen !== undefined && (
                 <p className="mt-1 text-xs text-[var(--accent)]/80">Ready</p>
               )}
@@ -125,14 +109,11 @@ export function RitualTile({
                 <p className="mt-1 text-xs text-stone-400">Exhausted</p>
               )}
               {spendLine !== null && (
-                <p className="mt-0.5 text-xs text-amber-200/70">{spendLine} (from pile on activate)</p>
+                <p className="mt-0.5 text-xs text-amber-200/70">{spendLine}</p>
               )}
               <div className="mt-2 border-t border-stone-800 pt-2 font-[family-name:var(--font-card)] text-[0.7rem] leading-relaxed text-stone-300">
                 <p>
                   <KeywordRichText text={formatTypeLine(def)} />
-                </p>
-                <p className="mt-1 text-stone-500">
-                  <KeywordRichText text={formatForgeLine(def.forge)} />
                 </p>
                 <div
                   className="my-2 -mx-3 h-px bg-gradient-to-r from-transparent via-[#b4a79c]/70 to-transparent"
@@ -173,7 +154,7 @@ export function RitualTile({
           )}
         </p>
         <p className="mt-0.5 text-[0.65rem] capitalize text-stone-500">
-          {formatPlayCostCompact(def)} · {def.subtypes.join("/") || "ritual"}
+          {formatCostDetail(def, def.subtypes.join("/") || "ritual")}
         </p>
         <p
           className={
@@ -190,9 +171,6 @@ export function RitualTile({
         </p>
         {activeWhen !== null && (
           <p className="mt-1 truncate text-[0.65rem] text-stone-400">{activeWhen}</p>
-        )}
-        {gateVsPile !== null && gateVsPile !== "" && preparing && (
-          <p className="mt-0.5 truncate text-[0.6rem] text-amber-200/70">Pile {gateVsPile}</p>
         )}
         {ready && def.ritual?.activeWhen !== undefined && (
           <p className="mt-0.5 truncate text-[0.6rem] text-[var(--accent)]/70">Ready</p>
@@ -218,7 +196,7 @@ export function RitualTile({
         </button>
       ) : standingOnly ? (
         <p className="mt-2 text-[0.6rem] leading-snug text-stone-500">
-          Passive while ready — does not spend pile gate / Spend
+          Passive while ready
         </p>
       ) : null}
     </div>

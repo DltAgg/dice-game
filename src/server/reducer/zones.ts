@@ -3,9 +3,10 @@ import type { BattlefieldPosition } from "../model/creatures.js";
 import type { CardInstanceId, CreatureId, FaceCardId, PlayerId } from "../model/ids.js";
 import { getCard } from "../content/cards.js";
 import { getFaceCard } from "../content/faces.js";
+import { pipSymbolsOf } from "../model/dice.js";
 import type { RNG } from "../rng/rng.js";
-import { holdsTokensWithWildcards } from "../rules/tokens.js";
 import { emit, patchCreature, patchPlayer, type Draft } from "./draft.js";
+import { loseMatch } from "./matchEnd.js";
 import { fireOnChangePosition, fireOnDiscard } from "./triggers.js";
 
 /**
@@ -54,9 +55,9 @@ export function moveCard(draft: Draft, cardInstanceId: CardInstanceId, to: CardZ
 }
 
 /**
- * Drawing takes from the front of the deck. An empty deck is not an error and
- * costs nothing: the register settles running out as simply stopping, so this
- * logs the fact and returns.
+ * Drawing takes from the front of the deck. `maxHandSize` is not applied:
+ * nothing discards down to a hand limit. An empty deck logs `deck-empty`.
+ * When `deckOutEnabled` is on, that player loses. No reshuffle, no damage.
  */
 export function drawCards(draft: Draft, playerId: PlayerId, amount: number): void {
   for (let drawn = 0; drawn < amount; drawn += 1) {
@@ -64,6 +65,7 @@ export function drawCards(draft: Draft, playerId: PlayerId, amount: number): voi
     const cardInstanceId = player?.deck[0];
     if (cardInstanceId === undefined) {
       emit(draft, { type: "deck-empty", playerId });
+      if (draft.config.deckOutEnabled) loseMatch(draft, playerId);
       return;
     }
 
@@ -342,30 +344,19 @@ export function setRitualOrientation(
 }
 
 /**
- * Flip preparing → ready when the owner's attribute pile (plus Resonance
- * wildcards) meets Active-when (spec `016`). Active-when is a one-time unlock:
- * once ready, orientation does not drop back to preparing when the pile
- * changes unless an effect says so. Rituals with no Active-when are ready as
- * soon as they hit the field.
+ * Flip preparing → ready when a ritual hits the field. Active-when pile
+ * gates were removed with the attribute pile.
  */
 export function refreshRitualOrientations(draft: Draft, playerId: PlayerId): void {
   const player = draft.players[playerId];
   if (player === undefined) return;
-  const pile = player.attributePool;
-  const wildcards = draft.requirementWildcardsThisTurn[playerId]?.length ?? 0;
 
   for (const cardInstanceId of player.ritual) {
     const card = draft.cards[cardInstanceId];
     const region = card === undefined ? undefined : getCard(card.cardId)?.ritual;
     if (card === undefined || region === undefined) continue;
     if (card.ritualOrientation !== "preparing") continue;
-
-    const active =
-      region.activeWhen === undefined ||
-      holdsTokensWithWildcards(pile, region.activeWhen, wildcards);
-    if (active) {
-      setRitualOrientation(draft, cardInstanceId, "ready");
-    }
+    setRitualOrientation(draft, cardInstanceId, "ready");
   }
 }
 
@@ -401,10 +392,10 @@ export function overloadFitsFace(
     .filter((candidate) => candidate?.attachedToFaceCardId === faceCardId).length;
   if (current >= face.maxOverloads) return false;
 
-  if (region.faceSymbols !== undefined && !region.faceSymbols.includes(face.symbol)) {
-    return false;
-  }
-  if (region.faceKinds !== undefined && !region.faceKinds.includes(face.kind)) {
+  if (
+    region.faceSymbols !== undefined &&
+    !region.faceSymbols.some((symbol) => pipSymbolsOf(face).includes(symbol))
+  ) {
     return false;
   }
   return true;

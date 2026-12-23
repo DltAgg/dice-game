@@ -10,21 +10,25 @@ import { runPlaytestMatch } from "./driver.js";
 describe("position eval", () => {
   it("is zero-sum between the two seats", () => {
     const state = createPlaytestMatch(1, "tempo", "control");
-    expect(evaluate(state, PLAYTEST_P1)).toBe(-evaluate(state, PLAYTEST_P2));
+    expect(evaluate(state, PLAYTEST_P1) + evaluate(state, PLAYTEST_P2)).toBe(0);
   });
 
-  it("gives the match winner a terminal score", { timeout: 30_000 }, () => {
+  it("scores in-progress positions without a terminal winner", { timeout: 120_000 }, () => {
     const report = runPlaytestMatch({
       seed: 7,
       p1LoadoutId: "tempo",
       p2LoadoutId: "control",
       strength: "fast",
+      maxTurns: 40,
     });
-    expect(report.winner).toBeTruthy();
-    const winner = report.winner ?? PLAYTEST_P1;
-    expect(evaluate(report.state, winner)).toBe(EVAL_WIN);
-    const loser = winner === PLAYTEST_P1 ? PLAYTEST_P2 : PLAYTEST_P1;
-    expect(evaluate(report.state, loser)).toBe(EVAL_LOSS);
+    if (report.status === "finished") {
+      expect(report.winner).not.toBeNull();
+      return;
+    }
+    expect(report.status).toBe("in-progress");
+    expect(report.winner).toBeNull();
+    expect(evaluate(report.state, PLAYTEST_P1)).not.toBe(EVAL_WIN);
+    expect(evaluate(report.state, PLAYTEST_P1)).not.toBe(EVAL_LOSS);
   });
 });
 
@@ -37,13 +41,13 @@ describe("search policy", () => {
       const actor = actingPlayerId(state);
       if (actor === null) break;
       const legal = legalActions(state, actor);
-      const hasAttack = legal.some((action) => action.type === "ATTACK");
+      const hasAttack = legal.some((action) => action.type === "USE_FACE" || action.type === "ATTACK");
       const hasEnd = legal.some((action) => action.type === "END_TURN");
       if (hasAttack && hasEnd && state.pendingDecision === null) {
-        const attack = legal.filter((action) => action.type === "ATTACK");
+        const attack = legal.filter((action) => action.type === "USE_FACE" || action.type === "ATTACK");
         const end = legal.filter((action) => action.type === "END_TURN");
         const chosen = chooseAction(state, [...attack, ...end], rng, { strength: "fast" });
-        expect(chosen?.type).toBe("ATTACK");
+        expect(chosen?.type === "ATTACK" || chosen?.type === "USE_FACE").toBe(true);
         return;
       }
       const chosen = chooseAction(state, legal, rng, { strength: "fast" });

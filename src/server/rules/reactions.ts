@@ -4,12 +4,16 @@ import type { EffectDefinition } from "../model/effects.js";
 import type { CreatureId, PlayerId } from "../model/ids.js";
 import type { ChainLink, GameState } from "../model/state.js";
 import {
+  chainAttackTargetId,
   isRitualNegatableLinkKind,
   linkMatchesNegateCard,
 } from "../reducer/chain.js";
 import type { Draft } from "../reducer/draft.js";
+import { exPlayError, isExCard } from "../reducer/exCard.js";
+import { legalModifyPlays } from "./cardBehavior.js";
 import { canAffordPlay, handOf, isReactionCard, ritualsOf } from "./cards.js";
-import { pileRequirementShortfall } from "./tokens.js";
+import { cardRestrictionError, assistDeclarationError } from "./fighters.js";
+import { canSpendMeter } from "./meter.js";
 
 /** Top of the reaction chain (LILO), or `undefined` when empty. */
 export function topChainLinkOf(state: GameState): ChainLink | undefined {
@@ -42,6 +46,21 @@ export function negateEffectsLegalAgainstTop(
   return true;
 }
 
+/**
+ * EX the priority seat can play right now: gate, living Fighter, and Meter.
+ * An unaffordable EX does not hold the window open.
+ */
+export function isLegalExPlay(
+  state: GameState,
+  playerId: PlayerId,
+  definition: CardDefinition,
+): boolean {
+  if (!isExCard(definition)) return false;
+  if (cardRestrictionError(state, playerId, definition) !== null) return false;
+  if (!canSpendMeter(state, playerId, definition.meterCost ?? 0)) return false;
+  return exPlayError(state as Draft, playerId, definition) === null;
+}
+
 /** Hand reaction legal to offer during a reaction window (chain-target gate). */
 export function isLegalHandReaction(state: GameState, definition: CardDefinition): boolean {
   if (!isReactionCard(definition) || definition.effect === undefined) {
@@ -70,14 +89,14 @@ export function preventEffectsLegalAgainstChain(
 ): boolean {
   const needsTopAttackPrevent = effects.some(
     (effect) =>
-      effect.type === "grant-attack-prevent" || effect.type === "prevent-attack-reflect",
+      effect.type === "grant-attack-prevent" ||
+      effect.type === "prevent-attack-reflect" ||
+      effect.type === "reduce-damage",
   );
   if (needsTopAttackPrevent) {
-    const top = topChainLinkOf(state);
-    if (top === undefined || top.kind !== "attack" || top.attackTargetId === null) {
-      return false;
-    }
-    const attackTarget = state.creatures[top.attackTargetId];
+    const attackTargetId = chainAttackTargetId(state.chainStack);
+    if (attackTargetId === null) return false;
+    const attackTarget = state.creatures[attackTargetId];
     if (attackTarget === undefined || attackTarget.ownerId !== playerId) {
       return false;
     }
@@ -122,15 +141,11 @@ export function isEnabledHandReaction(
 
 /** Ritual-activate `[Spend]` from the banked pile (mirrors `ACTIVATE_RITUAL`). */
 function canAffordRitualReactionActivate(
-  state: GameState,
-  playerId: PlayerId,
-  definition: CardDefinition,
+  _state: GameState,
+  _playerId: PlayerId,
+  _definition: CardDefinition,
 ): boolean {
-  const spend = definition.ritual?.spend;
-  if (spend === undefined) return true;
-  const pile = state.players[playerId]?.attributePool ?? {};
-  const wildcards = state.requirementWildcardsThisTurn[playerId]?.length ?? 0;
-  return pileRequirementShortfall(pile, spend) <= wildcards;
+  return true;
 }
 
 /**
@@ -149,21 +164,28 @@ export function isEnabledRitualReaction(
 }
 
 /**
- * Whether the priority seat has any Respond / ritual-activate offer the board
- * would enable. Query only — does not pass, spend, or mutate.
+ * Whether the priority seat has a Respond, a legal Modify, a ritual-activate,
+ * or an Assist the board would enable. Query only — does not pass, spend, or mutate.
  */
 export function hasLegalReactionOffer(state: GameState, playerId: PlayerId): boolean {
   for (const card of handOf(state, playerId)) {
     const definition = getCard(card.cardId);
-    if (definition !== undefined && isEnabledHandReaction(state, playerId, definition)) {
-      return true;
-    }
+    if (definition === undefined) continue;
+    if (isLegalExPlay(state, playerId, definition)) return true;
+    if (isEnabledHandReaction(state, playerId, definition)) return true;
+    if (legalModifyPlays(state, playerId, definition).length > 0) return true;
   }
   for (const card of ritualsOf(state, playerId)) {
     if (card.ritualOrientation !== "ready") continue;
     const definition = getCard(card.cardId);
     if (definition !== undefined && isEnabledRitualReaction(state, playerId, definition)) {
       return true;
+    }
+  }
+  const player = state.players[playerId];
+  if (player !== undefined) {
+    for (const creatureId of player.creatureIds) {
+      if (assistDeclarationError(state, playerId, creatureId) === null) return true;
     }
   }
   return false;

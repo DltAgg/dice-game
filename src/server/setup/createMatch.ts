@@ -1,7 +1,7 @@
 import { getCreatureDefinition } from "../content/creatures.js";
 import { PROTOTYPE_FACE_DECK } from "../content/loadouts/index.js";
 import type { CardInstance } from "../model/cards.js";
-import { DEFAULT_RULES_CONFIG, type GameRulesConfig } from "../model/config.js";
+import { DEFAULT_RULES_CONFIG, turnStartDrawCount, type GameRulesConfig } from "../model/config.js";
 import type { CreatureState } from "../model/creatures.js";
 import type { DieState, StartingDiceLayout } from "../model/dice.js";
 import {
@@ -12,17 +12,20 @@ import {
   type CardId,
   type CardInstanceId,
   type CreatureDefinitionId,
+  type CreatureId,
   type FaceCardId,
   type PlayerId,
 } from "../model/ids.js";
 import type { GameState, PlayerState } from "../model/state.js";
 import { createRng, initialRngState, type RNG } from "../rng/rng.js";
+import { createDraft } from "../reducer/draft.js";
+import { drawCards } from "../reducer/zones.js";
 import { leftoverFacePool, validateLoadout } from "../rules/loadout.js";
 import { openingSlotFromFace } from "../rules/faces.js";
 
 export interface PlayerSetup {
   readonly id: PlayerId;
-  /** Three creature definitions (exactly one legendary). Rows use the legendary flag. */
+  /** Three creature definitions. Opening rows follow squad index (frontline first). */
   readonly squad: readonly CreatureDefinitionId[];
   /**
    * The tactics deck, in submission order. Shuffled here off the match seed.
@@ -34,8 +37,8 @@ export interface PlayerSetup {
    */
   readonly faceDeck?: readonly FaceCardId[];
   /**
-   * Two constructed d6 layouts. Required for live matches. Engine tests use
-   * `legacyStartingLayout()` via `newMatch`.
+   * Two constructed d6 layouts. Required for live matches. Engine tests
+   * supply their own layouts through `newMatch`.
    */
   readonly startingDice: StartingDiceLayout;
 }
@@ -62,6 +65,7 @@ function buildDie(
   playerId: PlayerId,
   index: number,
   faces: readonly FaceCardId[],
+  boundCreatureId: CreatureId,
 ): DieState {
   return {
     id: dieInstanceId(playerId, index),
@@ -69,6 +73,8 @@ function buildDie(
     slots: faces.map((faceCardId, slotIndex) =>
       openingSlotFromFace(slotIndex, faceCardId, playerId),
     ),
+    baseSlots: [...faces],
+    boundCreatureId,
     stunMarkers: 0,
     retained: false,
     rolledSlotIndex: null,
@@ -125,8 +131,7 @@ function buildCards(
 }
 
 /**
- * Legendary always opens in the back row (definition flag, not squad index).
- * Non-legendaries fill frontline first (up to `frontlineSlots`), then back.
+ * Squad index fills frontline first (up to `frontlineSlots`), then back.
  */
 function buildCreatures(setup: PlayerSetup, config: GameRulesConfig): readonly CreatureState[] {
   let frontlineAssigned = 0;
@@ -136,9 +141,7 @@ function buildCreatures(setup: PlayerSetup, config: GameRulesConfig): readonly C
       throw new Error(`createMatch: unknown creature definition "${definitionId}"`);
     }
     let position: CreatureState["position"];
-    if (definition.legendary === true) {
-      position = "back";
-    } else if (frontlineAssigned < config.frontlineSlots) {
+    if (frontlineAssigned < config.frontlineSlots) {
       position = "frontline";
       frontlineAssigned += 1;
     } else {
@@ -161,6 +164,7 @@ function buildCreatures(setup: PlayerSetup, config: GameRulesConfig): readonly C
       spentOncePerTurnTriggers: [],
       redirectDamageThisTurn: 0,
       nextIncomingDamageBonus: 0,
+      delayedAttackBonus: null,
     };
   });
 }
@@ -196,9 +200,20 @@ export function createMatch(setup: MatchSetup): GameState {
     const squadCreatures = buildCreatures(playerSetup, config);
     for (const creature of squadCreatures) creatures[creature.id] = creature;
 
-    const playerDice = playerSetup.startingDice.map((faces, index) =>
-      buildDie(playerSetup.id, index, faces),
-    );
+    const playerDice = playerSetup.startingDice.map((faces, index) => {
+      const creature = squadCreatures[index];
+      if (creature === undefined) {
+        throw new Error(`createMatch: ${playerSetup.id} has no fighter for die ${String(index)}`);
+      }
+      const defined = getCreatureDefinition(creature.definitionId)?.baseDie;
+      const layout = defined ?? faces;
+      if (layout.length !== config.facesPerDie) {
+        throw new Error(
+          `createMatch: ${playerSetup.id} die ${String(index)} has ${String(layout.length)} faces, need ${String(config.facesPerDie)}`,
+        );
+      }
+      return buildDie(playerSetup.id, index, layout, creature.id);
+    });
     for (const die of playerDice) dice[die.id] = die;
 
     const { instances, hand } = buildCards(playerSetup.id, deck, config, setupRng);
@@ -215,15 +230,17 @@ export function createMatch(setup: MatchSetup): GameState {
       equipment: [],
       overload: [],
       ritual: [],
-      attributePool: {},
       spentOncePerTurnKeys: [],
       overchargeByFace: {},
+      activeCreatureId: squadCreatures[0]!.id,
+      meter: 0,
+      comboCount: 0,
     };
   }
 
   const [first, second] = setup.players;
 
-  return {
+  const opened: GameState = {
     matchId: asMatchId(setup.matchId),
     status: "in-progress",
     turn: 1,
@@ -250,6 +267,15 @@ export function createMatch(setup: MatchSetup): GameState {
     facesAppearedThisRoll: [],
     resolveNextFaceEffectTwice: {},
     rollBankQueue: [],
+    aggressorPlayerId: first.id,
+    offensiveState: "open",
+    usedSequenceActionIds: [],
+    rerollAvailable: false,
+    actEngaged: false,
+    offenseSeizedBy: null,
+    pendingOffenseSettle: null,
+    endSequenceAfterChain: false,
+    extraActionPhases: 0,
     winner: null,
     log: [
       { seq: 0, turn: 1, event: { type: "match-started", firstPlayerId: first.id } },
@@ -260,4 +286,10 @@ export function createMatch(setup: MatchSetup): GameState {
     config,
     nextInstanceSeq: 0,
   };
+  const openingHand = opened.players[first.id]?.hand.length ?? 0;
+  const turnDraw = turnStartDrawCount(config, openingHand);
+  if (turnDraw <= 0) return opened;
+  const draft = createDraft(opened);
+  drawCards(draft, first.id, turnDraw);
+  return draft;
 }

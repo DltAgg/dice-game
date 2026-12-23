@@ -34,10 +34,9 @@ function exampleReaction(effects: readonly EffectDefinition[]): CardDefinition {
     id: asCardId("card-example-reaction"),
     name: "Example Reaction",
     playCost: { luminar: 1 },
-    type: "reaction",
+    type: "response",
     subtypes: [],
-    attribute: "luminar",
-    forge: { faces: 1, kind: "synthetic", attribute: "luminar", target: "own-die" },
+    forge: { faces: 1, target: "own-die" },
     rulesText: "Negate.",
     effect: { effects },
   };
@@ -96,6 +95,7 @@ describe("reaction chain-target gates (UI queries)", () => {
     expect(isLegalHandReaction(stateWithTop(link("tactic-effect")), silence)).toBe(true);
     expect(isLegalHandReaction(stateWithTop(link("ritual-place")), silence)).toBe(true);
     expect(isLegalHandReaction(stateWithTop(link("attack")), silence)).toBe(false);
+    expect(isLegalHandReaction(stateWithTop(link("combat-action")), silence)).toBe(false);
   });
 
   it("refuses negate-ritual when top is not a ritual link", () => {
@@ -143,12 +143,12 @@ describe("hasLegalReactionOffer (query)", () => {
     expect(hasLegalReactionOffer(opened, P2)).toBe(true);
   });
 
-  it("does not wait when a prevent is chain-legal but the pile cannot pay playCost", () => {
+  it("still offers a prevent reaction when playCost no longer gates on the pile", () => {
     const opened = openedAttackOnP2([TEST_REACTION_PREVENT], { mechanical: 10 });
     const prevent = getCard(TEST_REACTION_PREVENT)!;
     expect(isLegalHandReaction(opened, prevent)).toBe(true);
-    expect(isEnabledHandReaction(opened, P2, prevent)).toBe(false);
-    expect(hasLegalReactionOffer(opened, P2)).toBe(false);
+    expect(isEnabledHandReaction(opened, P2, prevent)).toBe(true);
+    expect(hasLegalReactionOffer(opened, P2)).toBe(true);
   });
 
   it("waits when a prevent reaction can answer an attack on you", () => {

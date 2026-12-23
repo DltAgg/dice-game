@@ -1,25 +1,16 @@
 import { getCard } from "../content/cards.js";
 import { getCreatureDefinition } from "../content/creatures.js";
-import { getFaceCard } from "../content/faces.js";
 import type {
   CardDefinition,
   CardDuration,
   CardInstance,
+  CardLifecycle,
   CardType,
 } from "../model/cards.js";
-import type { GameRulesConfig } from "../model/config.js";
-import type { DieState } from "../model/dice.js";
 import type { CardInstanceId, CreatureId, FaceCardId, PlayerId } from "../model/ids.js";
 import type { GameState } from "../model/state.js";
-import type { SymbolType } from "../model/symbols.js";
 import { requirementTotal } from "../model/symbols.js";
 import { isCreatureSilenced } from "./silence.js";
-import {
-  canAffordUnderCaps,
-  discountedRequirementNeed,
-  matchingPlayCostDiscounts,
-} from "./discounts.js";
-import { cardPlayIsFuelled, isNonEmptyRequirement } from "./tokens.js";
 import { whileShowingTotals } from "./whileShowing.js";
 
 /**
@@ -60,8 +51,20 @@ export const ritualsOf = (state: GameState, playerId: PlayerId): readonly CardIn
  * - `continuous` or `reaction` → stay on the field, exhausted until the owner's next turn
  * - leftover `instant` (retired) → leave for the graveyard
  */
+/**
+ * Spec `030`. An equipment or overload region, or a continuous ritual
+ * region, stays in play. Any other card is one-shot unless it sets `lifecycle`.
+ */
+export function lifecycleOf(card: CardDefinition): CardLifecycle {
+  if (card.lifecycle !== undefined) return card.lifecycle;
+  if (card.equipment !== undefined || card.overload !== undefined) return "persistent";
+  if (card.ritual !== undefined && ritualDurationOf(card) === "continuous") return "persistent";
+  return "one-shot";
+}
+
 export function ritualDurationOf(card: CardDefinition): CardDuration | null {
-  if (card.type !== "ritual") return null;
+  if (card.ritual === undefined) return null;
+  // `combat` is deckbuilding-only. It does not select a duration.
   if (card.subtypes.includes("continuous") || card.subtypes.includes("reaction")) {
     return "continuous";
   }
@@ -87,53 +90,47 @@ export const findCardInstance = (
 ): CardInstance | undefined => state.cards[id];
 
 /**
- * Bible §9.1 over a batch. Replacing three Shield faces with three Corruption
- * ones is legal on a die that already holds two Corruption faces only if the
- * total stays inside the cap, which needs the whole substitution modelled at
- * once.
- */
-export function forgeExceedsAttributeLimit(
-  die: DieState,
-  slotIndexes: readonly number[],
-  incoming: SymbolType,
-  faces: number,
-  config: GameRulesConfig,
-): boolean {
-  const counts: Partial<Record<SymbolType, number>> = {};
-  for (const slot of die.slots) {
-    if (slotIndexes.includes(slot.index)) continue;
-    const face = getFaceCard(slot.faceCardId);
-    if (face === undefined) continue;
-    counts[face.symbol] = (counts[face.symbol] ?? 0) + 1;
-  }
-  return (counts[incoming] ?? 0) + faces > config.maxFacesOfSameAttributePerDie;
-}
-
-/**
- * A card is playable from hand when it has a resolvable effect region or a
- * board attachment region (equipment, overload, ritual). Cards that only forge
- * stay forge-only.
+ * A card is playable from hand when it has a resolvable effect region, a
+ * board attachment region (equipment, overload, ritual), or a Modify subject.
+ * Cards that only forge stay forge-only.
  */
 export const hasPlayableEffect = (definition: CardDefinition): boolean =>
   definition.effect !== undefined ||
   definition.equipment !== undefined ||
   definition.overload !== undefined ||
-  definition.ritual !== undefined;
+  definition.ritual !== undefined ||
+  definition.modifySubject !== undefined;
 
-/** True for Instant / Reaction / Equipment / Overload (anything that is not a Ritual). */
+/** True when the card does not place a ritual region. */
 export const isNonRitualCard = (definition: CardDefinition): boolean =>
-  definition.type !== "ritual";
+  definition.ritual === undefined;
 
 /**
- * Hand reactions (`type: "reaction"`) and ritual reactions (`subtypes` include
- * `"reaction"`). Used for reaction-window legality.
+ * Hand Responses, and ritual regions whose subtype is `reaction`.
+ * Used for reaction-window legality.
  */
 export const isReactionCard = (definition: CardDefinition): boolean =>
-  definition.type === "reaction" || definition.subtypes.includes("reaction");
+  definition.type === "response" || definition.subtypes.includes("reaction");
 
-/** Total pile tokens in the header play/forge cost, if any. */
+/** Total pile tokens in the leftover header `playCost`, if any. */
 export const playCostTotal = (definition: CardDefinition): number =>
   definition.playCost === undefined ? 0 : requirementTotal(definition.playCost);
+
+/**
+ * Meter the player must spend to play this card. That number is the play
+ * cost shown on the card. 0 means the play is free, so the card shows no
+ * Meter cost.
+ *
+ * `meterCost` is spent on every play. `exceptionalMeterCost` counts only
+ * when every legal play spends it: a Tag Modify is exceptional-only. A
+ * card that can also be played in a chain for free keeps that Meter on
+ * the exceptional mode. It is not this number.
+ */
+export function meterPlayCost(definition: CardDefinition): number {
+  const always = definition.meterCost ?? 0;
+  if (definition.modifySubject !== "tag") return always;
+  return always + (definition.exceptionalMeterCost ?? 0);
+}
 
 /**
  * Whether the player can meet the `[Requires]` gate and pay discounted header
@@ -142,28 +139,11 @@ export const playCostTotal = (definition: CardDefinition): number =>
  * (`canAffordForge`). Does not mutate state.
  */
 export function canAffordPlay(
-  state: GameState,
-  playerId: PlayerId,
-  definition: CardDefinition,
+  _state: GameState,
+  _playerId: PlayerId,
+  _definition: CardDefinition,
 ): boolean {
-  const pile = state.players[playerId]?.attributePool ?? {};
-  const wildcards = state.requirementWildcardsThisTurn[playerId]?.length ?? 0;
-  const base = definition.playCost;
-  const hasSpend = isNonEmptyRequirement(base);
-  const matches = hasSpend ? matchingPlayCostDiscounts(state, playerId, definition) : [];
-  const armed = hasSpend ? (state.playCostDiscountThisTurn[playerId] ?? 0) : 0;
-  const stance = hasSpend ? whileShowingTotals(state, playerId).playDiscount : 0;
-  const discount = matches.reduce((sum, match) => sum + match.amount, 0) + armed + stance;
-  const spendNeed = hasSpend ? discountedRequirementNeed(base, discount) : 0;
-  const requires = definition.effect?.requires;
-  return cardPlayIsFuelled(
-    pile,
-    {
-      ...(isNonEmptyRequirement(requires) ? { requires } : {}),
-      ...(hasSpend ? { spend: base, spendNeed } : {}),
-    },
-    wildcards,
-  );
+  return true;
 }
 
 /** True until this player successfully synthetic-`FORGE_CARD`s this turn. */
@@ -182,28 +162,31 @@ export function isFirstSyntheticForgeThisTurn(
  * Does not mutate state.
  */
 export function canAffordForge(
-  state: GameState,
-  playerId: PlayerId,
-  definition: CardDefinition,
+  _state: GameState,
+  _playerId: PlayerId,
+  _definition: CardDefinition,
 ): boolean {
-  if (definition.forge.kind === "natural") return true;
-  if (isFirstSyntheticForgeThisTurn(state, playerId)) return true;
-  const base = definition.playCost;
-  if (base === undefined || !isNonEmptyRequirement(base)) return true;
-  const discount =
-    (state.forgeDiscountThisTurn[playerId] ?? 0) +
-    whileShowingTotals(state, playerId).forgeDiscount;
-  const need = discountedRequirementNeed(base, discount);
-  if (need <= 0) return true;
-  const pile = state.players[playerId]?.attributePool ?? {};
-  const wildcards = state.requirementWildcardsThisTurn[playerId]?.length ?? 0;
-  return canAffordUnderCaps(pile, base, need, wildcards);
+  return true;
 }
 
 /**
  * Deck cards matching a search filter, in current deck order.
  * A card matches when its main `CardType` is listed in `filter`.
  */
+/** Deck cards that place a ritual region, in current deck order. */
+export function ritualIdsInDeck(
+  state: GameState,
+  playerId: PlayerId,
+): readonly CardInstanceId[] {
+  const player = state.players[playerId];
+  if (player === undefined) return [];
+  return player.deck.filter((id) => {
+    const card = state.cards[id];
+    if (card === undefined) return false;
+    return getCard(card.cardId)?.ritual !== undefined;
+  });
+}
+
 export function searchableInDeck(
   state: GameState,
   playerId: PlayerId,
@@ -257,11 +240,15 @@ export function replayableGraveyardTactics(
     if (card === undefined) return false;
     const definition = getCard(card.cardId);
     if (definition === undefined) return false;
-    if (definition.type === "instant") {
-      return (definition.effect?.effects.length ?? 0) > 0;
+    if (definition.ritual !== undefined) {
+      return definition.ritual.effects.length > 0;
     }
-    if (definition.type === "ritual") {
-      return (definition.ritual?.effects.length ?? 0) > 0;
+    if (
+      definition.type === "modify" &&
+      definition.equipment === undefined &&
+      definition.overload === undefined
+    ) {
+      return (definition.effect?.effects.length ?? 0) > 0;
     }
     return false;
   });

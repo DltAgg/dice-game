@@ -123,29 +123,17 @@ export function pendingCandidates(state: GameState, playerId: PlayerId): readonl
         cardInstanceId: card.id,
       }));
     case "choose-attribute-tokens": {
-      const ownerId = state.creatures[pending.creatureId]?.ownerId;
-      const tokens = (ownerId === undefined ? {} : state.players[ownerId]?.attributePool) ?? {};
-      const { discarded } = discardTokensInAttributeOrder(tokens, pending.amount);
+      const { discarded } = discardTokensInAttributeOrder({}, pending.amount);
       return [{ type: "RESOLVE_CHOOSE_ATTRIBUTE_TOKENS", playerId, discarded }];
     }
     case "forge-faces": {
       const ownerId =
         pending.target === "own-die" ? playerId : opponentOf(state, playerId);
-      const faceCardId = resolveFaceForForge(
-        state,
-        playerId,
-        pending.kind,
-        pending.attribute,
-      );
+      const faceCardId = resolveFaceForForge(state, playerId);
       if (faceCardId === null) return [];
       const actions: GameAction[] = [];
       for (const die of diceOf(state, ownerId)) {
-        const slotIndexes = preferredSlotsForForgeFaces(
-          die,
-          pending.attribute,
-          pending.faces,
-          state.config,
-        );
+        const slotIndexes = preferredSlotsForForgeFaces(die, pending.faces);
         if (slotIndexes === null) continue;
         actions.push({
           type: "RESOLVE_FORGE_FACES",
@@ -246,16 +234,16 @@ export function pendingCandidates(state: GameState, playerId: PlayerId): readonl
       const rituals = deck.flatMap((id) => {
         const card = state.cards[id];
         const definition = card === undefined ? undefined : getCard(card.cardId);
-        return definition?.type === "ritual" ? [{ id, attribute: definition.attribute }] : [];
+        return definition?.ritual !== undefined ? [id] : [];
       });
       const first = rituals[0];
-      const second = rituals.find((candidate) => candidate.attribute !== first?.attribute);
+      const second = rituals[1];
       if (first === undefined || second === undefined) return [];
       return [
         {
           type: "RESOLVE_DARK_PACT",
           playerId,
-          cardInstanceIds: [first.id, second.id],
+          cardInstanceIds: [first, second],
         },
       ];
     }
@@ -344,6 +332,28 @@ export function pendingCandidates(state: GameState, playerId: PlayerId): readonl
         playerId,
         choice,
       }));
+    case "replace-ko-active": {
+      const owner = state.players[playerId];
+      const choice = owner?.creatureIds.find((id) => {
+        if (id === pending.defeatedCreatureId) return false;
+        const creature = state.creatures[id];
+        return creature !== undefined && !creature.defeated;
+      });
+      return choice === undefined
+        ? []
+        : [{ type: "RESOLVE_REPLACE_KO_ACTIVE", playerId, creatureId: choice }];
+    }
+    case "tag-out-active": {
+      const owner = state.players[playerId];
+      const choice = owner?.creatureIds.find((id) => {
+        if (id === pending.fromCreatureId) return false;
+        const creature = state.creatures[id];
+        return creature !== undefined && !creature.defeated;
+      });
+      return choice === undefined
+        ? []
+        : [{ type: "RESOLVE_TAG_OUT", playerId, creatureId: choice }];
+    }
     default: {
       const _never: never = pending;
       return _never;

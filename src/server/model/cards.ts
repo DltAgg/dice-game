@@ -1,7 +1,16 @@
-import type { Attribute } from "./attributes.js";
-import type { FaceKind, ForgeableFaceKind } from "./dice.js";
 import type { EffectDefinition } from "./effects.js";
-import type { CardId, CardInstanceId, CreatureId, FaceCardId, PlayerId } from "./ids.js";
+import type { FighterTechniqueDefinition } from "./fighterTechniques.js";
+import type { HitStrength, HitType } from "./hitClass.js";
+import type {
+  CardId,
+  CardInstanceId,
+  CreatureDefinitionId,
+  CreatureId,
+  DieId,
+  FaceCardId,
+  PlayerId,
+} from "./ids.js";
+import type { SequenceRole } from "./offensive.js";
 import type { SymbolRequirement, SymbolType } from "./symbols.js";
 
 /**
@@ -23,21 +32,14 @@ import type { SymbolRequirement, SymbolType } from "./symbols.js";
  */
 
 /**
- * Main kinds that sit in the hand deck. Creatures and faces are separate
- * catalogues. Instant / Reaction / Equipment / Overload are first-class types
- * (the former umbrella "tactic" main type is gone). Ritual keeps subtypes on
- * the type line (`[Ritual / Instant / …]`, `[Ritual / Continuous / …]`, …).
+ * The only two hand-card kinds (spec `030`). Equipment, overload, and ritual
+ * are board regions on the card, not types.
  */
-export type CardType =
-  | "instant"
-  | "reaction"
-  | "equipment"
-  | "overload"
-  | "ritual";
+export type CardType = "modify" | "response";
 
 /**
- * Type-line modifiers after the main kind. Only Rituals use these in print;
- * Instant / Reaction / Equipment / Overload are main `CardType` values.
+ * Type-line modifiers after the main kind. A ritual region still uses these
+ * (`continuous` stays, `reaction` can answer from the field).
  */
 export type CardSubtype =
   /** Retired ritual subtype. Leftover copies still leave for GY after activation. */
@@ -48,7 +50,18 @@ export type CardSubtype =
    * May respond from the field in a reaction window; stays and exhausts
    * (once per turn) like continuous.
    */
-  | "reaction";
+  | "reaction"
+  /**
+   * Deckbuilding cap tag. It does not change ritual duration, reaction
+   * legality, chain behavior, or where the card goes. A card whose only
+   * subtype is combat resolves like a card with subtypes [].
+   */
+  | "combat"
+  /**
+   * Replaces a qualifying sequence hit from the priority that declaration
+   * already gave the player. Spec `035`. Not a card type and not a bracket.
+   */
+  | "ex";
 
 /**
  * How a Ritual behaves after activation. Derived from subtypes: `continuous`
@@ -67,16 +80,11 @@ export type RitualOrientation = "preparing" | "ready" | "exhausted";
 export type ForgeTarget = "own-die" | "opponent-die";
 
 /**
- * The forge region. Bible §13: forging replaces the face card backing a
- * physical slot, so the count, kind and attribute together say what goes in.
- *
- * Natural and synthetic forges are legal for every attribute. Synthetics are
- * always named specials from the pool — see `attributeAllowsNaturalFaces`.
+ * The forge region. Forging replaces the face card backing a physical slot.
+ * The player names the face. There is no face kind and no attribute.
  */
 export interface ForgeRegion {
   readonly faces: number;
-  readonly kind: ForgeableFaceKind;
-  readonly attribute: Attribute;
   readonly target: ForgeTarget;
   /**
    * Optional one-shot effects that fire only on `FORGE_CARD` after a successful
@@ -145,7 +153,6 @@ export type StandingTrigger =
       readonly oncePerTurn?: boolean;
       readonly cardTypes?: readonly CardType[];
       readonly subtypes?: readonly CardSubtype[];
-      readonly attributes?: readonly Attribute[];
     }
   /** Attacker ignores this many Shield on the attack target (War Minotaur). */
   | {
@@ -192,13 +199,12 @@ export type StandingTrigger =
     }
   /**
    * When a pip is banked into the owner's pile or Shield is granted on absorb.
-   * Default absorber is the host (`self`). Optional `symbols` / `faceKinds`
-   * filters; omit to fire on any absorb. `oncePerTurn` spends a host key.
+   * Default absorber is the host (`self`). Optional `symbols` filter; omit
+   * to fire on any absorb. `oncePerTurn` spends a host key.
    */
   | {
       readonly type: "on-absorb";
       readonly symbols?: readonly SymbolType[];
-      readonly faceKinds?: readonly FaceKind[];
       readonly absorberRelation?: CreatureRelation;
       readonly oncePerTurn?: boolean;
       readonly effects: readonly EffectDefinition[];
@@ -250,11 +256,6 @@ export type EquipmentAbility = StandingTrigger;
 export interface EquipmentRegion {
   /** Black Plague can sit on an opposing creature; most equipment cannot. */
   readonly mayTargetOpponent: boolean;
-  /**
-   * When set, the host creature must share at least one of these attributes
-   * ("Martial creatures only").
-   */
-  readonly creatureAttributes?: readonly Attribute[];
   readonly abilities: readonly EquipmentAbility[];
 }
 
@@ -265,8 +266,6 @@ export interface EquipmentRegion {
 export interface OverloadRegion {
   /** When set, only faces producing these symbols may host the overload. */
   readonly faceSymbols?: readonly SymbolType[];
-  /** When set, only faces of these kinds may host the overload. */
-  readonly faceKinds?: readonly FaceKind[];
   /** Fired when any die face showing this face card is rolled. */
   readonly onRoll: readonly EffectDefinition[];
   /**
@@ -308,20 +307,12 @@ export interface CardDefinition {
   readonly id: CardId;
   readonly name: string;
   /**
-   * Header play/forge cost — burned from the attribute pile when playing or
-   * forging. May include `any` generic pips. Instants print this as
-   * `[Spend: …]` above the effect body; equipment / overload / ritual place
-   * share the same pile gate.
+   * Leftover pile header. Not the cost a player pays to play the card.
+   * The play cost is Meter (`meterPlayCost`).
    */
   readonly playCost?: SymbolRequirement;
   readonly type: CardType;
   readonly subtypes: readonly CardSubtype[];
-  /**
-   * The card's own attribute. Current catalogue cards forge this same
-   * attribute (`forge.attribute`). The two fields stay separate so a future
-   * splash forge is still representable.
-   */
-  readonly attribute: Attribute;
   readonly forge: ForgeRegion;
   /**
    * Tags that satisfy face forge restrictions (e.g. `"echo"` for Arcane Echo).
@@ -342,12 +333,118 @@ export interface CardDefinition {
    * when the card's only playable region is equipment / overload / ritual / forge.
    */
   readonly effect?: EffectRegion;
-  /** Present on playable Equipment (`type: "equipment"`). */
+  /** Present when playing this card attaches it to a creature. */
   readonly equipment?: EquipmentRegion;
-  /** Present on playable Overloads (`type: "overload"`). */
+  /** Present when playing this card attaches it to a face card. */
   readonly overload?: OverloadRegion;
-  /** Present on playable Rituals (`type: "ritual"`). */
+  /** Present when playing this card places it in the ritual zone. */
   readonly ritual?: RitualRegion;
+  /**
+   * Spec `028`. Legal to play only if this definition is in your squad and
+   * living.
+   */
+  readonly fighterRestriction?: CreatureDefinitionId;
+  /** Spec `035`. Present on an EX card. The hit this card may replace. */
+  readonly exGate?: ExGate;
+  /** Spec `035`. Chain-attack Strike when the EX body resolves. */
+  readonly exStrike?: number;
+  /** Spec `035`. Forced rerolls after that Strike. */
+  readonly exReroll?: ExReroll;
+  /** Spec `035`. When the body resolves, that Fighter cannot attack on turn + 2. */
+  readonly exAttackBan?: boolean;
+  /** Spec `035`. When the body resolves, queue one extra actions phase. */
+  readonly exExtraActionPhase?: boolean;
+  /**
+   * Spec `028`. Legal if any living squad fighter's `archetype` matches.
+   */
+  readonly archetypeRestriction?: string;
+  /**
+   * Meter spent on every play. Part of the play cost. Omit = 0.
+   */
+  readonly meterCost?: number;
+  /**
+   * Spec `030`. When this hand reaction resolves and a combat-action link is
+   * still waiting, this player becomes the Aggressor. Does not cancel damage.
+   */
+  readonly seizesOffense?: boolean;
+  /**
+   * Spec `030`. When this chain link resolves and was not negated, the
+   * sequence ends. Ending the sequence passes the turn.
+   */
+  readonly endsSequence?: boolean;
+  /**
+   * What a Modify rewrites. Omit when the Modify is an effect, attachment,
+   * or ritual rather than a die, roll, moveset, target, or tag change.
+   */
+  readonly modifySubject?: ModifySubject;
+  /**
+   * Spec `030`. The Technique a Moveset card adds to one of your living
+   * Fighters, Active or Reserve. Printed Techniques stay usable without
+   * this card. The Technique is still used only while that Fighter is Active.
+   */
+  readonly addedTechnique?: FighterTechniqueDefinition;
+  /**
+   * Spec `030`. `[Replace]` writes this face onto the chosen slot of that
+   * Fighter's die for the rest of the match.
+   */
+  readonly replaceFaceId?: FaceCardId;
+  /**
+   * Spent only for exceptional mode. Normal mode does not spend it.
+   * When every legal play is that mode (a Tag Modify), this is the
+   * card's play cost. A card that can also be played for free keeps
+   * this as a mode cost. Spec `030`.
+   */
+  readonly exceptionalMeterCost?: number;
+  /**
+   * Spec `030`. Omit to derive it: equipment, overload, and continuous
+   * rituals are persistent. Everything else is one-shot.
+   */
+  readonly lifecycle?: CardLifecycle;
+  /**
+   * One-shot only. Where the card sits after it resolves. Omit to discard
+   * it (graveyard). Not a separate lifecycle.
+   */
+  readonly afterResolveZone?: CardZone;
+}
+
+/** Spec `030`. One-shot discards after resolution. Persistent stays in play. */
+export type CardLifecycle = "one-shot" | "persistent";
+
+/**
+ * What a Modify acts on. Not a separate card type.
+ * `roll` changes the showing face. `die` writes a slot permanently.
+ */
+export type ModifySubject = "roll" | "die" | "moveset" | "target" | "tag";
+
+/**
+ * Spec `035`. The sequence hit an EX card may replace. Strength is optional:
+ * when it is omitted, any strength of that role and strike matches.
+ */
+export interface ExGate {
+  readonly sequenceRole: SequenceRole;
+  readonly hitType: HitType;
+  readonly hitStrength?: HitStrength;
+}
+
+/**
+ * Spec `035`. Forced rerolls after the EX Strike. `times` is sequential.
+ * `strikePer` is chain-attack damage once per result whose face id equals
+ * `strikePerFaceId`.
+ */
+export interface ExReroll {
+  readonly scope: "restricted-fighter" | "controller";
+  readonly times: number;
+  readonly strikePerFaceId?: FaceCardId;
+  readonly strikePer?: number;
+}
+
+/** Chosen when a Modify is declared. Conduct reads this off the Chain link. */
+export interface CardModifyIntent {
+  readonly subject: ModifySubject;
+  readonly dieId: DieId | null;
+  readonly slotIndex: number | null;
+  readonly faceCardId: FaceCardId | null;
+  readonly techniqueId: string | null;
 }
 
 /**

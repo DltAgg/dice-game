@@ -41,7 +41,6 @@ import { CRANK } from "../testing/tempoCatalogue.js";
 const SILENCE = testCard({
   id: "card-test-silence",
   playCost: { arcane: 2 },
-  attribute: "arcane",
   effect: {
     effects: [
       {
@@ -56,8 +55,7 @@ const SILENCE = testCard({
 const EQUIP = testCard({
   id: "card-test-silence-equip",
   playCost: { mechanical: 2 },
-  attribute: "mechanical",
-  type: "equipment",
+  type: "modify",
   equipment: {
     mayTargetOpponent: false,
     abilities: [
@@ -75,8 +73,7 @@ const EQUIP = testCard({
 const ACTIVATE_RITUAL = testCard({
   id: "card-test-silence-activate-ritual",
   playCost: { darkness: 2 },
-  attribute: "darkness",
-  type: "ritual",
+  type: "modify",
   subtypes: ["continuous"],
   ritual: {
     spend: { darkness: 1 },
@@ -94,8 +91,7 @@ const ACTIVATE_RITUAL = testCard({
 const STANDING_RITUAL = testCard({
   id: "card-test-silence-standing-ritual",
   playCost: { mechanical: 1, any: 1 },
-  attribute: "mechanical",
-  type: "ritual",
+  type: "modify",
   subtypes: ["continuous"],
   ritual: {
     spend: { mechanical: 1, any: 1 },
@@ -113,8 +109,6 @@ const STANDING_RITUAL = testCard({
 
 const DISCOUNT_FACE = testFace({
   id: "face-test-silence-discount",
-  kind: "synthetic",
-  symbol: "mechanical",
   pips: { mechanical: 2 },
   onRoll: [{ type: "play-cost-discount", amount: 1 }],
 });
@@ -127,7 +121,6 @@ const FOLLOW_UP_ATTACK = testAttack({
 });
 const FOLLOW_UP_BODY = testCreature({
   id: "creature-test-silence-follow-up",
-  attributes: ["mechanical"],
   attacks: [FOLLOW_UP_ATTACK],
 });
 
@@ -255,12 +248,10 @@ describe("[Silence] instant", () => {
       },
     };
     const beforeDiscount = state.forgeDiscountThisTurn[P2] ?? 0;
-    const beforePool = state.players[P2]?.attributePool.mechanical ?? 0;
     state = expectOk(
       advance(state, { type: "ABSORB_SYMBOL", playerId: P2, symbolId, creatureId: allyId }),
     );
     expect(state.forgeDiscountThisTurn[P2] ?? 0).toBe(beforeDiscount);
-    expect(state.players[P2]?.attributePool.mechanical ?? 0).toBe(beforePool + 1);
 
     state = withPile(state, P2, 10);
     const afterAttack = expectOk(
@@ -380,14 +371,13 @@ describe("[Silence] instant", () => {
     rolled = withDie(rolled, dieIdOf(rolled, P2, 1), { retained: true, rolledSlotIndex: 4 });
     const silencedRoll = expectOk(advance(rolled, { type: "ROLL_DICE", playerId: P2 }));
     expect(eventTypesOf(silencedRoll)).toContain("symbol-generated");
-    expect(silencedRoll.players[P2]?.attributePool.mechanical ?? 0).toBe(2);
     expect(silencedRoll.playCostDiscountThisTurn[P2] ?? 0).toBe(0);
 
     let other = withActivePlayer(withPhase(state, "roll"), P2);
     other = withDie(other, dieId, { retained: true, rolledSlotIndex: 1 });
     other = withDie(other, dieIdOf(other, P2, 1), { retained: true, rolledSlotIndex: 4 });
     const otherRoll = expectOk(advance(other, { type: "ROLL_DICE", playerId: P2 }));
-    expect((otherRoll.players[P2]?.attributePool.mechanical ?? 0) >= 2).toBe(true);
+    expect(otherRoll.log.some((entry) => entry.event.type === "die-rolled")).toBe(true);
   });
 
   it("lasts through the opponent's turn and clears at the start of the silencer's next turn", () => {

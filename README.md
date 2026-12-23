@@ -1,29 +1,24 @@
 # Dice Skirmish
 
-A competitive skirmish engine-builder. Each player commands three creatures and
-two customizable dice, forging the dice into an engine over the course of the
-match. Eliminating the opposing squad wins.
+A local and online **3v3 tag fighter**. Each player fields three Fighters, one
+die per Fighter, and one shared deck of Response and Modify cards. One Fighter
+is Active; the others are Reserve. Meter is one shared pool. How a match plays:
+[`docs/RULEBOOK.md`](./docs/RULEBOOK.md). The source for that text:
+[`docs/GAME_STATE.md`](./docs/GAME_STATE.md).
 
-Every turn the dice produce symbols and the player splits them two ways, which
-is the decision the whole game is built around:
-
-```text
-absorb  → bank the attribute into your pile (or grant Shield onto a creature)
-resolve → the symbol feeds engine abilities and cards, this turn only
-```
-
-A symbol can do one or the other, never both.
-
-The design lives in [`competitive_dice_game_agent_bible.md`](./competitive_dice_game_agent_bible.md).
+**Not the current model:** attribute-pile fuel, natural/synthetic faces, Shield
+as a resource, per-fighter decks, deckbuilding dice, or Instant / Reaction /
+Equipment / Overload / Ritual as card types. Older JSON may still contain
+those fields. Do not author new content from them.
 
 ## Status
 
 | Layer | State |
 |---|---|
-| Game engine | Dice, symbols, attribute pile, engine resolution, shields, combat, cards (play/forge), face deck, victory |
-| Content | Faces, Figma creatures + prototype squad, tactic subset + English printings |
-| UI | **M3** hotseat + **M4** deck builder + Figma catalogues |
-| Persistence | **M4** — `DeckRepository` over localStorage; tactics 40–50 / ≤3 copies |
+| Game engine | Three dice, roll then actions, Meter, sequence, Chain. `TAG_FIGHTER_RULES` |
+| Content | Fighters, named faces, Response and Modify cards. Older JSON may still carry unused fields |
+| UI | **M3** hotseat + **M4** deck builder + catalogues |
+| Persistence | **M4** — `DeckRepository` over localStorage; shared deck 30–40 cards, at most 3 copies |
 | Networking | **M5** — PeerJS host authority (room seats, spectators, host-observe) |
 
 Unfinished catalogue effects are parked in
@@ -57,13 +52,11 @@ the DOM, storage, the clock or `Math.random`.
 
 ## Design questions
 
-How the game currently plays is [`docs/RULEBOOK.md`](./docs/RULEBOOK.md)
-(kept current whenever a rules change affects play). Print keywords are
-[`docs/KEYWORDS.md`](./docs/KEYWORDS.md) (shown on the Rules tab). Rules the
-bible leaves unresolved are tracked in
-[`docs/OPEN_DESIGN.md`](./docs/OPEN_DESIGN.md) rather than being decided in
-code. Anything marked `ASSUMED` is reachable from `GameRulesConfig` or content
-data, so settling a question is a data edit rather than an engine change.
+How the game **currently plays** is [`docs/RULEBOOK.md`](./docs/RULEBOOK.md)
+(kept current whenever a rules change affects play). The source for that text
+is [`docs/GAME_STATE.md`](./docs/GAME_STATE.md). Print keywords are
+[`docs/KEYWORDS.md`](./docs/KEYWORDS.md) (shown on the Rules tab). Unsettled
+questions live in [`docs/OPEN_DESIGN.md`](./docs/OPEN_DESIGN.md).
 
 Feature specifications live in [`docs/specs/`](./docs/specs).
 
@@ -74,11 +67,11 @@ proactive: ask for the job, or say `Use the <name> subagent to …`.
 
 | Subagent | Owns | Hands off |
 |---|---|---|
-| [card-designer](.cursor/agents/card-designer.md) | Set craft: occupy an empty slot (attribute × kind × forge × payoff), then author print → JSON in `src/server/content` | New AST / hooks / reducer → **engine-developer**; constructed lists / identity critique → **deck-designer** |
+| [card-designer](.cursor/agents/card-designer.md) | Place the request on a named face, Fighter, Response, or Modify, then author JSON in `src/server/content`. Redirect a Block face, Tag type, or per-fighter deck | New AST / hooks / reducer → **engine-developer**; shared lists → **deck-designer** |
 | [engine-developer](.cursor/agents/engine-developer.md) | Pure rules in `src/server`: hooks, `EffectDefinition`, reducer, resolution, statuses | Catalogue beyond the proving card → **card-designer**; play surface → **match-ui** |
 | [match-ui](.cursor/agents/match-ui.md) | Lobby, hotseat/online board, deck builder, catalogues, Zustand stores, `src/client/decks/`, PeerJS adapters | Cards → **card-designer**; rules / `pendingDecision` types → **engine-developer**; legal lists → **deck-designer** |
-| [deck-designer](.cursor/agents/deck-designer.md) | Legal loadouts (squad / tactics / faces) and constructed critique (orphans, attribute identity) | Card rewrites → **card-designer**; engine / legality rules → **engine-developer**; builder UI → **match-ui** |
-| [post-playtest](.cursor/agents/post-playtest.md) | Playtest debrief: notes + metrics → `docs/MECHANIC_ARCHETYPES.md` + specialist briefs | Print → **card-designer**; fuel physics → **engine-developer**; lists → **deck-designer**; board friction → **match-ui** |
+| [deck-designer](.cursor/agents/deck-designer.md) | One shared deck and three Fighters. Play requirements are not construction bans | Card rewrites → **card-designer**; engine / legality rules → **engine-developer**; builder UI → **match-ui** |
+| [post-playtest](.cursor/agents/post-playtest.md) | Playtest debrief: notes + metrics, then specialist briefs | Print → **card-designer**; rules → **engine-developer**; lists → **deck-designer**; board friction → **match-ui** |
 | [prompt-engineer](.cursor/agents/prompt-engineer.md) | Cursor subagents, skills, rules, `TOOLS.md`, and routing docs so specialists stay in lane | Cards → **card-designer**; rules engine → **engine-developer**; play surface → **match-ui**; loadouts → **deck-designer** |
 
 Workflows those agents load: [`.cursor/skills/`](./.cursor/skills/)

@@ -8,12 +8,18 @@
  *   ASSUMED — a prototype assumption; see docs/OPEN_DESIGN.md.
  */
 
+import { FACE_SLOTS_PER_DIE } from "./dice.js";
 
 export interface GameRulesConfig {
   /** DEFINED, bible §4. */
   readonly creaturesPerPlayer: number;
-  /** DEFINED, bible §5 and §9. */
+  /** DEFINED, bible §5 and §9. One die per Fighter in the tag preset. */
   readonly dicePerPlayer: number;
+  /**
+   * Spec `030` playtest. Faces on each Fighter die. Not a final size.
+   * Current layouts are this long.
+   */
+  readonly facesPerDie: number;
   /** DEFINED, bible §9.1. */
   readonly maxFacesOfSameAttributePerDie: number;
   /**
@@ -50,17 +56,54 @@ export interface GameRulesConfig {
    * many copies of the same tactics card id. Was M4 4.
    */
   readonly deckMaxCopiesPerCard: number;
+  /**
+   * Tag-fighter construction. At most this many cards whose subtype includes
+   * `combat`, counting copies. Null means no cap. The subtype does not
+   * change how the card resolves.
+   */
+  readonly deckMaxResponseCombat: number | null;
+  /**
+   * Spec `030` playtest. Exact tactics-deck size. Null means a number has
+   * not been chosen, and `deckMinCards` / `deckMaxCards` still apply.
+   * A number requires that count and skips the range.
+   */
+  readonly deckSize: number | null;
   /** DEFINED, bible §12. Face cards selected during deckbuilding. */
   readonly faceDeckMaxCards: number;
   /** DEFINED, bible §12. At most this many face cards share one attribute. */
   readonly faceDeckMaxPerAttribute: number;
-  /** DECIDED. Cards dealt to each player before the first turn. */
+  /**
+   * Spec `030` playtest. Cards dealt to each player at setup. Not a
+   * final balance number.
+   */
   readonly openingHandSize: number;
   /**
-   * DECIDED (playtest 2026-08-20: 2). Drawn at the start of each of your
-   * own turns.
+   * Which turn-start draw is live. Exactly one. `fixed` draws
+   * `cardsDrawnPerTurn` cards. `up-to` draws until the hand has
+   * `cardsDrawnUpTo` cards. The other amount is stored and not applied.
+   */
+  readonly turnDrawMode: "fixed" | "up-to";
+  /**
+   * Cards drawn at the start of every turn, including the first, when
+   * `turnDrawMode` is `fixed`. Ignored when the mode is `up-to`.
    */
   readonly cardsDrawnPerTurn: number;
+  /**
+   * Hand size filled at the start of every turn, including the first, when
+   * `turnDrawMode` is `up-to`. A hand that already has this many cards draws
+   * nothing. Ignored when the mode is `fixed`.
+   */
+  readonly cardsDrawnUpTo: number;
+  /**
+   * Spec `030` playtest. Null means no hand limit. A number is stored for
+   * a later limit. The current rules do not discard excess cards.
+   */
+  readonly maxHandSize: number | null;
+  /**
+   * Spec `030` playtest. A draw from an empty deck loses the match when
+   * true. When false, the draw stops and play continues.
+   */
+  readonly deckOutEnabled: boolean;
   /** DEFINED, bible §22. */
   readonly maxStunnedDicePerPlayer: number;
   /** DEFINED, bible §7. */
@@ -88,9 +131,8 @@ export interface GameRulesConfig {
    */
   readonly forgeYieldGenerate: number;
   /**
-   * DECIDED (playtest 2026-08-29). Immediate pile bank per face installed by
-   * own-die **synthetic** `FORGE_CARD` only. Natural forge and opponent-die
-   * forge do not bank.
+   * Unused. Was immediate pile bank per own-die synthetic forge. Kept so
+   * existing `GameRulesConfig` snapshots stay shape-compatible.
    */
   readonly forgeBankPerFace: number;
   /**
@@ -99,11 +141,45 @@ export interface GameRulesConfig {
    * receive cap (if any).
    */
   readonly maxToxinMarkers: number;
+  /**
+   * ASSUMED (spec `028`). Meter resource cap. Spend on Tag-cancel, Assist,
+   * and cards with `meterCost`. Not a Mark token.
+   */
+  readonly meterCap: number;
+  /**
+   * ASSUMED (spec `028`). Meter granted to the dealer per HP actually lost
+   * on an attack Strike (`fromAttack`).
+   */
+  readonly meterPerDamageDealt: number;
+  /**
+   * ASSUMED (spec `028`). TAG spend when the Active die is not showing `tag`.
+   */
+  readonly tagCancelMeterCost: number;
+  /**
+   * ASSUMED (spec `028`). ASSIST spend when that Reserve die is not showing
+   * `assist`.
+   */
+  readonly assistMeterCost: number;
+  /**
+   * ASSUMED (spec `028`). Clear `comboCount` on `END_TURN`.
+   */
+  readonly comboResetsOnEndTurn: boolean;
+  /**
+   * ASSUMED (spec `028`). When true, all three fighters `defeated` loses.
+   */
+  readonly wipeVictory: boolean;
+  /**
+   * ASSUMED (spec `029`). When true, a die used as primary or secondary for
+   * `USE_FACE` / `USE_TECHNIQUE` cannot be used again this turn
+   * (`spentOncePerTurnKeys` `face-action:<dieId>`).
+   */
+  readonly consumeDiceOnFaceActions: boolean;
 }
 
 export const DEFAULT_RULES_CONFIG: GameRulesConfig = {
   creaturesPerPlayer: 3,
   dicePerPlayer: 2,
+  facesPerDie: FACE_SLOTS_PER_DIE,
   maxFacesOfSameAttributePerDie: 4,
   startingMinShieldsPerDie: 0,
   startingMaxSyntheticsPerPlayer: 2,
@@ -112,10 +188,16 @@ export const DEFAULT_RULES_CONFIG: GameRulesConfig = {
   deckMinCards: 40,
   deckMaxCards: 50,
   deckMaxCopiesPerCard: 3,
+  deckMaxResponseCombat: null,
+  deckSize: null,
   faceDeckMaxCards: 12,
   faceDeckMaxPerAttribute: 3,
   openingHandSize: 5,
-  cardsDrawnPerTurn: 2,
+  turnDrawMode: "up-to",
+  cardsDrawnPerTurn: 1,
+  cardsDrawnUpTo: 5,
+  maxHandSize: null,
+  deckOutEnabled: true,
   maxStunnedDicePerPlayer: 1,
   attacksPerCreaturePerCombat: 1,
   frontlineSlots: 2,
@@ -124,4 +206,51 @@ export const DEFAULT_RULES_CONFIG: GameRulesConfig = {
   forgeYieldGenerate: 1,
   forgeBankPerFace: 1,
   maxToxinMarkers: 3,
+  meterCap: 8,
+  meterPerDamageDealt: 1,
+  tagCancelMeterCost: 2,
+  assistMeterCost: 1,
+  comboResetsOnEndTurn: true,
+  wipeVictory: false,
+  consumeDiceOnFaceActions: true,
 };
+
+/**
+ * Live 3v3 tag-fighter prototype (spec `028`). Engine tests keep
+ * `DEFAULT_RULES_CONFIG` (2 dice, 40–50 constructed) so existing fixtures
+ * stay legal. Lobby / tag loadouts pass this preset.
+ */
+export const TAG_FIGHTER_RULES: GameRulesConfig = {
+  ...DEFAULT_RULES_CONFIG,
+  dicePerPlayer: 3,
+  frontlineSlots: 1,
+  deckMinCards: 30,
+  deckMaxCards: 40,
+  deckMaxResponseCombat: 9,
+  openingHandSize: 5,
+  turnDrawMode: "up-to",
+  cardsDrawnPerTurn: 1,
+  cardsDrawnUpTo: 5,
+  faceDeckMaxCards: 16,
+  consumeDiceOnFaceActions: false,
+  attacksPerCreaturePerCombat: 2,
+  wipeVictory: true,
+};
+
+/** Three bound dice → tag-fighter prototype knobs; otherwise skirmish defaults. */
+export function rulesConfigForLoadout(startingDiceCount: number): GameRulesConfig {
+  return startingDiceCount === TAG_FIGHTER_RULES.dicePerPlayer
+    ? TAG_FIGHTER_RULES
+    : DEFAULT_RULES_CONFIG;
+}
+
+/**
+ * How many cards the incoming player draws at the start of their turn.
+ * Reads only the amount for `turnDrawMode`, so fixed and up-to never both draw.
+ */
+export function turnStartDrawCount(config: GameRulesConfig, handSize: number): number {
+  if (config.turnDrawMode === "up-to") {
+    return Math.max(0, config.cardsDrawnUpTo - handSize);
+  }
+  return Math.max(0, config.cardsDrawnPerTurn);
+}
