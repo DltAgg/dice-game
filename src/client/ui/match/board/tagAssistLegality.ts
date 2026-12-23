@@ -9,7 +9,7 @@ import {
 } from "@server";
 
 export function isTagSkirmishMatch(state: Pick<GameState, "config">): boolean {
-  return state.config.dicePerPlayer >= 3;
+  return state.config.frontlineSlots === 1 && state.config.wipeVictory;
 }
 
 // function tagAssistPhaseOk(state: GameState): boolean {

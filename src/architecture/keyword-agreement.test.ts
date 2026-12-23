@@ -18,8 +18,6 @@ const BRACKET = /\[([^\]]+)\]/g;
 type Loadout = {
   squad: string[];
   deckCounts: { cardId: string }[];
-  faceDeck: string[];
-  startingDice: string[][];
 };
 
 function readJson(path: string): unknown {

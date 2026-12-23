@@ -51,6 +51,9 @@ export function testFace(overrides: WithStringId<FaceCardDefinition> = {}): Face
     onAbsorb: [],
     maxOverloads: 1,
     forgeRestriction: null,
+    hitStrength: "light",
+    hitType: "punch",
+    sequenceRole: "starter",
     ...overrides,
     id,
   });

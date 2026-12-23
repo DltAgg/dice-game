@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { testCard } from "../testing/fixtures/index.js";
 import {
-  expectOk,
   handCardIdAt,
   newMatch,
   P1,
@@ -27,17 +26,13 @@ describe("synthetic replacement movers", () => {
       P1,
       10,
     );
-    const played = expectOk(
-      advance(ready, {
-        type: "PLAY_CARD",
-        playerId: P1,
-        cardInstanceId: handCardIdAt(ready, P1, 0),
-      }),
-    );
-    expect(played.pendingDecision).toMatchObject({
-      type: "replace-synthetic-face",
-      faces: 2,
-      attribute: "mechanical",
+    const played = advance(ready, {
+      type: "PLAY_CARD",
+      playerId: P1,
+      cardInstanceId: handCardIdAt(ready, P1, 0),
     });
+    expect(played.ok).toBe(false);
+    if (!played.ok) expect(played.error).toBe("FACE_NOT_AVAILABLE");
+    expect(Object.keys(ready.dice)).toEqual([]);
   });
 });

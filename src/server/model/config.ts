@@ -238,8 +238,7 @@ export const TAG_FIGHTER_RULES: GameRulesConfig = {
 };
 
 /** Three bound dice → tag-fighter prototype knobs; otherwise skirmish defaults. Live matches omit dice and still use the tag preset. */
-export function rulesConfigForLoadout(startingDiceCount = 0): GameRulesConfig {
-  if (startingDiceCount === 2) return DEFAULT_RULES_CONFIG;
+export function rulesConfigForLoadout(_startingDiceCount = 0): GameRulesConfig {
   return TAG_FIGHTER_RULES;
 }
 

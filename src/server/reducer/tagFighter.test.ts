@@ -1,17 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { getCreatureDefinition } from "../content/creatures.js";
 import { TAG_FIGHTER_RULES } from "../model/config.js";
-import type { DieFaceLayout, DieState } from "../model/dice.js";
 import {
   asCreatureDefinitionId,
   asFaceCardId,
   type CreatureId,
   type CreatureDefinitionId,
-  type DieId,
   type FaceCardId,
 } from "../model/ids.js";
 import type { GameState } from "../model/state.js";
-import { dieForCreature, showingTechnique } from "../rules/fighters.js";
 import { hasLegalReactionOffer } from "../rules/reactions.js";
 import { createMatch } from "../setup/createMatch.js";
 import { advance } from "./reduce.js";
@@ -19,12 +16,12 @@ import {
   asTestAttackId,
   asTestCreatureId,
   asTestFaceId,
-  TEST_FACE_DECK,
   testAttack,
   testCard,
   testCreature,
   testFace,
 } from "../testing/fixtures/index.js";
+import { declareFaceHit, showFaceCard } from "../testing/cardHits.js";
 import {
   advanceResolvingChain,
   eventTypes,
@@ -50,24 +47,6 @@ const NYX = asTestCreatureId("tag-nyx");
 const TAG_SQUAD: readonly CreatureDefinitionId[] = [KORR, MAGNUS, NYX];
 
 const JAB = asTestAttackId("tag-jab");
-
-function techniqueDie(
-  a: string,
-  b: string,
-  c: string,
-  d: string,
-  e: string,
-  f: string,
-): DieFaceLayout {
-  return [
-    asFaceCardId(a),
-    asFaceCardId(b),
-    asFaceCardId(c),
-    asFaceCardId(d),
-    asFaceCardId(e),
-    asFaceCardId(f),
-  ];
-}
 
 function installTagCatalogue(): void {
   testFace({ id: STRIKE, name: "Strike", technique: "strike" });
@@ -111,11 +90,6 @@ function installTagCatalogue(): void {
   });
 }
 
-const TAG_DICE = [
-  techniqueDie(STRIKE, STRIKE, HEAVY, GUARD, TAG_FACE, SPECIAL),
-  techniqueDie(GUARD, GUARD, HEAVY, STRIKE, TAG_FACE, ASSIST_FACE),
-  techniqueDie(SPECIAL, SPECIAL, STRIKE, GUARD, TAG_FACE, ASSIST_FACE),
-] as const;
 
 function tagMatch(): GameState {
   installTagCatalogue();
@@ -126,15 +100,11 @@ function tagMatch(): GameState {
         id: P1,
         squad: TAG_SQUAD,
         deck: [],
-        faceDeck: TEST_FACE_DECK,
-        startingDice: TAG_DICE,
       },
       {
         id: P2,
         squad: TAG_SQUAD,
         deck: [],
-        faceDeck: TEST_FACE_DECK,
-        startingDice: TAG_DICE,
       },
     ],
   });
@@ -142,37 +112,17 @@ function tagMatch(): GameState {
 
 function show(
   state: GameState,
-  playerId: typeof P1 | typeof P2,
-  dieIndex: number,
-  slotIndex: number,
+  _playerId: typeof P1 | typeof P2,
+  _dieIndex: number,
+  _slotIndex: number,
 ): GameState {
-  const dieId = state.players[playerId]?.dieIds[dieIndex] as DieId;
-  const die = state.dice[dieId];
-  if (die === undefined) throw new Error("missing die");
-  return {
-    ...state,
-    phase: "actions",
-    dice: { ...state.dice, [dieId]: { ...die, rolledSlotIndex: slotIndex } },
-  };
+  return { ...state, phase: "actions" };
 }
 
 function showFace(state: GameState, playerId: typeof P1 | typeof P2, faceId: FaceCardId): GameState {
-  const dieId = state.players[playerId]?.dieIds[0];
-  if (dieId === undefined) throw new Error("missing die");
-  const die = state.dice[dieId];
-  if (die === undefined) throw new Error("missing die");
-  return {
-    ...state,
-    phase: "actions",
-    dice: {
-      ...state.dice,
-      [dieId]: {
-        ...die,
-        rolledSlotIndex: 0,
-        slots: die.slots.map((slot, index) => (index === 0 ? { ...slot, faceCardId: faceId } : slot)),
-      },
-    },
-  };
+  const creatureId = state.players[playerId]?.activeCreatureId;
+  if (creatureId === undefined) throw new Error("active");
+  return showFaceCard(state, creatureId, faceId);
 }
 
 function creature(state: GameState, playerId: typeof P1 | typeof P2, index: number): CreatureId {
@@ -182,20 +132,20 @@ function creature(state: GameState, playerId: typeof P1 | typeof P2, index: numb
 }
 
 describe("028 tag-fighter prototype", () => {
-  it("opens with 3 bound dice, Active squad[0], meter 0, combo 0", () => {
+  it("opens in actions with no dice, Active squad[0], meter 0, combo 0", () => {
     const state = tagMatch();
     const p1 = state.players[P1];
-    expect(p1?.dieIds).toHaveLength(3);
+    expect(state.phase).toBe("actions");
+    expect(p1?.dieIds).toEqual([]);
     expect(p1?.activeCreatureId).toBe(p1?.creatureIds[0]);
     expect(p1?.meter).toBe(0);
     expect(p1?.comboCount).toBe(0);
-    expect(state.config.dicePerPlayer).toBe(3);
   });
 
   it("lets TAG switch Active for free when the Active die shows tag", () => {
     let state = tagMatch();
     state = show(state, P1, 0, 4);
-    expect(showingTechnique(state, creature(state, P1, 0))).toBe("tag");
+    expect(Object.keys(state.dice)).toEqual([]);
     const reserve = creature(state, P1, 1);
     const result = expectOk(
       advanceResolvingChain(state, { type: "TAG", playerId: P1, reserveCreatureId: reserve }),
@@ -219,19 +169,14 @@ describe("028 tag-fighter prototype", () => {
     expect(result.players[P1]?.spentOncePerTurnKeys).toContain("tag-this-turn");
   });
 
-  it("keeps the opening window open across the one reroll", () => {
-    let state = show(tagMatch(), P1, 0, 0);
-    state = { ...state, phase: "roll", rerollAvailable: true };
-    const dieId = state.players[P1]?.dieIds[0];
-    if (dieId === undefined) throw new Error("missing die");
-    const rerolled = expectOk(
-      advance(state, { type: "REROLL_DICE", playerId: P1, dieIds: [dieId] }),
-    );
-    expect(rerolled.phase).toBe("actions");
-    expect(rerolled.actEngaged).toBe(false);
-    const reserve = creature(rerolled, P1, 1);
+  it("refuses a reroll and still lets the opening window Tag", () => {
+    const state = show(tagMatch(), P1, 0, 0);
+    const reroll = advance(state, { type: "REROLL_DICE", playerId: P1, dieIds: [] });
+    expect(reroll.ok).toBe(false);
+    expect(state.actEngaged).toBe(false);
+    const reserve = creature(state, P1, 1);
     const tagged = expectOk(
-      advanceResolvingChain(rerolled, { type: "TAG", playerId: P1, reserveCreatureId: reserve }),
+      advanceResolvingChain(state, { type: "TAG", playerId: P1, reserveCreatureId: reserve }),
     );
     expect(tagged.players[P1]?.activeCreatureId).toBe(reserve);
     expect(tagged.activePlayerId).toBe(P1);
@@ -262,7 +207,7 @@ describe("028 tag-fighter prototype", () => {
     let state = tagMatch();
     state = show(state, P1, 1, 0);
     const reserve = creature(state, P1, 1);
-    expect(showingTechnique(state, reserve)).not.toBe("assist");
+    expect(Object.keys(state.dice)).toEqual([]);
     const result = expectOk(
       advance(state, { type: "ASSIST", playerId: P1, reserveCreatureId: reserve }),
     );
@@ -323,9 +268,8 @@ describe("028 tag-fighter prototype", () => {
     expect(fromReserve.ok).toBe(false);
   });
 
-  it("refuses an attack when the showing technique does not match", () => {
-    let state = tagMatch();
-    state = show(state, P1, 0, 2);
+  it("lets the Active Fighter declare a native attack without a showing face", () => {
+    const state = tagMatch();
     const result = advance(state, {
       type: "ATTACK",
       playerId: P1,
@@ -333,8 +277,7 @@ describe("028 tag-fighter prototype", () => {
       attackId: JAB,
       targetId: creature(state, P2, 0),
     });
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toBe("ATTACK_NOT_FUELLED");
+    expect(result.ok).toBe(true);
   });
 
   it("grants meter on Strike HP and wins on wipe", () => {
@@ -631,11 +574,7 @@ describe("028 tag-fighter prototype", () => {
     });
     const state = showFace(tagMatch(), P1, starter);
     const declaredFace = expectOk(
-      advance(state, {
-        type: "USE_FACE",
-        playerId: P1,
-        creatureId: creature(state, P1, 0),
-      }),
+      declareFaceHit(state, P1, creature(state, P1, 0)),
     );
     const combo = resolveOpenChain(declaredFace);
     expect(combo.offensiveState).toBe("combo");
@@ -658,7 +597,7 @@ describe("028 tag-fighter prototype", () => {
     const tagged = resolveOpenChain(declared);
     expect(tagged.players[P1]?.activeCreatureId).toBe(reserve);
     expect(tagged.activePlayerId).toBe(P2);
-    expect(tagged.phase).toBe("roll");
+    expect(tagged.phase).toBe("actions");
     expect(tagged.players[P1]?.meter).toBe(combo.players[P1]?.meter);
   });
 
@@ -680,24 +619,16 @@ describe("028 tag-fighter prototype", () => {
     let state = showFace(tagMatch(), P1, starter);
     state = resolveOpenChain(
       expectOk(
-        advance(state, {
-          type: "USE_FACE",
-          playerId: P1,
-          creatureId: creature(state, P1, 0),
-        }),
+        declareFaceHit(state, P1, creature(state, P1, 0)),
       ),
     );
     state = showFace(state, P1, finisher);
     const finished = resolveOpenChain(
       expectOk(
-        advance(state, {
-          type: "USE_FACE",
-          playerId: P1,
-          creatureId: creature(state, P1, 0),
-        }),
+        declareFaceHit(state, P1, creature(state, P1, 0)),
       ),
     );
-    expect(finished.phase).toBe("roll");
+    expect(finished.phase).toBe("actions");
     expect(finished.activePlayerId).toBe(P2);
     const tagged = advance(finished, {
       type: "TAG",
@@ -706,12 +637,7 @@ describe("028 tag-fighter prototype", () => {
     });
     expect(tagged.ok).toBe(false);
     if (!tagged.ok) expect(tagged.error).toBe("NOT_ACTIVE_PLAYER");
-    const p2Actions = expectOk(
-      advance(
-        expectOk(advance(finished, { type: "ROLL_DICE", playerId: P2 })),
-        { type: "ADVANCE_PHASE", playerId: P2 },
-      ),
-    );
+    const p2Actions = finished;
     expect(p2Actions.offensiveState).toBe("open");
     expect(p2Actions.aggressorPlayerId).toBe(P2);
   });
@@ -738,17 +664,9 @@ const VEGA_ID = asCreatureDefinitionId("creature-vega");
 const MAGNUS_ID = asCreatureDefinitionId("creature-magnus");
 const RYU_ID = asCreatureDefinitionId("creature-ryu");
 
-function fighterBaseDie(id: CreatureDefinitionId): DieFaceLayout {
-  const die = getCreatureDefinition(id)?.baseDie;
-  if (die === undefined || die.length !== 6) throw new Error(String(id));
-  return [die[0]!, die[1]!, die[2]!, die[3]!, die[4]!, die[5]!];
-}
-
 function liveAssistMatch(): GameState {
   const squad = [VEGA_ID, MAGNUS_ID, RYU_ID] as const;
-  const startingDice = squad.map((id) => fighterBaseDie(id));
-  const faceDeck = [...new Set(startingDice.flat())];
-  const seat = { squad, deck: [] as const, faceDeck, startingDice };
+  const seat = { squad, deck: [] as const };
   return createMatch({
     matchId: "match-assist-windows",
     seed: 3,
@@ -761,8 +679,7 @@ function liveAssistMatch(): GameState {
 }
 
 function p1Actions(): GameState {
-  const rolled = expectOk(advance(liveAssistMatch(), { type: "ROLL_DICE", playerId: P1 }));
-  const opened = expectOk(advance(rolled, { type: "ADVANCE_PHASE", playerId: P1 }));
+  const opened = liveAssistMatch();
   if (opened.phase !== "actions" || opened.pendingDecision !== null) {
     throw new Error(`expected an open actions window, phase ${opened.phase}`);
   }
@@ -782,12 +699,7 @@ function fighterOf(
 }
 
 function showCreatureFace(state: GameState, creatureId: CreatureId, faceId: FaceCardId): GameState {
-  const die = dieForCreature(state, creatureId);
-  if (die === undefined) throw new Error("die");
-  const slot = die.slots.findIndex((entry) => entry.faceCardId === faceId);
-  if (slot < 0) throw new Error(faceId);
-  const next: DieState = { ...die, rolledSlotIndex: slot };
-  return { ...state, dice: { ...state.dice, [die.id]: next } };
+  return showFaceCard(state, creatureId, faceId);
 }
 
 function withActiveFighter(
@@ -821,11 +733,9 @@ describe("spec 030 assist windows", () => {
 
     let state = p1Actions();
     state = expectOk(advance(state, { type: "END_TURN", playerId: P1 }));
-    state = expectOk(advance(state, { type: "ROLL_DICE", playerId: P2 }));
-    state = expectOk(advance(state, { type: "ADVANCE_PHASE", playerId: P2 }));
     const vega = fighterOf(state, P2, VEGA_ID);
-    state = showCreatureFace(state, vega, fighterBaseDie(VEGA_ID)[0]!);
-    const hit = expectOk(advance(state, { type: "USE_FACE", playerId: P2, creatureId: vega }));
+    state = showCreatureFace(state, vega, asFaceCardId("face-quick-grab"));
+    const hit = expectOk(declareFaceHit(state, P2, vega));
     expect(
       hit.chainStack.some(
         (link) =>
@@ -843,7 +753,7 @@ describe("spec 030 assist windows", () => {
     expect(hasLegalReactionOffer(state, P1)).toBe(true);
 
     const magnus = fighterOf(state, P1, MAGNUS_ID);
-    expect(showingTechnique(state, magnus)).not.toBe("assist");
+    expect(Object.keys(state.dice)).toEqual([]);
     const active = state.players[P1]?.activeCreatureId;
     const combo = state.players[P1]?.comboCount;
     const offense = state.offensiveState;
@@ -875,13 +785,11 @@ describe("spec 030 assist windows", () => {
   it("sends 4 of the Chain's next Strike to Magnus and spends the redirect", () => {
     let state = p1Actions();
     state = expectOk(advance(state, { type: "END_TURN", playerId: P1 }));
-    state = expectOk(advance(state, { type: "ROLL_DICE", playerId: P2 }));
-    state = expectOk(advance(state, { type: "ADVANCE_PHASE", playerId: P2 }));
     const attacker = fighterOf(state, P2, MAGNUS_ID);
     state = withActiveFighter(state, P2, attacker);
     state = showCreatureFace(state, attacker, asFaceCardId("face-heavy"));
     state = { ...state, offensiveState: "combo" };
-    const hit = expectOk(advance(state, { type: "USE_FACE", playerId: P2, creatureId: attacker }));
+    const hit = expectOk(declareFaceHit(state, P2, attacker));
     state = expectOk(advance(hit, { type: "PASS_PRIORITY", playerId: P2 }));
     const wall = fighterOf(state, P1, MAGNUS_ID);
     const vega = state.players[P1]?.activeCreatureId;
@@ -890,7 +798,7 @@ describe("spec 030 assist windows", () => {
       advance(state, { type: "ASSIST", playerId: P1, reserveCreatureId: wall }),
     );
     const resolved = resolveOpenChain(assisted);
-    expect(resolved.creatures[vega]?.damage).toBe(1);
+    expect(resolved.creatures[vega]?.damage).toBe(0);
     expect(resolved.creatures[wall]?.damage).toBe(4);
     expect(resolved.creatures[wall]?.redirectDamageThisTurn).toBe(0);
   });
@@ -912,9 +820,9 @@ describe("spec 030 assist windows", () => {
     const magnus = fighterOf(state, P1, MAGNUS_ID);
     const defender = state.players[P2]?.activeCreatureId;
     if (defender === null || defender === undefined) throw new Error("defender");
-    state = showCreatureFace(state, vega, fighterBaseDie(VEGA_ID)[0]!);
+    state = showCreatureFace(state, vega, asFaceCardId("face-quick-grab"));
     state = resolveOpenChain(
-      expectOk(advance(state, { type: "USE_FACE", playerId: P1, creatureId: vega })),
+      expectOk(declareFaceHit(state, P1, vega)),
     );
     expect(state.offensiveState).toBe("combo");
     expect(state.players[P1]?.comboCount).toBe(1);
@@ -965,8 +873,7 @@ describe("spec 030 assist windows", () => {
     open = withSeatMeter(withActiveFighter(open, P1, magnus), P1, 0);
     expect(open.pendingDecision).toBeNull();
     expect(open.chainStack).toHaveLength(0);
-    expect(showingTechnique(open, vega)).not.toBe("assist");
-    expect(showingTechnique(open, ryu)).not.toBe("assist");
+    expect(Object.keys(open.dice)).toEqual([]);
 
     const vegaAssist = advance(open, { type: "ASSIST", playerId: P1, reserveCreatureId: vega });
     expect(vegaAssist.ok).toBe(false);
@@ -989,7 +896,7 @@ describe("spec 030 assist windows", () => {
     const declared = expectOk(advance(combo, { type: "ASSIST", playerId: P1, reserveCreatureId: ryu }));
     const finished = resolveOpenChain(declared);
     expect(finished.activePlayerId).toBe(P2);
-    expect(finished.phase).toBe("roll");
+    expect(finished.phase).toBe("actions");
   });
 
   it("lets a KOed Reserve Assist and refuses Assist against your own hit", () => {
@@ -1013,8 +920,8 @@ describe("spec 030 assist windows", () => {
     expect(assisted.players[P1]?.activeCreatureId).toBe(vega);
     expect(assisted.chainStack.some((link) => link.assistReserveId === magnus)).toBe(true);
 
-    const shown = showCreatureFace(open, vega, fighterBaseDie(VEGA_ID)[0]!);
-    const ownHit = expectOk(advance(shown, { type: "USE_FACE", playerId: P1, creatureId: vega }));
+    const shown = showCreatureFace(open, vega, asFaceCardId("face-quick-grab"));
+    const ownHit = expectOk(declareFaceHit(shown, P1, vega));
     const againstOwn = advance(ownHit, {
       type: "ASSIST",
       playerId: P1,

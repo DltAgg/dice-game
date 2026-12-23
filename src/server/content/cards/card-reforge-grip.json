@@ -8,10 +8,6 @@
   "modifySubject": "die",
   "fighterRestriction": "creature-magnus",
   "rulesText": "Rewrite the face identity of one card in your hand. That identity stays for the rest of the match.",
-  "forge": {
-    "faces": 1,
-    "target": "own-die"
-  },
   "hitStrength": "heavy",
   "hitType": "kick",
   "sequenceRole": "finisher",

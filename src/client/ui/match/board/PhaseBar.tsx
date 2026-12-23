@@ -1,12 +1,6 @@
-import {
-  openingRollDone,
-  TURN_PHASE_ORDER,
-  type GameState,
-  type TurnPhase,
-} from "@server";
+import { TURN_PHASE_ORDER, type GameState, type TurnPhase } from "@server";
 
 export const PHASE_LABELS: Record<TurnPhase, string> = {
-  roll: "Roll",
   actions: "Actions",
 };
 
@@ -25,9 +19,7 @@ export function PhaseBar({
   onEndTurn: () => void;
   onEndSequence: () => void;
 }) {
-  const phases = TURN_PHASE_ORDER.filter(
-    (phase) => phase !== "roll" || Object.keys(state.dice).length > 0,
-  );
+  const phases = TURN_PHASE_ORDER;
   const currentIndex = phases.indexOf(state.phase);
   const controlsLocked =
     !canAct || state.status === "finished" || state.pendingDecision !== null;
@@ -38,9 +30,7 @@ export function PhaseBar({
         {phases.map((phase, index) => {
           const isCurrent = index === currentIndex;
           const isPast = index < currentIndex;
-          const canLeaveRoll = state.phase === "roll" && openingRollDone(state);
-          const canJump =
-            !controlsLocked && !isPast && !isCurrent && (state.phase !== "roll" || canLeaveRoll);
+          const canJump = !controlsLocked && !isPast && !isCurrent;
           return (
             <button
               key={phase}
@@ -49,13 +39,9 @@ export function PhaseBar({
               aria-current={isCurrent ? "step" : undefined}
               title={
                 isCurrent
-                  ? phase === "roll"
-                    ? "Current phase: Roll — both players’ dice"
-                    : `Current phase: ${PHASE_LABELS[phase]}`
+                  ? `Current phase: ${PHASE_LABELS[phase]}`
                   : canJump
-                    ? state.phase === "roll"
-                      ? "Continue to actions"
-                      : `Skip to ${PHASE_LABELS[phase]}`
+                    ? `Skip to ${PHASE_LABELS[phase]}`
                     : PHASE_LABELS[phase]
               }
               className={

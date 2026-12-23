@@ -33,8 +33,6 @@ describe("online host uses selected loadout", () => {
     hostSession.claimLocalSeat("p1", {
       squad: hostDeck.squad,
       deck: hostDeck.deck,
-      faceDeck: hostDeck.faceDeck,
-      startingDice: hostDeck.startingDice,
     });
 
     const guestSession = new ClientSession({
@@ -49,8 +47,6 @@ describe("online host uses selected loadout", () => {
     guestSession.claimSeat("p2", {
       squad: guestDeck.squad,
       deck: guestDeck.deck,
-      faceDeck: guestDeck.faceDeck,
-      startingDice: guestDeck.startingDice,
     });
     hostSession.startMatch();
 
@@ -86,8 +82,6 @@ describe("online host uses selected loadout", () => {
       hostSession.claimLocalSeat("p1", {
         squad: firstHostDeck.squad,
         deck: firstHostDeck.deck,
-        faceDeck: firstHostDeck.faceDeck,
-        startingDice: firstHostDeck.startingDice,
       }),
     ).toBe(true);
     // Same seat, new loadout — mirrors lobby deck picker after claim.
@@ -95,8 +89,6 @@ describe("online host uses selected loadout", () => {
       hostSession.claimLocalSeat("p1", {
         squad: updatedHostDeck.squad,
         deck: updatedHostDeck.deck,
-        faceDeck: updatedHostDeck.faceDeck,
-        startingDice: updatedHostDeck.startingDice,
       }),
     ).toBe(true);
 
@@ -112,8 +104,6 @@ describe("online host uses selected loadout", () => {
     guestSession.claimSeat("p2", {
       squad: guestDeck.squad,
       deck: guestDeck.deck,
-      faceDeck: guestDeck.faceDeck,
-      startingDice: guestDeck.startingDice,
     });
     // Guest also swaps loadout after claiming.
     const guestUpdated = buildAggroSavedDeck();
@@ -121,8 +111,6 @@ describe("online host uses selected loadout", () => {
     guestSession.claimSeat("p2", {
       squad: guestUpdated.squad,
       deck: guestUpdated.deck,
-      faceDeck: guestUpdated.faceDeck,
-      startingDice: guestUpdated.startingDice,
     });
 
     expect(hostSession.startMatch()).toBe(true);

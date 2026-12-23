@@ -313,7 +313,7 @@ export interface CardDefinition {
   readonly playCost?: SymbolRequirement;
   readonly type: CardType;
   readonly subtypes: readonly CardSubtype[];
-  readonly forge: ForgeRegion;
+  readonly forge?: ForgeRegion;
   /**
    * Tags that satisfy face forge restrictions (e.g. `"echo"` for Arcane Echo).
    */
@@ -348,8 +348,10 @@ export interface CardDefinition {
   readonly exGate?: ExGate;
   /** Spec `035`. Chain-attack Strike when the EX body resolves. */
   readonly exStrike?: number;
-  /** Spec `035`. Forced rerolls after that Strike. */
-  readonly exReroll?: ExReroll;
+  /** Spec `035`. Cards drawn after that Strike. */
+  readonly exDraw?: number;
+  /** Spec `035`. Extra Strike for each newly drawn card of this face identity. */
+  readonly exDrawStrike?: ExDrawStrike;
   /** Spec `035`. When the body resolves, that Fighter cannot attack on turn + 2. */
   readonly exAttackBan?: boolean;
   /** Spec `035`. When the body resolves, queue one extra actions phase. */
@@ -440,15 +442,12 @@ export interface ExGate {
 }
 
 /**
- * Spec `035`. Forced rerolls after the EX Strike. `times` is sequential.
- * `strikePer` is chain-attack damage once per result whose face id equals
- * `strikePerFaceId`.
+ * Spec `035`. After an EX draw, each newly drawn card whose face identity
+ * matches `faceCardId` deals `amount` as chain-attack damage.
  */
-export interface ExReroll {
-  readonly scope: "restricted-fighter" | "controller";
-  readonly times: number;
-  readonly strikePerFaceId?: FaceCardId;
-  readonly strikePer?: number;
+export interface ExDrawStrike {
+  readonly faceCardId: FaceCardId;
+  readonly amount: number;
 }
 
 /** Chosen when a Modify is declared. Conduct reads this off the Chain link. */

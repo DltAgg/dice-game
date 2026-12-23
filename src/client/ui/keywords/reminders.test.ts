@@ -172,7 +172,7 @@ describe("lookupKeywordReminders", () => {
     const rows = lookupKeywordReminders("[Overcharge]");
     expect(rows).toHaveLength(1);
     expect(rows[0]?.token).toBe("[Overcharge]");
-    expect(rows[0]?.reminder).toMatch(/attribute face card/i);
+    expect(rows[0]?.reminder).toMatch(/not part of this match/i);
   });
 
   it("recognizes the tag-fighter keywords on current print", () => {

@@ -135,13 +135,6 @@ function FaceDossier({ face }: { face: FaceCardDefinition }) {
         <Dt>Max overloads</Dt>
         <Dd>{face.maxOverloads}</Dd>
 
-        <Dt>On roll</Dt>
-        <Dd>
-          {face.onRoll.length > 0
-            ? `${String(face.onRoll.length)} effect(s) modelled`
-            : "Print only / none"}
-        </Dd>
-
         <Dt>On absorb</Dt>
         <Dd>
           {face.onAbsorb.length > 0

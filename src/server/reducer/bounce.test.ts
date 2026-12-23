@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DieState } from "../model/dice.js";
-import { asCardInstanceId, asEffectInstanceId, type CreatureId, type DieId } from "../model/ids.js";
+import { asCardInstanceId, asEffectInstanceId, type CreatureId } from "../model/ids.js";
 import type { BounceHostChoice } from "../model/targeting.js";
 import type { GameState } from "../model/state.js";
 import { equipmentOf, graveyardOf, handOf, overloadsOf, ritualsOf } from "../rules/cards.js";
@@ -99,24 +98,6 @@ function eventTypesOf(state: GameState): readonly string[] {
   return state.log.map((entry) => entry.event.type);
 }
 
-function dieIdOf(state: GameState, playerId = P2, index = 0): DieId {
-  const id = state.players[playerId]?.dieIds[index];
-  if (id === undefined) throw new Error("expected a die");
-  return id;
-}
-
-function installFace(state: GameState, playerId: typeof P1 | typeof P2): GameState {
-  const dieId = dieIdOf(state, playerId);
-  const die = state.dice[dieId];
-  if (die === undefined) throw new Error("die");
-  const slots = die.slots.map((entry: DieState["slots"][number], index) =>
-    index === 0
-      ? { ...entry, faceCardId: TEST_SYNTHETIC_MECHANICAL_A, faceCardOwnerId: playerId }
-      : entry,
-  );
-  return { ...state, dice: { ...state.dice, [dieId]: { ...die, slots } } };
-}
-
 function placeP2Ritual(): GameState {
   const ready = withActivePlayer(actionsReady(P2, [PLACE_RITUAL.id]), P2);
   return resolveOpenChain(
@@ -140,21 +121,6 @@ function attachP2Equipment(): GameState {
         playerId: P2,
         cardInstanceId: handCardIdAt(ready, P2, 0),
         declaredTargetCreatureId: bearerId,
-      }),
-    ),
-  );
-}
-
-function attachP2Overload(): GameState {
-  const ready = withActivePlayer(actionsReady(P2, [OVERLOAD.id]), P2);
-  const installed = installFace(ready, P2);
-  return resolveOpenChain(
-    expectOk(
-      advance(installed, {
-        type: "PLAY_CARD",
-        playerId: P2,
-        cardInstanceId: handCardIdAt(installed, P2, 0),
-        declaredFaceCardId: TEST_SYNTHETIC_MECHANICAL_A,
       }),
     ),
   );
@@ -198,21 +164,17 @@ describe("[Bounce] instant", () => {
     expect(eventTypesOf(after)).not.toContain("equipment-destroyed");
   });
 
-  it("detaches opposing overload from the face into the owner's hand; face stays installed", () => {
-    const attached = attachP2Overload();
-    const overload = overloadsOf(attached, P2)[0];
-    if (overload === undefined) throw new Error("overload");
-    const dieId = dieIdOf(attached, P2);
-    expect(attached.dice[dieId]?.slots[0]?.faceCardId).toBe(TEST_SYNTHETIC_MECHANICAL_A);
-
-    const after = chooseBounce(playBounce(attached), {
-      host: "overload",
-      cardInstanceId: overload.id,
+  it("cannot attach an overload to a die face", () => {
+    const ready = withActivePlayer(actionsReady(P2, [OVERLOAD.id]), P2);
+    const attached = advance(ready, {
+      type: "PLAY_CARD",
+      playerId: P2,
+      cardInstanceId: handCardIdAt(ready, P2, 0),
+      declaredFaceCardId: TEST_SYNTHETIC_MECHANICAL_A,
     });
-    expect(overloadsOf(after, P2)).toHaveLength(0);
-    expect(handOf(after, P2).some((card) => card.id === overload.id)).toBe(true);
-    expect(after.dice[dieId]?.slots[0]?.faceCardId).toBe(TEST_SYNTHETIC_MECHANICAL_A);
-    expect(eventTypesOf(after)).not.toContain("overload-destroyed");
+    expect(attached.ok).toBe(false);
+    expect(overloadsOf(ready, P2)).toHaveLength(0);
+    expect(Object.keys(ready.dice)).toEqual([]);
   });
 
   it("opens a mixed chooser when at least one legal host exists", () => {

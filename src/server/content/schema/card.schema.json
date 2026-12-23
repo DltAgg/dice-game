@@ -2,10 +2,10 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://dice-skirmish.local/schema/card.schema.json",
   "title": "CardDefinition",
-  "description": "One hand-card / ritual JSON document (src/server/content/cards/<card-id>.json). Every card has a forge region. Play uses at most one of effect, equipment, overload, or ritual — locked to type. Print (rulesText) is player-facing authority; structured regions are engine authority.",
+  "description": "One hand-card JSON document (src/server/content/cards/<card-id>.json). Play uses at most one of effect, equipment, overload, or ritual — locked to type. Print (rulesText) is player-facing authority; structured regions are engine authority.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "name", "type", "subtypes", "forge", "rulesText"],
+  "required": ["id", "name", "type", "subtypes", "rulesText"],
   "properties": {
     "$schema": { "type": "string" },
     "id": { "$ref": "defs.schema.json#/$defs/cardId" },
@@ -115,19 +115,19 @@
       "minimum": 0,
       "description": "Spec 035. Strike damage applied when the EX body resolves."
     },
-    "exReroll": {
-      "description": "Spec 035. Reroll scope and count for the EX body.",
+    "exDraw": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Spec 035. Cards drawn when the EX body resolves."
+    },
+    "exDrawStrike": {
+      "description": "Spec 035. Extra Strike for each newly drawn card of this face identity.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["scope", "times"],
+      "required": ["faceCardId", "amount"],
       "properties": {
-        "scope": {
-          "type": "string",
-          "enum": ["restricted-fighter", "controller"]
-        },
-        "times": { "type": "integer", "minimum": 1 },
-        "strikePerFaceId": { "$ref": "defs.schema.json#/$defs/faceId" },
-        "strikePer": { "type": "integer", "minimum": 0 }
+        "faceCardId": { "$ref": "defs.schema.json#/$defs/faceId" },
+        "amount": { "type": "integer", "minimum": 0 }
       }
     },
     "exAttackBan": {

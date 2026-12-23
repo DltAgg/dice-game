@@ -8,14 +8,14 @@ function pendingState(pending: GameState["pendingDecision"]): GameState {
   return { pendingDecision: pending } as unknown as GameState;
 }
 
-describe("hintFor roll phase", () => {
-  it("says both players roll", () => {
+describe("hintFor actions phase", () => {
+  it("says a hand card can be used as a hit", () => {
     const hint = hintFor(
       { kind: "idle" },
-      { phase: "roll", pendingDecision: null, status: "in-progress" } as GameState,
+      { phase: "actions", pendingDecision: null, status: "in-progress" } as GameState,
       true,
     );
-    expect(hint).toContain("Both players");
+    expect(hint).toContain("hit");
   });
 });
 
@@ -66,7 +66,7 @@ describe("hintFor choose-silence-host", () => {
       }),
       true,
     );
-    expect(hint).toBe("Choose an opposing creature, ritual, or die face to Silence.");
+    expect(hint).toBe("Choose an opposing creature or ritual to Silence.");
   });
 
   it("narrows copy when hosts is a creature-only subset", () => {
@@ -173,6 +173,6 @@ describe("hintFor choose-die-slot any-synthetic", () => {
       }),
       false,
     );
-    expect(hint).toBe("Waiting for the opponent to choose a synthetic face to Desynthesize.");
+    expect(hint).toBe("That choice is not part of this match.");
   });
 });

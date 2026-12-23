@@ -76,11 +76,6 @@
       "description": "Two-face Fighter moves (spec 029). Distinct from attack requiredTechniques.",
       "type": "array",
       "items": { "$ref": "defs.schema.json#/$defs/fighterTechniqueDefinition" }
-    },
-    "baseDie": {
-      "description": "Spec 030. This Fighter's base die. The match starts from these faces. Not built during deck construction. Length is facesPerDie.",
-      "type": "array",
-      "items": { "$ref": "defs.schema.json#/$defs/faceId" }
     }
   }
 }

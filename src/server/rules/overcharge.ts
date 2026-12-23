@@ -1,8 +1,6 @@
 import { getCard } from "../content/cards.js";
-import { getFaceCard } from "../content/faces.js";
 import type { CardInstanceId, FaceCardId, PlayerId } from "../model/ids.js";
 import type { GameState } from "../model/state.js";
-import { diceOf } from "./dice.js";
 
 /** `PlayerState.spentOncePerTurnKeys` entry after a successful Overcharge. */
 export const OVERCHARGE_ONCE_PER_TURN_KEY = "overcharge";
@@ -12,21 +10,10 @@ export const OVERCHARGE_ONCE_PER_TURN_KEY = "overcharge";
  * Stay / cannot-replace does not exclude a face — Overcharge does not replace.
  */
 export function legalOverchargeFaces(
-  state: GameState,
-  playerId: PlayerId,
+  _state: GameState,
+  _playerId: PlayerId,
 ): readonly FaceCardId[] {
-  const faces: FaceCardId[] = [];
-  const seen = new Set<string>();
-  for (const die of diceOf(state, playerId)) {
-    for (const slot of die.slots) {
-      if (seen.has(slot.faceCardId)) continue;
-      const face = getFaceCard(slot.faceCardId);
-      if (face === undefined) continue;
-      seen.add(slot.faceCardId);
-      faces.push(slot.faceCardId);
-    }
-  }
-  return faces;
+  return [];
 }
 
 /**

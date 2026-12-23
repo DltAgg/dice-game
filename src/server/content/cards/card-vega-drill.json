@@ -36,10 +36,6 @@
     ],
     "rulesText": "Heavy punch. Finisher. Dash + Heavy: [Strike 2]. [Tag out] the opponent's Active Fighter and it cannot [Tag in] until the end of its next turn."
   },
-  "forge": {
-    "faces": 1,
-    "target": "own-die"
-  },
   "hitStrength": "heavy",
   "hitType": "punch",
   "sequenceRole": "finisher",

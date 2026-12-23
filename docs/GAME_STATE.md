@@ -52,7 +52,7 @@ Faces and face cards stay. They are still useful and will be used later. This fi
 
 ## Current preset
 
-The current game is `TAG_FIGHTER_RULES` in `src/server/model/config.ts`. `DEFAULT_RULES_CONFIG` is not the current game. The engine still selects that default when a loadout does not have 3 starting dice. This file does not teach that default.
+The current game is `TAG_FIGHTER_RULES` in `src/server/model/config.ts`. `DEFAULT_RULES_CONFIG` is not the current game. `rulesConfigForLoadout` always returns the tag preset. This file does not teach that default.
 
 Under the current preset the opening hand is 5. Dice are not part of the live match. Each turn, including the first, draws under exactly one master rule (`turnDrawMode`). `fixed` draws `cardsDrawnPerTurn` cards. `up-to` draws until that player's hand has `cardsDrawnUpTo` cards, and draws nothing when the hand already has that many. The preset is `up-to` and draws until the hand has 5. The other amount is stored and not applied. A match never draws under both rules. The amount is at least the number of cards that player played during the opponent's turn (`cardsPlayedOnPreviousTurn` in `src/server/reducer/commands/turn.ts`). Those cards have already left the hand, so an up-to draw that only looks at the hand draws nothing when the hand is still at 5. The greater of the two amounts is what `finishTurn` draws. A finisher that passes the turn uses that same draw.
 
@@ -82,7 +82,7 @@ A match starts on turn 1, phase `actions`. The first player in the setup list is
 
 `ROLL_DICE` and `REROLL_DICE` are `INVALID_PHASE`. A card hit is `USE_CARD_HIT`. A Technique is `USE_TECHNIQUE` with two hand cards.
 
-`END_TURN` is the active player’s action. The opponent becomes `activePlayerId`, the turn number increases by 1, that opponent draws for the start of their turn under the same `turnDrawMode` (the preset draws until the hand has 5, and at least as many cards as they played on the turn that just ended), victory is checked, and the phase becomes `actions` when that player has no dice, or `roll` when a fixture match still has dice.
+`END_TURN` is the active player’s action. The opponent becomes `activePlayerId`, the turn number increases by 1, that opponent draws for the start of their turn under the same `turnDrawMode` (the preset draws until the hand has 5, and at least as many cards as they played on the turn that just ended), victory is checked, and the phase becomes `actions`.
 
 ## Meter
 
@@ -102,11 +102,11 @@ Entering `actions` calls `beginOffensiveWindow` for `activePlayerId`. That playe
 
 Only the Aggressor may declare a sequence hit. In `open`, the only legal role is starter. In `combo`, the legal roles are extender and finisher. Those same roles stay legal after Tag on this turn (`sequenceRoleFits`). A finisher ends the sequence.
 
-A live hit is `USE_CARD_HIT`: one hand card, and one of your Fighters as the source. That Fighter may be Active, Reserve, or defeated. The card’s traits and face identity are the hit, and the card’s effect does not happen. The card leaves the hand. Strike comes from strength: light 1, medium 2, heavy 4. A Technique is only the Active Fighter. Its two inputs are two different cards in your hand. One card carries the Technique’s primary face identity. The other matches the Technique’s secondary requirement. One card cannot fill both inputs. Both cards leave the hand. The Technique’s damage is its printed Strike. The Technique’s sequence role is the sequence gate for that action. The declared target is the opponent’s Active Fighter when the hit resolves. Tag, Call Out, and `[Tag out]` that resolve before the hit change who that is, so the hit lands on the new Active Fighter. Shift is what aims that hit at a chosen Fighter instead. When more than one Shift aims that hit, the last one played is the aim that stays. `followsActive: false` is that pin: a later Shift in the drain sees it and leaves the hit alone. A hit with `exReplaced` cannot be aimed by Shift. A fixture match that still supplies `startingDice` keeps the older showing-face hit and die Technique path.
+A live hit is `USE_CARD_HIT`: one hand card, and one of your Fighters as the source. That Fighter may be Active, Reserve, or defeated. The card’s traits and face identity are the hit, and the card’s effect does not happen. The card leaves the hand. Strike comes from strength: light 1, medium 2, heavy 4. A Technique is only the Active Fighter. Its two inputs are two different cards in your hand. One card carries the Technique’s primary face identity. The other matches the Technique’s secondary requirement. One card cannot fill both inputs. Both cards leave the hand. The Technique’s damage is its printed Strike. The Technique’s sequence role is the sequence gate for that action. The declared target is the opponent’s Active Fighter when the hit resolves. Tag, Call Out, and `[Tag out]` that resolve before the hit change who that is, so the hit lands on the new Active Fighter. Shift is what aims that hit at a chosen Fighter instead. When more than one Shift aims that hit, the last one played is the aim that stays. `followsActive: false` is that pin: a later Shift in the drain sees it and leaves the hit alone. A hit with `exReplaced` cannot be aimed by Shift. Matches do not create dice. `USE_FACE` and die Techniques are illegal.
 
 That secondary requirement is a named face, a sequence role, a face type still listed in `FACE_TYPES`, or a hit class. A hit class is `hitType` (punch or kick), `hitStrength` (light, medium, or heavy), or both together. `movement` is not a face type. Attack versus movement is not a requirement. A face that used to be movement is `faceType` `attack` and keeps its strength and strike.
 
-Ryu Form (`card-ryu-form`) writes Form (`face-form`) onto a card in your hand for the rest of the match. Form opens the sequence when you use a card with that identity and the sequence is still `open`. A starter is still illegal in `combo`. Low Blow (`card-low-blow`) writes Power Grab onto a card in your hand. A fixture match that still has dice keeps the older slot rewrite.
+Ryu Form (`card-ryu-form`) writes Form (`face-form`) onto a card in your hand for the rest of the match. Form opens the sequence when you use a card with that identity and the sequence is still `open`. A starter is still illegal in `combo`. Low Blow (`card-low-blow`) writes Power Grab onto a card in your hand.
 
 Declaring a card hit spends `face:<id>` for that face identity. Declaring a Technique spends `technique:<id>` only. A card whose identity already hit can still be a Technique input. Those ids cannot be declared again while they are on the Chain or in `usedSequenceActionIds`. `attacksPerCreaturePerCombat` is the cap on the old attack action. It does not cap these hits.
 
@@ -171,11 +171,11 @@ A successful play spends `meterCost` in `playCard` before the window reopens, se
 
 When the EX link resolves, if that attack is already negated, the body does not apply. If it is not negated, the body applies. Chain resolution stays top-down.
 
-Crushing Throw (`card-crushing-throw`, Magnus, `meterCost` 8) gates on finisher and punch. The body, in order: Strike 6 as chain-attack damage to the attack’s declared target; in a live match with no dice, `[Draw 2]`, then Strike 2 for each of those newly drawn cards whose face identity is Power Grab; in a fixture match that still has dice, the older Magnus reroll instead. Then `attackBannedOnTurn` is set to `turn + 2` on that Magnus.
+Crushing Throw (`card-crushing-throw`, Magnus, `meterCost` 8) gates on finisher and punch. The body, in order: Strike 6 as chain-attack damage to the attack’s declared target; `[Draw 2]`, then Strike 2 for each of those newly drawn cards whose face identity is Power Grab. Then `attackBannedOnTurn` is set to `turn + 2` on that Magnus.
 
 On the turn equal to `attackBannedOnTurn`, that Fighter cannot declare a card hit, a Technique, or a hit Assist. Responses, a non-hit Assist, Tag, and other Fighters’ attacks stay legal. The ban is not set if the body does not resolve. It does not apply on any other turn number. An extra actions phase of the turn it was played is still that turn, so the ban does not apply there.
 
-Air Launcher (`card-air-launcher`, Vega, `meterCost` 8) gates on finisher and kick, any strength. A kick finisher matches. The body, in order: Strike 3 as chain-attack damage to the declared target; in a live match with no dice, `[Draw 3]`; in a fixture match that still has dice, the older controller reroll; then `extraActionPhases` increases by 1.
+Air Launcher (`card-air-launcher`, Vega, `meterCost` 8) gates on finisher and kick, any strength. A kick finisher matches. The body, in order: Strike 3 as chain-attack damage to the declared target; `[Draw 3]`; then `extraActionPhases` increases by 1.
 
 `extraActionPhases` starts at 0. One Air Launcher resolution adds 1. When a finisher would `passTurnAfterSequence` / `endTurn`, or when `drainChain` would `endTurn` because `endSequenceAfterChain` is set, a count above 0 decreases by 1 and `beginOffensiveWindow` runs for the same player. The phase stays `actions`. The turn does not increase. No card is drawn. `rerollAvailable` stays false. One resolution does not loop. A later Air Launcher can grant another phase. The player’s `END_TURN` action does not spend the count. The extra phase is not a new turn.
 
@@ -185,7 +185,7 @@ Tag Skirmish includes one copy of each card. EX is not a print bracket.
 
 The current preset’s shared deck has 30 to 40 cards, with at most 3 copies of one card. `TAG_FIGHTER_RULES` sets `deckMaxResponseCombat` to 9, so that deck may include at most 9 Combat cards in total. Parry, Brace (the Block card), and Shift count. Counter does not. Shift stays a Modify; its play does not change. An EX card whose only subtype is `ex` does not count toward that Combat cap. `validateTacticsDeck` also allows at most 2 EX cards for each `fighterRestriction`, counted separately, copies included. Three copies of one EX card fail that cap even though the copy cap is 3. A deck may include an EX card for a Fighter who is not in the squad. Playing it still requires that Fighter to be on the squad, living, and Active, and the hit must be that Fighter’s. `DEFAULT_RULES_CONFIG` sets `deckMaxResponseCombat` to null and has no Combat cap. The opening hand is 5. Each turn then draws under `turnDrawMode`. The preset is `up-to` and draws until the hand has 5 (`cardsDrawnUpTo`). `fixed` would draw `cardsDrawnPerTurn` and is not applied while `up-to` is selected. The draw is also at least the number of cards that player played on the opponent's turn. There is no maximum hand size (`maxHandSize` is null, and `drawCards` does not discard down). Drawing from an empty deck loses, as recorded under Victory.
 
-The Tag Skirmish loadout also has a `faceDeck`, and each Fighter has a `baseDie`. The face deck is not current play. It is the future physical representation of a face after Replace. Ryu Form (`card-ryu-form`) replaces a slot with Form (`face-form`) and has no separate face card on the table today. That Replace leaves the showing slot where it was, as recorded under Sequence. In the physical game that Form card comes from the face deck. The online game does not need that physical card. The forge-pool rule that copies an already-installed face (`eligibleFacesForForge`) is not current play.
+Faces remain identity data on cards. They are not a loadout deck and not a die. Ryu Form (`card-ryu-form`) writes Form (`face-form`) onto a card in your hand. The forge-pool rule that copies an already-installed face (`eligibleFacesForForge`) is not current play.
 
 ## Damage
 
@@ -208,10 +208,10 @@ This list is the Tag Skirmish squad and deck only: Vega, Magnus, Ryu, and the ca
 | `[Strike N]` | `damage`, or `assist-hit` when the Strike is an Assist | Faces, Techniques, Vega Cross, and Ryu Seal. |
 | `+N damage` | `next-attack-bonus` | Secondary effect on a face. |
 | `[Tag out]` and cannot `[Tag in]` | `tag-out` with `preventTagIn` | Vega Drill. |
-| `[Replace]`, and Reforge Grip’s slot rewrite | `replaceFaceId`, or Modify subject `die` | One operation. Lasts for the rest of the match. The showing slot stays where it was. |
+| `[Replace]`, and Reforge Grip’s rewrite | `replaceFaceId`, or Modify subject `die` | Writes a face identity onto a card in your hand for the rest of the match. |
 | `[Moveset]` | `modifySubject` `moveset` and `addedTechnique` | The card attaches in the equipment zone. |
 | Tag | Modify subject `tag`, or the `TAG` action | Call Out. |
-| Change the showing face | Modify subject `roll` | Open Palm. `[Choose face]` of a die you select. The roll changes which slot is showing and does not rewrite the face on the slot. |
+| `[Choose face]` | Modify subject `roll` | Open Palm. Writes a face identity onto a card in your hand. |
 | `[Redirect N]` | `arm-redirect-damage`, spent on the next `chainAttack` Strike | Magnus Wall. A hit or a Technique. Ends with that Chain. |
 | Redirect that hit | Modify subject `target` | Shift. The whole hit changes target. The last Shift played on that hit is the aim that stays. |
 | `[Draw N]` | `draw-cards` | Anchor. The draw happens before the discard on the same line. |

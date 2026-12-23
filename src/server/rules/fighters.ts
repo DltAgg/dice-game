@@ -1,5 +1,4 @@
 import { getCreatureDefinition } from "../content/creatures.js";
-import { getFaceCard } from "../content/faces.js";
 import type { CardDefinition } from "../model/cards.js";
 import type { AttackDefinition, CreatureState } from "../model/creatures.js";
 import type { DieState } from "../model/dice.js";
@@ -52,14 +51,10 @@ export function dieForCreature(
 }
 
 export function showingTechnique(
-  state: Pick<GameState, "players" | "dice" | "creatures">,
-  creatureId: CreatureId,
+  _state: Pick<GameState, "players" | "dice" | "creatures">,
+  _creatureId: CreatureId,
 ): Technique | null {
-  const die = dieForCreature(state, creatureId);
-  if (die === undefined || die.rolledSlotIndex === null) return null;
-  const slot = die.slots[die.rolledSlotIndex];
-  if (slot === undefined) return null;
-  return getFaceCard(slot.faceCardId)?.technique ?? null;
+  return null;
 }
 
 export function isActiveFighter(
@@ -81,15 +76,11 @@ export function isLivingReserve(
 }
 
 export function techniquesFuelAttack(
-  state: Pick<GameState, "players" | "dice" | "creatures">,
-  attackerId: CreatureId,
-  attack: AttackDefinition,
+  _state: Pick<GameState, "players" | "dice" | "creatures">,
+  _attackerId: CreatureId,
+  _attack: AttackDefinition,
 ): boolean {
-  const required = attack.requiredTechniques;
-  if (required === undefined || required.length === 0) return true;
-  const showing = showingTechnique(state, attackerId);
-  if (showing === null) return false;
-  return required.every((technique) => technique === showing);
+  return true;
 }
 
 export function assistKey(creatureId: CreatureId): string {

@@ -15,8 +15,6 @@ import {
 import {
   btnClass,
 } from "../styles";
-import { DiceFacesModal } from "./DiceFacesModal";
-import { diceCountForPlayer } from "./diceFaceGroups";
 
 export function DockPeekButton({
   label,
@@ -32,30 +30,15 @@ export function DockPeekButton({
   onOpen: () => void;
 }) {
   return (
-    <section
-      className={
-        open
-          ? "flex min-h-[4.25rem] flex-1 flex-col rounded-lg border border-[var(--accent)] bg-black/30 p-2"
-          : "flex min-h-[4.25rem] flex-1 flex-col rounded-lg border border-stone-800/80 bg-black/30 p-2"
-      }
+    <button
+      type="button"
+      className={`${btnClass} w-full`}
+      aria-label={ariaLabel}
+      aria-expanded={open}
+      onClick={onOpen}
     >
-      <button
-        type="button"
-        className="flex h-full w-full flex-col items-center justify-center gap-0.5 text-center"
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        aria-label={ariaLabel}
-        onClick={onOpen}
-      >
-        <span className="text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-amber-200/70">
-          {label}
-        </span>
-        <span className="text-lg font-medium leading-none tabular-nums text-stone-100">
-          {count}
-        </span>
-        <span className="text-[0.6rem] uppercase tracking-wide text-stone-500">View</span>
-      </button>
-    </section>
+      {label} {count}
+    </button>
   );
 }
 
@@ -66,9 +49,8 @@ export function ZoneDocks({
   state: GameState;
   playerId: PlayerId;
 }) {
-  const [open, setOpen] = useState<"graveyard" | "dice" | null>(null);
+  const [open, setOpen] = useState<"graveyard" | null>(null);
   const gy = graveyardOf(state, playerId);
-  const diceCount = diceCountForPlayer(state, playerId);
 
   useEffect(() => {
     setOpen(null);
@@ -84,15 +66,6 @@ export function ZoneDocks({
           ariaLabel={`View graveyard (${String(gy.length)})`}
           onOpen={() => setOpen("graveyard")}
         />
-        {diceCount > 0 ? (
-          <DockPeekButton
-            label="Dice"
-            count={diceCount}
-            open={open === "dice"}
-            ariaLabel={`View dice (${String(diceCount)})`}
-            onOpen={() => setOpen("dice")}
-          />
-        ) : null}
       </div>
       {open === "graveyard" && (
         <BoardModal
@@ -117,13 +90,6 @@ export function ZoneDocks({
             Close
           </button>
         </BoardModal>
-      )}
-      {open === "dice" && (
-        <DiceFacesModal
-          state={state}
-          playerId={playerId}
-          onDismiss={() => setOpen(null)}
-        />
       )}
     </>
   );

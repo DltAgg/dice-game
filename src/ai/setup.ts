@@ -45,7 +45,7 @@ export function createPlaytestMatch(
   return createMatch({
     matchId: `ai-playtest-${String(seed)}`,
     seed,
-    config: rulesConfigForLoadout(p1.startingDice.length),
+    config: rulesConfigForLoadout(),
     players: [
       {
         id: P1,

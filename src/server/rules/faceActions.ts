@@ -1,5 +1,4 @@
 import { getCreatureDefinition } from "../content/creatures.js";
-import { getFaceCard } from "../content/faces.js";
 import type { FaceCardDefinition } from "../model/dice.js";
 import {
   secondaryRequiresFaceId,
@@ -12,7 +11,7 @@ import {
 import type { CardInstanceId, CreatureId, DieId, PlayerId } from "../model/ids.js";
 import { profileForInstance } from "./cardCombat.js";
 import type { GameState } from "../model/state.js";
-import { dieForCreature, fighterAttackBanned, isActiveFighter, opponentActiveId } from "./fighters.js";
+import { fighterAttackBanned, isActiveFighter, opponentActiveId } from "./fighters.js";
 import { sequenceActionUsed, sequenceMeterAffordable, sequenceRoleFits } from "./offensive.js";
 
 export function faceActionKey(dieId: DieId): string {
@@ -34,33 +33,18 @@ export function dieIsFaceActionSpent(
  * face cannot fill both inputs of the same Technique. Spec `030`.
  */
 export function secondaryDiceFor(
-  state: Pick<GameState, "players" | "dice" | "config">,
-  playerId: PlayerId,
-  activeDieId: DieId,
+  _state: Pick<GameState, "players" | "dice" | "config">,
+  _playerId: PlayerId,
+  _activeDieId: DieId,
 ): readonly DieId[] {
-  const player = state.players[playerId];
-  if (player === undefined) return [];
-  const out: DieId[] = [];
-  for (const dieId of player.dieIds) {
-    if (dieId === activeDieId) continue;
-    const die = state.dice[dieId];
-    if (die === undefined || die.ownerId !== playerId) continue;
-    if (die.rolledSlotIndex === null) continue;
-    if (dieIsFaceActionSpent(state, playerId, dieId)) continue;
-    out.push(dieId);
-  }
-  return out;
+  return [];
 }
 
 export function showingFaceCard(
-  state: Pick<GameState, "dice">,
-  dieId: DieId,
+  _state: Pick<GameState, "dice">,
+  _dieId: DieId,
 ): FaceCardDefinition | undefined {
-  const die = state.dice[dieId];
-  if (die === undefined || die.rolledSlotIndex === null) return undefined;
-  const slot = die.slots[die.rolledSlotIndex];
-  if (slot === undefined) return undefined;
-  return getFaceCard(slot.faceCardId);
+  return undefined;
 }
 
 export interface TechniqueInputAssignment {
@@ -77,37 +61,11 @@ export interface TechniqueInputAssignment {
  * the secondary bonus.
  */
 export function assignTechniqueInputs(
-  state: Pick<GameState, "dice">,
-  technique: Pick<FighterTechniqueDefinition, "primaryFaceId" | "secondary">,
-  activeDieId: DieId,
-  otherDieId: DieId,
+  _state: Pick<GameState, "dice">,
+  _technique: Pick<FighterTechniqueDefinition, "primaryFaceId" | "secondary">,
+  _activeDieId: DieId,
+  _otherDieId: DieId,
 ): TechniqueInputAssignment | null {
-  if (activeDieId === otherDieId) return null;
-  const activeFace = showingFaceCard(state, activeDieId);
-  const otherFace = showingFaceCard(state, otherDieId);
-  if (activeFace === undefined || otherFace === undefined) return null;
-  if (
-    activeFace.id === technique.primaryFaceId &&
-    secondaryMatches(otherFace, technique.secondary)
-  ) {
-    return {
-      primaryDieId: activeDieId,
-      secondaryDieId: otherDieId,
-      primaryFace: activeFace,
-      secondaryFace: otherFace,
-    };
-  }
-  if (
-    otherFace.id === technique.primaryFaceId &&
-    secondaryMatches(activeFace, technique.secondary)
-  ) {
-    return {
-      primaryDieId: otherDieId,
-      secondaryDieId: activeDieId,
-      primaryFace: otherFace,
-      secondaryFace: activeFace,
-    };
-  }
   return null;
 }
 
@@ -125,39 +83,18 @@ export function secondaryMatches(
 }
 
 export function canUseFace(
-  state: GameState,
-  playerId: PlayerId,
-  creatureId: CreatureId,
+  _state: GameState,
+  _playerId: PlayerId,
+  _creatureId: CreatureId,
 ): boolean {
-  if (state.phase !== "actions") return false;
-  if (state.status === "finished") return false;
-  const player = state.players[playerId];
-  if (player === undefined) return false;
-  if (!player.creatureIds.includes(creatureId)) return false;
-  const creature = state.creatures[creatureId];
-  if (creature === undefined) return false;
-  if (fighterAttackBanned(creature, state.turn)) return false;
-  const die = dieForCreature(state, creatureId);
-  if (die === undefined || die.rolledSlotIndex === null) return false;
-  if (dieIsFaceActionSpent(state, playerId, die.id)) return false;
-  const face = showingFaceCard(state, die.id);
-  if ((face?.primaryEffects?.length ?? 0) === 0) return false;
-  if (face?.sequenceRole !== undefined) {
-    if (sequenceActionUsed(state, `face:${face.id}`)) return false;
-    if (state.aggressorPlayerId !== playerId) return false;
-    if (!sequenceRoleFits(state.offensiveState, face.sequenceRole)) return false;
-    if (!sequenceMeterAffordable(state, playerId, face.meterCost)) return false;
-  }
-  return true;
+  return false;
 }
 
 export function legalFaceActions(
-  state: GameState,
-  playerId: PlayerId,
+  _state: GameState,
+  _playerId: PlayerId,
 ): readonly CreatureId[] {
-  const player = state.players[playerId];
-  if (player === undefined) return [];
-  return player.creatureIds.filter((creatureId) => canUseFace(state, playerId, creatureId));
+  return [];
 }
 
 export interface MatchingTechnique {
@@ -165,40 +102,6 @@ export interface MatchingTechnique {
   readonly primaryCardInstanceId?: CardInstanceId;
   readonly secondaryCardInstanceId?: CardInstanceId;
   readonly secondaryDieId?: DieId;
-}
-
-function matchingDiceTechniques(
-  state: GameState,
-  playerId: PlayerId,
-  creatureId: CreatureId,
-): readonly MatchingTechnique[] {
-  const player = state.players[playerId];
-  const creature = state.creatures[creatureId];
-  if (player === undefined || creature === undefined) return [];
-  const activeDie = dieForCreature(state, creatureId);
-  if (activeDie === undefined || activeDie.rolledSlotIndex === null) return [];
-  if (dieIsFaceActionSpent(state, playerId, activeDie.id)) return [];
-  if (showingFaceCard(state, activeDie.id) === undefined) return [];
-  const definition = getCreatureDefinition(creature.definitionId);
-  const techniques = [
-    ...(definition?.techniques ?? []),
-    ...(creature.addedTechniques ?? []),
-  ];
-  const others = secondaryDiceFor(state, playerId, activeDie.id);
-  const out: MatchingTechnique[] = [];
-  for (const technique of techniques) {
-    if (technique.sequenceRole !== undefined) {
-      if (sequenceActionUsed(state, `technique:${technique.id}`)) continue;
-      if (state.aggressorPlayerId !== playerId) continue;
-      if (!sequenceRoleFits(state.offensiveState, technique.sequenceRole)) continue;
-      if (!sequenceMeterAffordable(state, playerId, technique.meterCost)) continue;
-    }
-    for (const otherDieId of others) {
-      if (assignTechniqueInputs(state, technique, activeDie.id, otherDieId) === null) continue;
-      out.push({ techniqueId: technique.id, secondaryDieId: otherDieId });
-    }
-  }
-  return out;
 }
 
 export function matchingTechniques(
@@ -213,7 +116,6 @@ export function matchingTechniques(
   const creature = state.creatures[creatureId];
   if (creature === undefined || creature.defeated) return [];
   if (fighterAttackBanned(creature, state.turn)) return [];
-  if (player.dieIds.length > 0) return matchingDiceTechniques(state, playerId, creatureId);
   const definition = getCreatureDefinition(creature.definitionId);
   const techniques = [
     ...(definition?.techniques ?? []),

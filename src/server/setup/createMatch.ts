@@ -2,25 +2,21 @@ import { getCreatureDefinition } from "../content/creatures.js";
 import type { CardInstance } from "../model/cards.js";
 import { DEFAULT_RULES_CONFIG, turnStartDrawCount, type GameRulesConfig } from "../model/config.js";
 import type { CreatureState } from "../model/creatures.js";
-import type { DieState, StartingDiceLayout } from "../model/dice.js";
+import type { DieState } from "../model/dice.js";
 import {
   asCardInstanceId,
   asCreatureId,
-  asDieId,
   asMatchId,
   type CardId,
   type CardInstanceId,
   type CreatureDefinitionId,
-  type CreatureId,
-  type FaceCardId,
   type PlayerId,
 } from "../model/ids.js";
 import type { GameState, PlayerState } from "../model/state.js";
 import { createRng, initialRngState, type RNG } from "../rng/rng.js";
 import { createDraft } from "../reducer/draft.js";
 import { drawCards } from "../reducer/zones.js";
-import { leftoverFacePool, validateLoadout } from "../rules/loadout.js";
-import { openingSlotFromFace } from "../rules/faces.js";
+import { validateLoadout } from "../rules/loadout.js";
 
 export interface PlayerSetup {
   readonly id: PlayerId;
@@ -30,16 +26,6 @@ export interface PlayerSetup {
    * The tactics deck, in submission order. Shuffled here off the match seed.
    */
   readonly deck?: readonly CardId[];
-  /**
-   * The face deck (bible §12). Defaults to `PROTOTYPE_FACE_DECK`. Opening
-   * basics do not consume this list; named specials on `startingDice` do.
-   */
-  readonly faceDeck?: readonly FaceCardId[];
-  /**
-   * Retired. Dice are not part of the live match. Kept optional so older
-   * fixtures still type-check while they are rewritten.
-   */
-  readonly startingDice?: StartingDiceLayout;
 }
 
 export interface MatchSetup {
@@ -56,30 +42,6 @@ export interface MatchSetup {
  */
 const creatureInstanceId = (playerId: PlayerId, index: number) =>
   asCreatureId(`${playerId}-creature-${String(index)}`);
-
-const dieInstanceId = (playerId: PlayerId, index: number) =>
-  asDieId(`${playerId}-die-${String(index)}`);
-
-function buildDie(
-  playerId: PlayerId,
-  index: number,
-  faces: readonly FaceCardId[],
-  boundCreatureId: CreatureId,
-): DieState {
-  return {
-    id: dieInstanceId(playerId, index),
-    ownerId: playerId,
-    slots: faces.map((faceCardId, slotIndex) =>
-      openingSlotFromFace(slotIndex, faceCardId, playerId),
-    ),
-    baseSlots: [...faces],
-    boundCreatureId,
-    stunMarkers: 0,
-    retained: false,
-    rolledSlotIndex: null,
-    attachedToCreatureId: null,
-  };
-}
 
 /**
  * Fisher–Yates from the seeded RNG. Shuffling at setup rather than lazily means
@@ -182,13 +144,10 @@ export function createMatch(setup: MatchSetup): GameState {
 
   for (const playerSetup of setup.players) {
     const deck = playerSetup.deck ?? [];
-    const faceDeck = playerSetup.faceDeck ?? [];
     const loadoutCheck = validateLoadout(
       {
         squad: playerSetup.squad,
         deck,
-        faceDeck,
-        startingDice: playerSetup.startingDice ?? [],
       },
       config,
     );
@@ -199,36 +158,14 @@ export function createMatch(setup: MatchSetup): GameState {
     const squadCreatures = buildCreatures(playerSetup, config);
     for (const creature of squadCreatures) creatures[creature.id] = creature;
 
-    const startingDice = playerSetup.startingDice ?? [];
-    const playerDice =
-      startingDice.length === 0
-        ? []
-        : startingDice.map((faces, index) => {
-            const creature = squadCreatures[index];
-            if (creature === undefined) {
-              throw new Error(
-                `createMatch: ${playerSetup.id} has no fighter for die ${String(index)}`,
-              );
-            }
-            const defined = getCreatureDefinition(creature.definitionId)?.baseDie;
-            const layout = defined ?? faces;
-            if (layout.length !== config.facesPerDie) {
-              throw new Error(
-                `createMatch: ${playerSetup.id} die ${String(index)} has ${String(layout.length)} faces, need ${String(config.facesPerDie)}`,
-              );
-            }
-            return buildDie(playerSetup.id, index, layout, creature.id);
-          });
-    for (const die of playerDice) dice[die.id] = die;
-
     const { instances, hand } = buildCards(playerSetup.id, deck, config, setupRng);
     for (const instance of instances) cards[instance.id] = instance;
 
     players[playerSetup.id] = {
       id: playerSetup.id,
       creatureIds: squadCreatures.map((creature) => creature.id),
-      dieIds: playerDice.map((die) => die.id),
-      facePool: startingDice.length === 0 ? [] : leftoverFacePool(faceDeck, startingDice),
+      dieIds: [],
+      facePool: [],
       deck: instances.filter((instance) => instance.zone === "deck").map((instance) => instance.id),
       hand,
       graveyard: [],
@@ -244,7 +181,7 @@ export function createMatch(setup: MatchSetup): GameState {
   }
 
   const [first, second] = setup.players;
-  const openingPhase = Object.keys(dice).length === 0 ? "actions" : "roll";
+  const openingPhase = "actions";
 
   const opened: GameState = {
     matchId: asMatchId(setup.matchId),

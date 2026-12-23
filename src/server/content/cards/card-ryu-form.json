@@ -8,7 +8,7 @@
   "modifySubject": "moveset",
   "fighterRestriction": "creature-ryu",
   "replaceFaceId": "face-form",
-  "rulesText": "Stays on Fighter.\n[Replace] a card in your hand to Form. [Moveset Beast Form].\nBeast Form · Medium Punch · Starter\nForm + Light kick: [Strike 3].",
+  "rulesText": "Stays on Fighter.\n[Replace] a card in your hand to Form. [Moveset Beast Form].\nBeast Form \u00b7 Medium Punch \u00b7 Starter\nForm + Light kick: [Strike 3].",
   "addedTechnique": {
     "id": "technique-ryu-beast-form",
     "name": "Beast Form",
@@ -29,10 +29,6 @@
       }
     ],
     "rulesText": "Form + Kick: [Strike 3]."
-  },
-  "forge": {
-    "faces": 1,
-    "target": "own-die"
   },
   "hitStrength": "light",
   "hitType": "punch",

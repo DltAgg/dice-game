@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { advance, asPlayerId, type GameState } from "@server";
 import {
-  TEST_FACE_DECK,
   TEST_LEGAL_DECK,
   TEST_PLAYABLE,
   TEST_REACTION_PREVENT,
   TEST_SQUAD,
-  TEST_STARTING_DICE,
 } from "@server/testing/fixtures/index.js";
 import {
   creatureIdAt,
@@ -33,9 +31,7 @@ const SPEC_CLIENT = "spec-client";
 
 const loadout: WireLoadout = {
   squad: TEST_SQUAD,
-  deck: TEST_LEGAL_DECK,
-  faceDeck: TEST_FACE_DECK,
-  startingDice: TEST_STARTING_DICE,
+  deck: TEST_LEGAL_DECK.slice(0, 30),
 };
 
 const otherLoadout: WireLoadout = loadout;
@@ -81,7 +77,7 @@ describe("parseWireMessage", () => {
         v: 1,
         type: "hello",
         roomCode: "ABC123",
-        loadout: { squad: [], deck: [], faceDeck: [] },
+        loadout: { squad: [], deck: []},
       }),
     ).toBeNull();
     expect(
@@ -89,7 +85,7 @@ describe("parseWireMessage", () => {
         v: 1,
         type: "claim-seat",
         seat: "p2",
-        loadout: { squad: [], deck: [], faceDeck: [] },
+        loadout: { squad: [], deck: []},
       }),
     ).toBeNull();
   });

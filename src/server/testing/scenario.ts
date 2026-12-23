@@ -24,14 +24,8 @@ import type {
 import type { GameAction } from "../reducer/actions.js";
 import { advance } from "../reducer/reduce.js";
 import { resolveFaceForForge } from "../rules/faces.js";
-import { isOpeningBasicFace } from "../rules/loadout.js";
 import { createMatch, type MatchSetup, type PlayerSetup } from "../setup/createMatch.js";
-import {
-  TEST_FACE_DECK,
-  TEST_LEGAL_DECK,
-  TEST_SQUAD,
-  TEST_STARTING_DICE,
-} from "./fixtures/kit.js";
+import { TEST_LEGAL_DECK, TEST_SQUAD } from "./fixtures/kit.js";
 
 /**
  * Arrangement helpers for scenario tests (SPDD §37). These write state
@@ -44,8 +38,7 @@ export const P2: PlayerId = asPlayerId("p2");
 
 /**
  * Engine tests that predate decks keep an empty tactics list so the opening
- * shuffle does not consume RNG and shift die rolls. Production matches always
- * use a legal 40–50 deck.
+ * shuffle does not consume RNG. Production matches use a legal 30–40 deck.
  */
 const TEST_SETUP_CONFIG = {
   ...DEFAULT_RULES_CONFIG,
@@ -59,13 +52,9 @@ const TEST_SETUP_CONFIG = {
   faceDeckMaxCards: 24,
 };
 
-type ScenarioPlayer = Omit<PlayerSetup, "startingDice"> & {
-  readonly startingDice?: PlayerSetup["startingDice"];
-};
-
 export function newMatch(
   overrides: Omit<Partial<MatchSetup>, "players"> & {
-    readonly players?: readonly [ScenarioPlayer, ScenarioPlayer];
+    readonly players?: readonly [PlayerSetup, PlayerSetup];
   } = {},
 ): GameState {
   const defaultPlayers: readonly [PlayerSetup, PlayerSetup] = [
@@ -73,33 +62,19 @@ export function newMatch(
       id: P1,
       squad: TEST_SQUAD,
       deck: [],
-      faceDeck: TEST_FACE_DECK,
-      startingDice: TEST_STARTING_DICE,
     },
     {
       id: P2,
       squad: TEST_SQUAD,
       deck: [],
-      faceDeck: TEST_FACE_DECK,
-      startingDice: TEST_STARTING_DICE,
     },
   ];
   const raw = overrides.players ?? defaultPlayers;
-  const toSetup = (player: ScenarioPlayer): PlayerSetup => {
-    const startingDice = player.startingDice ?? TEST_STARTING_DICE;
-    const faceDeck = [...(player.faceDeck ?? TEST_FACE_DECK)];
-    for (const id of startingDice.flat()) {
-      if (isOpeningBasicFace(id) || faceDeck.includes(id)) continue;
-      faceDeck.push(id);
-    }
-    return {
-      id: player.id,
-      squad: player.squad,
-      deck: player.deck ?? [],
-      faceDeck,
-      startingDice,
-    };
-  };
+  const toSetup = (player: PlayerSetup): PlayerSetup => ({
+    id: player.id,
+    squad: player.squad,
+    deck: player.deck ?? [],
+  });
   const players: [PlayerSetup, PlayerSetup] = [toSetup(raw[0]), toSetup(raw[1])];
   return createMatch({
     matchId: "match-test",
@@ -112,8 +87,7 @@ export function newMatch(
 
 /**
  * A match with real decks. Kept separate from `newMatch` because shuffling
- * consumes RNG values, which would shift every die roll in the tests that were
- * written before there were cards.
+ * consumes RNG values.
  */
 export const newMatchWithDecks = (overrides: Partial<MatchSetup> = {}): GameState =>
   newMatch({
@@ -123,15 +97,11 @@ export const newMatchWithDecks = (overrides: Partial<MatchSetup> = {}): GameStat
         id: P1,
         squad: TEST_SQUAD,
         deck: TEST_LEGAL_DECK,
-        faceDeck: TEST_FACE_DECK,
-        startingDice: TEST_STARTING_DICE,
       },
       {
         id: P2,
         squad: TEST_SQUAD,
         deck: TEST_LEGAL_DECK,
-        faceDeck: TEST_FACE_DECK,
-        startingDice: TEST_STARTING_DICE,
       },
     ],
     ...overrides,

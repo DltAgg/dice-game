@@ -3,7 +3,6 @@ import {
   basicAttackOf,
   canAbsorbSymbol,
   canResolvePlayEffects,
-  formatForgeLine,
   getCard,
   getCreatureDefinition,
   hasPlayableEffect,
@@ -15,15 +14,11 @@ import {
   hasLegalReactionOffer,
   legalCreaturesForFilter,
   legalTargetsFor,
-  slotCannotBeReplacedByForge,
   TURN_PHASE_ORDER,
-  openingRollDone,
   type CardInstance,
   type CardInstanceId,
   type CreatureId,
   type CreatureState,
-  type DieId,
-  type FaceCardId,
   type TurnPhase,
 } from "@server";
 import { MATCH_P1, MATCH_P2, useMatchStore } from "@client/store/matchStore";
@@ -47,8 +42,6 @@ import { immediateMovesetChoice, playActionFromModifyChoice } from "./intents/mo
 import { selectedHandCardId, type Intent } from "./intents/types";
 import { ChooseAttributeTokensModal } from "./modals/ChooseAttributeTokensModal";
 import { ChooseCreatureModal } from "./modals/ChooseCreatureModal";
-import { ChooseDieModal } from "./modals/ChooseDieModal";
-import { ChooseDieSlotModal } from "./modals/ChooseDieSlotModal";
 import { ChooseEquipmentModal } from "./modals/ChooseEquipmentModal";
 import { ChooseOverloadModal } from "./modals/ChooseOverloadModal";
 import { ChoosePoolSymbolModal } from "./modals/ChoosePoolSymbolModal";
@@ -59,20 +52,13 @@ import { ConvertSymbolsModal } from "./modals/ConvertSymbolsModal";
 import { CopyPoolSymbolModal } from "./modals/CopyPoolSymbolModal";
 import { DarkPactModal } from "./modals/DarkPactModal";
 import { DiscardModal } from "./modals/DiscardModal";
-import { FacePickModal } from "./modals/FacePickModal";
-import { ForgeFacesPrompt } from "./modals/ForgeFacesPrompt";
-import { ForgeSlotPick } from "./modals/ForgeSlotPick";
 import { LookTopDeckModal } from "./modals/LookTopDeckModal";
 import { MindControlModal } from "./modals/MindControlModal";
 import { OptionalBonusAttackModal } from "./modals/OptionalBonusAttackModal";
-import { OptionalOverchargeModal } from "./modals/OptionalOverchargeModal";
-import { OptionalRerollModal } from "./modals/OptionalRerollModal";
-import { OverloadFacePickModal } from "./modals/OverloadFacePickModal";
 import { PeekDeckModal } from "./modals/PeekDeckModal";
 import { ChooseEffectModePrompt } from "./modals/ChooseEffectModePrompt";
 import { ReplaceKoActivePrompt } from "./modals/ReplaceKoActivePrompt";
 import { TagOutPrompt } from "./modals/TagOutPrompt";
-import { ReplaceSyntheticFacePrompt } from "./modals/ReplaceSyntheticFacePrompt";
 import { ReplayGraveyardModal } from "./modals/ReplayGraveyardModal";
 import { SearchPanel } from "./modals/SearchPanel";
 import { SplitDamageModal } from "./modals/SplitDamageModal";
@@ -108,9 +94,6 @@ export function MatchBoard() {
 
   const [intent, setIntent] = useState<Intent>({ kind: "idle" });
   const [searchPick, setSearchPick] = useState<readonly CardInstanceId[]>([]);
-  const [forgeFacesDieId, setForgeFacesDieId] = useState<DieId | undefined>();
-  const [forgeFacesSlots, setForgeFacesSlots] = useState<readonly number[]>([]);
-  const [forgeFacesFaceId, setForgeFacesFaceId] = useState<FaceCardId | undefined>();
   const [handCollapsed, setHandCollapsed] = useState(false);
   const [autoPassHint, setAutoPassHint] = useState<string | null>(null);
 
@@ -148,9 +131,6 @@ export function MatchBoard() {
 
   useEffect(() => {
     setSearchPick([]);
-    setForgeFacesDieId(undefined);
-    setForgeFacesSlots([]);
-    setForgeFacesFaceId(undefined);
   }, [pending?.type]);
 
   useEffect(() => {
@@ -171,30 +151,6 @@ export function MatchBoard() {
     if (ok) clearIntent();
     return ok;
   };
-
-  /** Auto-roll once per turn when the active seat enters the roll phase. */
-  const autoRolledKey = useRef<string | null>(null);
-  useEffect(() => {
-    if (finished || pending !== null || phase !== "roll" || !canAct) return;
-    if (!onlineReady) return;
-    if (isOnline && localPlayerId !== activeId) return;
-    const key = `${state.matchId}:${String(state.turn)}`;
-    if (autoRolledKey.current === key) return;
-    autoRolledKey.current = key;
-    dispatch({ type: "ROLL_DICE", playerId: activeId });
-  }, [
-    finished,
-    pending,
-    phase,
-    canAct,
-    isOnline,
-    onlineReady,
-    localPlayerId,
-    state.matchId,
-    state.turn,
-    activeId,
-    dispatch,
-  ]);
 
   /** Auto-pass empty reaction windows for the local acting seat. */
   const autoPassedKey = useRef<string | null>(null);
@@ -242,7 +198,6 @@ export function MatchBoard() {
 
   const goToPhase = (target: TurnPhase) => {
     if (!canAct || finished || pending !== null) return;
-    if (phase === "roll" && !openingRollDone(state)) return;
     const from = TURN_PHASE_ORDER.indexOf(phase);
     const to = TURN_PHASE_ORDER.indexOf(target);
     if (to <= from) return;
@@ -421,52 +376,6 @@ export function MatchBoard() {
     tryDispatch({ type: "PASS_PRIORITY", playerId: actingId });
   };
 
-  const confirmForgeFace = (faceCardId: FaceCardId) => {
-    if (
-      intent.kind !== "forge" ||
-      intent.dieId === undefined ||
-      intent.slotIndexes === undefined ||
-      intent.slotIndexes.length === 0
-    ) {
-      return;
-    }
-    tryDispatch({
-      type: "FORGE_CARD",
-      playerId: activeId,
-      cardInstanceId: intent.cardInstanceId,
-      dieId: intent.dieId,
-      slotIndexes: intent.slotIndexes,
-      faceCardId,
-    });
-  };
-
-  const forgeDef =
-    intent.kind === "forge"
-      ? (() => {
-          const instance = state.cards[intent.cardInstanceId];
-          return instance !== undefined ? getCard(instance.cardId) : undefined;
-        })()
-      : undefined;
-
-  const forgeFacesNeeded = forgeDef?.forge.faces ?? 1;
-
-  const forgeFacePrompt =
-    intent.kind === "forge" &&
-    intent.dieId !== undefined &&
-    (intent.slotIndexes?.length ?? 0) === forgeFacesNeeded
-      ? intent
-      : null;
-
-  const playDef =
-    intent.kind === "play"
-      ? (() => {
-          const instance = state.cards[intent.cardInstanceId];
-          return instance !== undefined ? getCard(instance.cardId) : undefined;
-        })()
-      : undefined;
-
-  const overloadNeedsFace = intent.kind === "play" && playDef?.overload !== undefined;
-
   const winnerLabel =
     finished && state.winner !== null
       ? `${state.winner} wins`
@@ -494,10 +403,6 @@ export function MatchBoard() {
 
   const onEndSequence = () => {
     tryDispatch({ type: "END_SEQUENCE", playerId: actingId });
-  };
-
-  const onUseFace = (creatureId: CreatureId) => {
-    tryDispatch({ type: "USE_FACE", playerId: actingId, creatureId });
   };
 
   const onUseCardHit = (cardInstanceId: CardInstanceId, sourceCreatureId: CreatureId) => {
@@ -855,86 +760,6 @@ export function MatchBoard() {
         <WaitingBanner>Opponent is choosing leftover pips.</WaitingBanner>
       )}
 
-      {pending?.type === "forge-faces" && isPendingChooser && (
-        <ForgeFacesPrompt
-          state={state}
-          pending={pending}
-          selectedFaceCardId={forgeFacesFaceId}
-          selectedDieId={forgeFacesDieId}
-          selectedSlots={forgeFacesSlots}
-          onPickFace={setForgeFacesFaceId}
-          onClearFace={() => {
-            setForgeFacesFaceId(undefined);
-            setForgeFacesDieId(undefined);
-            setForgeFacesSlots([]);
-          }}
-          onSelectDie={(dieId) => {
-            setForgeFacesDieId(dieId);
-            setForgeFacesSlots([]);
-          }}
-          onClearDie={() => {
-            setForgeFacesDieId(undefined);
-            setForgeFacesSlots([]);
-          }}
-          onToggleSlot={(slotIndex) => {
-            if (forgeFacesFaceId === undefined || forgeFacesDieId === undefined) return;
-            const slot = state.dice[forgeFacesDieId]?.slots[slotIndex];
-            if (slot !== undefined && slotCannotBeReplacedByForge(slot)) return;
-            const next = forgeFacesSlots.includes(slotIndex)
-              ? forgeFacesSlots.filter((index) => index !== slotIndex)
-              : forgeFacesSlots.length < pending.faces
-                ? [...forgeFacesSlots, slotIndex]
-                : forgeFacesSlots;
-            setForgeFacesSlots(next);
-            if (next.length === pending.faces) {
-              tryDispatch({
-                type: "RESOLVE_FORGE_FACES",
-                playerId: pending.controllerId,
-                dieId: forgeFacesDieId,
-                slotIndexes: next,
-                faceCardId: forgeFacesFaceId,
-              });
-            }
-          }}
-          onPickSingleSlot={(dieId, slotIndex) => {
-            if (forgeFacesFaceId === undefined) return;
-            tryDispatch({
-              type: "RESOLVE_FORGE_FACES",
-              playerId: pending.controllerId,
-              dieId,
-              slotIndexes: [slotIndex],
-              faceCardId: forgeFacesFaceId,
-            });
-          }}
-        />
-      )}
-      {pending?.type === "forge-faces" && !isPendingChooser && (
-        <WaitingBanner>
-          Opponent is choosing a face from their pool to install on your die.
-        </WaitingBanner>
-      )}
-
-      {pending?.type === "replace-synthetic-face" && isPendingChooser && (
-        <ReplaceSyntheticFacePrompt
-          state={state}
-          pending={pending}
-          onResolve={({ dieId, slotIndexes, faceCardIds }) => {
-            tryDispatch({
-              type: "RESOLVE_REPLACE_SYNTHETIC_FACE",
-              playerId: pending.controllerId,
-              dieId,
-              slotIndexes,
-              faceCardIds,
-            });
-          }}
-        />
-      )}
-      {pending?.type === "replace-synthetic-face" && !isPendingChooser && (
-        <WaitingBanner>
-          Opponent is replacing faces on their die.
-        </WaitingBanner>
-      )}
-
       {pending?.type === "choose-effect-mode" && isPendingChooser && (
         <ChooseEffectModePrompt
           state={state}
@@ -952,25 +777,6 @@ export function MatchBoard() {
         <WaitingBanner>
           Opponent is choosing a mode.
         </WaitingBanner>
-      )}
-
-      {pending?.type === "choose-die" && isPendingChooser && (
-        <ChooseDieModal
-          state={state}
-          filter={pending.filter}
-          controllerId={pending.controllerId}
-          optional={pending.optional === true}
-          onPick={(dieId) =>
-            tryDispatch({
-              type: "RESOLVE_CHOOSE_DIE",
-              playerId: pending.controllerId,
-              dieId,
-            })
-          }
-        />
-      )}
-      {pending?.type === "choose-die" && !isPendingChooser && (
-        <WaitingBanner>Opponent is choosing a die.</WaitingBanner>
       )}
 
       {pending?.type === "convert-symbols" && isPendingChooser && (
@@ -1112,54 +918,6 @@ export function MatchBoard() {
         <WaitingBanner>Opponent is assigning split damage.</WaitingBanner>
       )}
 
-      {pending?.type === "optional-reroll" && isPendingChooser && (
-        <OptionalRerollModal
-          state={state}
-          dieId={pending.dieId}
-          faceCardId={pending.faceCardId}
-          onResolve={(accept) =>
-            tryDispatch({
-              type: "RESOLVE_OPTIONAL_REROLL",
-              playerId: pending.controllerId,
-              accept,
-            })
-          }
-        />
-      )}
-      {pending?.type === "optional-reroll" && !isPendingChooser && (
-        <WaitingBanner>Opponent is deciding whether to reroll.</WaitingBanner>
-      )}
-
-      {pending?.type === "choose-die-slot" && isPendingChooser && (
-        <ChooseDieSlotModal
-          state={state}
-          filter={pending.filter}
-          controllerId={pending.controllerId}
-          optional={pending.optional === true}
-          {...(pending.contextDieId !== undefined
-            ? { contextDieId: pending.contextDieId }
-            : {})}
-          {...(pending.excludedSlotIndex !== undefined
-            ? { excludedSlotIndex: pending.excludedSlotIndex }
-            : {})}
-          onPick={(dieId, slotIndex) =>
-            tryDispatch({
-              type: "RESOLVE_CHOOSE_DIE_SLOT",
-              playerId: pending.controllerId,
-              dieId,
-              slotIndex,
-            })
-          }
-        />
-      )}
-      {pending?.type === "choose-die-slot" && !isPendingChooser && (
-        <WaitingBanner>
-          {pending.filter === "any-synthetic"
-            ? "Opponent is choosing a synthetic face to Desynthesize."
-            : "Opponent is choosing a die face."}
-        </WaitingBanner>
-      )}
-
       {pending?.type === "choose-silence-host" && isPendingChooser && (
         <ChooseSilenceHostModal
           state={state}
@@ -1211,25 +969,6 @@ export function MatchBoard() {
       )}
       {pending?.type === "choose-pool-symbol" && !isPendingChooser && (
         <WaitingBanner>Opponent is choosing a pool symbol.</WaitingBanner>
-      )}
-
-      {pending?.type === "optional-overcharge" && isPendingChooser && (
-        <OptionalOverchargeModal
-          state={state}
-          amount={pending.amount}
-          dieId={pending.dieId}
-          slotIndex={pending.slotIndex}
-          onResolve={(accept) =>
-            tryDispatch({
-              type: "RESOLVE_OPTIONAL_OVERCHARGE",
-              playerId: pending.controllerId,
-              accept,
-            })
-          }
-        />
-      )}
-      {pending?.type === "optional-overcharge" && !isPendingChooser && (
-        <WaitingBanner>Opponent is deciding whether to accept an extra symbol.</WaitingBanner>
       )}
 
       {pending?.type === "optional-bonus-attack" && isPendingChooser && (
@@ -1285,45 +1024,7 @@ export function MatchBoard() {
         </WaitingBanner>
       )}
 
-      {intent.kind === "forge" && (
-        <ForgeSlotPick
-          state={state}
-          activeId={activeId}
-          intent={intent}
-          onUpdate={setIntent}
-          onCancel={clearIntent}
-        />
-      )}
-      {overloadNeedsFace && intent.kind === "play" && (
-        <OverloadFacePickModal
-          state={state}
-          playerId={activeId}
-          cardInstanceId={intent.cardInstanceId}
-          onPick={(faceCardId) =>
-            tryDispatch({
-              type: "PLAY_CARD",
-              playerId: activeId,
-              cardInstanceId: intent.cardInstanceId,
-              declaredFaceCardId: faceCardId,
-            })
-          }
-          onCancel={clearIntent}
-        />
-      )}
-
       <AttackArrowOverlay pairs={attackArrows} />
-
-      {forgeFacePrompt !== null && forgeDef !== undefined && (
-        <FacePickModal
-          state={state}
-          playerId={activeId}
-          forgingCard={forgeDef}
-          sourceCard={forgeDef}
-          subtitle={`${forgeDef.name} forges ${formatForgeLine(forgeDef.forge)}. Pick a face from your face pool (or an already-installed copy) to represent it.`}
-          onPick={confirmForgeFace}
-          onCancel={clearIntent}
-        />
-      )}
 
       <MatchTable
         tagSkirmish={tagSkirmish}
@@ -1344,12 +1045,8 @@ export function MatchBoard() {
         }
         onTag={onTagReserve}
         onAssist={onAssistReserve}
-        onUseFace={onUseFace}
         onUseCardHit={onUseCardHit}
         onUseTechnique={onUseTechnique}
-        onReroll={(dieIds) => {
-          tryDispatch({ type: "REROLL_DICE", playerId: activeId, dieIds });
-        }}
         onGoToPhase={goToPhase}
         onEndTurn={endTurn}
         onEndSequence={onEndSequence}

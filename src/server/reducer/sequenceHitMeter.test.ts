@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_RULES_CONFIG } from "../model/config.js";
-import type { DieFaceLayout } from "../model/dice.js";
-import type { CreatureDefinitionId, DieId } from "../model/ids.js";
+import type { CreatureDefinitionId } from "../model/ids.js";
 import type { GameState } from "../model/state.js";
 import { advance } from "./reduce.js";
 import {
@@ -24,6 +23,7 @@ import {
   resolveOpenChain,
   withHand,
 } from "../testing/scenario.js";
+import { declareFaceHit, showFaceCard, techniqueAction } from "../testing/cardHits.js";
 
 const LIGHT = asTestFaceId("seq-meter-light");
 const HEAVY_FACE = asTestFaceId("seq-meter-heavy-face");
@@ -98,11 +98,9 @@ function install(): void {
   });
 }
 
-const LIGHT_DIE: DieFaceLayout = [LIGHT, LIGHT, LIGHT, LIGHT, LIGHT, LIGHT];
-const TECHNIQUE_DIE: DieFaceLayout = [HEAVY_FACE, LIGHT, LIGHT, LIGHT, LIGHT, LIGHT];
 const SQUAD: readonly CreatureDefinitionId[] = [FIGHTER, TEST_BODY_B, TEST_LEGEND];
 
-function opened(layout: DieFaceLayout): GameState {
+function opened(): GameState {
   install();
   const state = newMatch({
     config: CONFIG,
@@ -111,39 +109,15 @@ function opened(layout: DieFaceLayout): GameState {
         id: P1,
         squad: SQUAD,
         deck: [],
-        faceDeck: [LIGHT, HEAVY_FACE],
-        startingDice: [layout, layout],
       },
       {
         id: P2,
         squad: SQUAD,
         deck: [],
-        faceDeck: [LIGHT, HEAVY_FACE],
-        startingDice: [layout, layout],
       },
     ],
   });
-  return show(show(state, P1, 0, 0), P1, 1, 1);
-}
-
-function show(
-  state: GameState,
-  playerId: typeof P1 | typeof P2,
-  dieIndex: number,
-  slotIndex: number,
-): GameState {
-  const id = dieIdAt(state, playerId, dieIndex);
-  const die = state.dice[id];
-  if (die === undefined) throw new Error("missing die");
-  return {
-    ...state,
-    phase: "actions",
-    dice: { ...state.dice, [id]: { ...die, rolledSlotIndex: slotIndex } },
-  };
-}
-
-function dieIdAt(state: GameState, playerId: typeof P1 | typeof P2, index: number): DieId {
-  return state.players[playerId]!.dieIds[index] as DieId;
+  return showFaceCard(state, activeId(state, P1), LIGHT);
 }
 
 function activeId(state: GameState, playerId: typeof P1 | typeof P2) {
@@ -160,34 +134,23 @@ function meterDeltas(state: GameState, playerId: typeof P1 | typeof P2): number[
 
 describe("sequence hit meter", () => {
   it("grants 2 to the aggressor and 1 to the defender on a light face hit", () => {
-    const state = opened(LIGHT_DIE);
+    const state = opened();
     const resolved = resolveOpenChain(
-      expectOk(
-        advance(state, {
-          type: "USE_FACE",
-          playerId: P1,
-          creatureId: activeId(state, P1),
-        }),
-      ),
+      expectOk(declareFaceHit(state, P1, activeId(state, P1))),
     );
     expect(resolved.players[P1]?.meter).toBe(2);
     expect(resolved.players[P2]?.meter).toBe(1);
     expect(meterDeltas(resolved, P1)).toEqual([2]);
     expect(meterDeltas(resolved, P2)).toEqual([1]);
     expect(resolved.players[P1]?.comboCount).toBe(1);
-    expect(resolved.creatures[activeId(resolved, P2)]?.damage).toBe(2);
+    expect(resolved.creatures[activeId(resolved, P2)]?.damage).toBe(1);
   });
 
   it("grants 3 and 1 from a medium technique, not the face strength", () => {
-    const state = opened(TECHNIQUE_DIE);
+    const base = opened();
+    const state = showFaceCard(base, activeId(base, P1), HEAVY_FACE);
     const declared = expectOk(
-      advance(state, {
-        type: "USE_TECHNIQUE",
-        playerId: P1,
-        creatureId: activeId(state, P1),
-        techniqueId: "technique-seq-meter-medium",
-        secondaryDieId: dieIdAt(state, P1, 1),
-      }),
+      advance(state, techniqueAction(state, P1, activeId(state, P1), "technique-seq-meter-medium")),
     );
     expect(declared.chainStack.at(-1)?.hitStrength).toBe("medium");
     const resolved = resolveOpenChain(declared);
@@ -200,14 +163,8 @@ describe("sequence hit meter", () => {
   });
 
   it("grants nothing when the hit is parried", () => {
-    const state = withHand(opened(LIGHT_DIE), P2, [NEGATE.id]);
-    const declared = expectOk(
-      advance(state, {
-        type: "USE_FACE",
-        playerId: P1,
-        creatureId: activeId(state, P1),
-      }),
-    );
+    const state = withHand(opened(), P2, [NEGATE.id]);
+    const declared = expectOk(declareFaceHit(state, P1, activeId(state, P1)));
     const yielded = expectOk(advance(declared, { type: "PASS_PRIORITY", playerId: P1 }));
     const answered = expectOk(
       advance(yielded, {

@@ -1,4 +1,3 @@
-import { isOpeningBasicFace, type FaceCardId } from "@server";
 
 export function countOf<T extends string>(list: readonly T[], id: T): number {
   return list.filter((entry) => entry === id).length;
@@ -26,16 +25,4 @@ export function uniqueSortedCounts<T extends string>(
   return [...counts.entries()]
     .map(([id, copies]) => ({ id, copies }))
     .sort((a, b) => labelOf(a.id).localeCompare(labelOf(b.id)));
-}
-
-/** Unique named specials already in the face deck (not basics). */
-export function uniqueFaceDeckSpecials(faceDeck: readonly FaceCardId[]): FaceCardId[] {
-  const seen = new Set<FaceCardId>();
-  const ids: FaceCardId[] = [];
-  for (const id of faceDeck) {
-    if (isOpeningBasicFace(id) || seen.has(id)) continue;
-    seen.add(id);
-    ids.push(id);
-  }
-  return ids;
 }

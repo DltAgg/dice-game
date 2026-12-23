@@ -3,7 +3,6 @@ import { CALL_OUT, SHIFT } from "../content/cards.js";
 import { MAGNUS, RYU, VEGA } from "../content/creatures.js";
 import { TAG_SKIRMISH_LOADOUT } from "../content/loadouts/index.js";
 import { TAG_FIGHTER_RULES } from "../model/config.js";
-import type { DieState } from "../model/dice.js";
 import {
   asFaceCardId,
   type CreatureDefinitionId,
@@ -12,10 +11,10 @@ import {
   type PlayerId,
 } from "../model/ids.js";
 import type { GameState } from "../model/state.js";
-import { dieForCreature } from "../rules/fighters.js";
 import { createMatch } from "../setup/createMatch.js";
 import { expectOk, handCardIdAt, P1, P2, resolveOpenChain, withHand } from "../testing/scenario.js";
 import { advance } from "./reduce.js";
+import { declareFaceHit, showFaceCard } from "../testing/cardHits.js";
 
 const VEGA_QUICK_GRAB = asFaceCardId("face-quick-grab");
 
@@ -29,24 +28,15 @@ function inActions(): GameState {
         id: P1,
         squad: TAG_SKIRMISH_LOADOUT.squad,
         deck: TAG_SKIRMISH_LOADOUT.deck,
-        faceDeck: TAG_SKIRMISH_LOADOUT.faceDeck,
-        startingDice: TAG_SKIRMISH_LOADOUT.startingDice,
       },
       {
         id: P2,
         squad: TAG_SKIRMISH_LOADOUT.squad,
         deck: TAG_SKIRMISH_LOADOUT.deck,
-        faceDeck: TAG_SKIRMISH_LOADOUT.faceDeck,
-        startingDice: TAG_SKIRMISH_LOADOUT.startingDice,
       },
     ],
   });
-  const rolled = expectOk(advance(match, { type: "ROLL_DICE", playerId: P1 }));
-  const opened = expectOk(advance(rolled, { type: "ADVANCE_PHASE", playerId: P1 }));
-  if (opened.phase !== "actions" || opened.pendingDecision !== null) {
-    throw new Error(`expected actions, phase ${opened.phase}`);
-  }
-  return opened;
+  return match;
 }
 
 function fighter(state: GameState, playerId: PlayerId, definitionId: CreatureDefinitionId): CreatureId {
@@ -58,12 +48,7 @@ function fighter(state: GameState, playerId: PlayerId, definitionId: CreatureDef
 }
 
 function show(state: GameState, creatureId: CreatureId, faceId: FaceCardId): GameState {
-  const die = dieForCreature(state, creatureId);
-  if (die === undefined) throw new Error("die");
-  const slot = die.slots.findIndex((entry) => entry.faceCardId === faceId);
-  if (slot < 0) throw new Error(faceId);
-  const next: DieState = { ...die, rolledSlotIndex: slot };
-  return { ...state, dice: { ...state.dice, [die.id]: next } };
+  return showFaceCard(state, creatureId, faceId);
 }
 
 /** Vega's Quick Grab is Strike 1. Halved against Active Ryu it deals 0, so Ryu at 1 life stays up. */
@@ -92,7 +77,7 @@ describe("Call Out and a waiting hit", () => {
   it("does not KO Ryu when the halved light starter resolves against him", () => {
     const { state, ryu, vega } = lethalGrab();
     const resolved = resolveOpenChain(
-      expectOk(advance(state, { type: "USE_FACE", playerId: P1, creatureId: vega })),
+      expectOk(declareFaceHit(state, P1, vega)),
     );
     expect(resolved.creatures[ryu]?.defeated).toBe(false);
     expect(resolved.creatures[ryu]?.damage).toBe(11);
@@ -100,7 +85,7 @@ describe("Call Out and a waiting hit", () => {
 
   it("lands the hit on the Fighter Call Out tagged in", () => {
     const { state, ryu, magnus, vega } = lethalGrab();
-    const declared = expectOk(advance(state, { type: "USE_FACE", playerId: P1, creatureId: vega }));
+    const declared = expectOk(declareFaceHit(state, P1, vega));
     const yielded = expectOk(advance(declared, { type: "PASS_PRIORITY", playerId: P1 }));
     const handed = withHand(yielded, P2, [CALL_OUT]);
     const tagged = expectOk(
@@ -122,7 +107,7 @@ describe("Call Out and a waiting hit", () => {
 
   it("keeps a Redirected hit on the chosen Fighter after Call Out", () => {
     const { state, ryu, magnus, vega } = lethalGrab();
-    const declared = expectOk(advance(state, { type: "USE_FACE", playerId: P1, creatureId: vega }));
+    const declared = expectOk(declareFaceHit(state, P1, vega));
     const yielded = expectOk(advance(declared, { type: "PASS_PRIORITY", playerId: P1 }));
     const handed = withHand(yielded, P2, [SHIFT, CALL_OUT]);
     const pinned = expectOk(

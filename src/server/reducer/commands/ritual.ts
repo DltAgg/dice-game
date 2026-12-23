@@ -31,12 +31,6 @@ export function activateRitual(
   cardInstanceId: CardInstanceId,
   declaredTargetCreatureId: CreatureId | null,
 ): GameError | null {
-  const inReactionWindow = draft.pendingDecision?.type === "reaction-priority";
-  // Ready rituals may activate in any phase except roll (and in reaction windows).
-  if (!inReactionWindow && draft.phase === "roll") {
-    return "INVALID_PHASE";
-  }
-
   const card = draft.cards[cardInstanceId];
   if (card === undefined) return "UNKNOWN_ENTITY";
   if (card.ownerId !== playerId || card.zone !== "ritual") return "CARD_NOT_AVAILABLE";
@@ -44,6 +38,7 @@ export function activateRitual(
   if (isRitualSilenced(draft, cardInstanceId)) return "CARD_NOT_AVAILABLE";
   if (cardCommittedToChain(draft, cardInstanceId)) return "CARD_NOT_AVAILABLE";
 
+  const inReactionWindow = draft.pendingDecision?.type === "reaction-priority";
   const definition = getCard(card.cardId);
   const region = definition?.ritual;
   if (region === undefined || region.effects.length === 0) return "CARD_HAS_NO_EFFECT";

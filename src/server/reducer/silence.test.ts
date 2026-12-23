@@ -1,19 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { CardInstance } from "../model/cards.js";
-import type { DieState } from "../model/dice.js";
 import {
   asCardInstanceId,
   asEffectInstanceId,
   asSymbolInstanceId,
   type CreatureId,
-  type DieId,
 } from "../model/ids.js";
 import type { GameState } from "../model/state.js";
-import {
-  isCreatureSilenced,
-  isRitualSilenced,
-  isSlotSilenced,
-} from "../rules/silence.js";
+import { isCreatureSilenced, isRitualSilenced } from "../rules/silence.js";
 import { createDraft } from "./draft.js";
 import { applyDeferredEffect, drainResolution } from "./resolution.js";
 import {
@@ -21,7 +15,6 @@ import {
   testAttack,
   testCard,
   testCreature,
-  testFace,
 } from "../testing/fixtures/index.js";
 import {
   creatureIdAt,
@@ -107,12 +100,6 @@ const STANDING_RITUAL = testCard({
   },
 });
 
-const DISCOUNT_FACE = testFace({
-  id: "face-test-silence-discount",
-  pips: { mechanical: 2 },
-  onRoll: [{ type: "play-cost-discount", amount: 1 }],
-});
-
 const FOLLOW_UP_ATTACK = testAttack({
   id: "attack-test-silence-follow-up",
   requires: { mechanical: 2, any: 1 },
@@ -149,38 +136,12 @@ function chooseSilence(
   } | {
     readonly host: "ritual";
     readonly cardInstanceId: ReturnType<typeof asCardInstanceId>;
-  } | {
-    readonly host: "face";
-    readonly dieId: DieId;
-    readonly slotIndex: number;
   },
 ): GameState {
   expect(state.pendingDecision?.type).toBe("choose-silence-host");
   return expectOk(
     advance(state, { type: "RESOLVE_CHOOSE_SILENCE_HOST", playerId: P1, choice }),
   );
-}
-
-function dieIdOf(state: GameState, playerId = P2, index = 0): DieId {
-  const id = state.players[playerId]?.dieIds[index];
-  if (id === undefined) throw new Error("expected a die");
-  return id;
-}
-
-function withDie(state: GameState, dieId: DieId, patch: Partial<DieState>): GameState {
-  const die = state.dice[dieId];
-  if (die === undefined) throw new Error("expected die");
-  return { ...state, dice: { ...state.dice, [dieId]: { ...die, ...patch } } };
-}
-
-function installFace(state: GameState, playerId: typeof P1 | typeof P2, slot = 0): GameState {
-  const dieId = dieIdOf(state, playerId);
-  const die = state.dice[dieId];
-  if (die === undefined) throw new Error("die");
-  const slots = die.slots.map((entry, index) =>
-    index === slot ? { ...entry, faceCardId: DISCOUNT_FACE.id, faceCardOwnerId: playerId } : entry,
-  );
-  return { ...state, dice: { ...state.dice, [dieId]: { ...die, slots } } };
 }
 
 function attachEquipment(state: GameState, ownerId: typeof P2, creatureId: CreatureId): GameState {
@@ -349,35 +310,16 @@ describe("[Silence] instant", () => {
     });
     expect(isRitualSilenced(state, shopRitualId)).toBe(true);
 
-    const dieId = dieIdOf(state, P2);
-    let rolled = withActivePlayer(withPhase(state, "roll"), P2);
-    rolled = withDie(rolled, dieId, { retained: true, rolledSlotIndex: 0 });
-    rolled = withDie(rolled, dieIdOf(rolled, P2, 1), { retained: true, rolledSlotIndex: 4 });
-    const afterRoll = expectOk(advance(rolled, { type: "ROLL_DICE", playerId: P2 }));
-    const extra = eventTypesOf(afterRoll).filter((type) => type === "symbol-generated");
-    expect(extra.length).toBeGreaterThan(0);
+    const opened = withActivePlayer(withPhase(state, "actions"), P2);
+    expect(advance(opened, { type: "ROLL_DICE", playerId: P2 }).ok).toBe(false);
+    expect(Object.keys(opened.dice)).toEqual([]);
   });
 
-  it("skips face onRoll and overloads on a silenced slot; pip still generates; other slot is free", () => {
-    let state = installFace(newMatch(), P2, 0);
-    state = installFace(state, P2, 1);
-    const dieId = dieIdOf(state, P2);
-    state = chooseSilence(playSilence(state), { host: "face", dieId, slotIndex: 0 });
-    expect(isSlotSilenced(state, dieId, 0)).toBe(true);
-    expect(isSlotSilenced(state, dieId, 1)).toBe(false);
-
-    let rolled = withActivePlayer(withPhase(state, "roll"), P2);
-    rolled = withDie(rolled, dieId, { retained: true, rolledSlotIndex: 0 });
-    rolled = withDie(rolled, dieIdOf(rolled, P2, 1), { retained: true, rolledSlotIndex: 4 });
-    const silencedRoll = expectOk(advance(rolled, { type: "ROLL_DICE", playerId: P2 }));
-    expect(eventTypesOf(silencedRoll)).toContain("symbol-generated");
-    expect(silencedRoll.playCostDiscountThisTurn[P2] ?? 0).toBe(0);
-
-    let other = withActivePlayer(withPhase(state, "roll"), P2);
-    other = withDie(other, dieId, { retained: true, rolledSlotIndex: 1 });
-    other = withDie(other, dieIdOf(other, P2, 1), { retained: true, rolledSlotIndex: 4 });
-    const otherRoll = expectOk(advance(other, { type: "ROLL_DICE", playerId: P2 }));
-    expect(otherRoll.log.some((entry) => entry.event.type === "die-rolled")).toBe(true);
+  it("has no die slot to silence or roll", () => {
+    const state = newMatch();
+    expect(Object.keys(state.dice)).toEqual([]);
+    expect(state.players[P2]?.dieIds).toEqual([]);
+    expect(advance(withActivePlayer(state, P2), { type: "ROLL_DICE", playerId: P2 }).ok).toBe(false);
   });
 
   it("lasts through the opponent's turn and clears at the start of the silencer's next turn", () => {
@@ -448,7 +390,7 @@ describe("[Silence] instant", () => {
     drainResolution(draft);
     expect(isCreatureSilenced(draft, creatureId)).toBe(true);
     expect(draft.creatures[creatureId]?.silenceExpiresOnTurn).toBe(draft.turn + 2);
-    expect(draft.dice[dieIdOf(draft, P2)]?.stunMarkers ?? 0).toBe(0);
+    expect(Object.keys(draft.dice)).toEqual([]);
   });
 });
 

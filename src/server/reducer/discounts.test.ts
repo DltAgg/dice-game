@@ -52,7 +52,7 @@ describe("forge and play discounts", () => {
         cardInstanceId: handCardIdAt(state, P1, 0),
       }),
     );
-    expect(after.pendingDecision?.type).toBe("choose-silence-host");
+    expect(after.pendingDecision).toBeNull();
   });
 
   it("payment helpers are no-ops after pile removal", () => {
@@ -91,19 +91,8 @@ describe("forge and play discounts", () => {
 
 describe("On roll play-cost-discount", () => {
   function armOnRollDiscount(state: ReturnType<typeof newMatch>, amount = 1) {
-    const dieId = state.players[P1]?.dieIds[0];
-    if (dieId === undefined) throw new Error("die");
     const draft = createDraft(state);
-    pushEffect(
-      draft,
-      P1,
-      { type: "play-cost-discount", amount },
-      null,
-      null,
-      null,
-      dieId,
-      0,
-    );
+    pushEffect(draft, P1, { type: "play-cost-discount", amount }, null, null);
     drainResolution(draft);
     return draft;
   }

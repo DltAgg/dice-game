@@ -27,11 +27,8 @@ export const ALL_CREATURES: readonly CreatureDefinition[] = loadedCreatures.list
 /** Re-export loadout squads so tests can import creatures + squad from one module. */
 export {
   AGGRO_SQUAD,
-  AGGRO_STARTING_DICE,
   CONTROL_SQUAD,
   PROTOTYPE_SQUAD,
   TEMPO_SQUAD,
   TEMPO_DECK,
-  TEMPO_FACE_DECK,
-  TEMPO_STARTING_DICE,
 } from "./loadouts/index.js";

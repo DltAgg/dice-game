@@ -80,7 +80,7 @@ export function TagSkirmishSeatPanel({
                 if (playerId !== actingPlayerId) return false;
                 return isEnabledRitualReaction(state, playerId, def);
               }
-              return isActive && playerId === actingPlayerId && state.phase !== "roll";
+              return isActive && playerId === actingPlayerId && state.phase === "actions";
             })();
             return (
               <RitualTile

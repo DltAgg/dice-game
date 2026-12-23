@@ -20,14 +20,6 @@
       "target": { "kind": "declared-target" }
     }
   ],
-  "baseDie": [
-    "face-projectile",
-    "face-projectile",
-    "face-focus",
-    "face-focus",
-    "face-crescent",
-    "face-forward-rush"
-  ],
   "techniques": [
     {
       "id": "technique-ryu-check-fire",

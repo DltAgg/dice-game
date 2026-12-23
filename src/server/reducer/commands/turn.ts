@@ -3,7 +3,6 @@ import type { GameError } from "../../model/errors.js";
 import type { PlayerId, SymbolInstanceId } from "../../model/ids.js";
 import { TURN_PHASE_ORDER, type TurnPhase } from "../../model/state.js";
 import { opponentOf } from "../../rules/creatures.js";
-import { openingRollDone } from "../../rules/offensive.js";
 import { emit, type Draft } from "../draft.js";
 import { setComboCount } from "../meter.js";
 import { beginOffensiveWindow } from "../offensive.js";
@@ -27,16 +26,12 @@ export function advancePhase(draft: Draft): GameError | null {
   const next = TURN_PHASE_ORDER[index + 1];
   // The final phase is left by ending the turn, not by advancing past it.
   if (next === undefined) return "INVALID_PHASE";
-  if (draft.phase === "roll" && !openingRollDone(draft)) return "INVALID_PHASE";
   return enterPhase(draft, next);
 }
 
 export function enterPhase(draft: Draft, phase: TurnPhase): GameError | null {
   draft.phase = phase;
   emit(draft, { type: "phase-entered", phase });
-  if (phase === "roll") {
-    draft.rerollAvailable = false;
-  }
   if (phase === "actions") {
     beginOffensiveWindow(draft, draft.activePlayerId);
     draft.rerollAvailable = false;
@@ -103,8 +98,7 @@ function finishTurn(draft: Draft, playerId: PlayerId, nextPlayerId: PlayerId): G
   drawCards(draft, nextPlayerId, Math.max(normal, playedOffTurn));
 
   checkVictory(draft);
-  const nextDice = draft.players[nextPlayerId]?.dieIds.length ?? 0;
-  return enterPhase(draft, nextDice === 0 ? "actions" : "roll");
+  return enterPhase(draft, "actions");
 }
 
 /**
@@ -131,12 +125,8 @@ function cardsPlayedOnPreviousTurn(draft: Draft, playerId: PlayerId): number {
   return count;
 }
 
-function detachDice(draft: Draft): void {
-  for (const die of Object.values(draft.dice)) {
-    if (die.attachedToCreatureId !== null) {
-      draft.dice[die.id] = { ...die, attachedToCreatureId: null };
-    }
-  }
+function detachDice(_draft: Draft): void {
+  return;
 }
 
 /**

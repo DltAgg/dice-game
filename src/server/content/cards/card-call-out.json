@@ -8,10 +8,6 @@
   "modifySubject": "tag",
   "exceptionalMeterCost": 2,
   "rulesText": "[Tag in] a Reserve Fighter.",
-  "forge": {
-    "faces": 1,
-    "target": "own-die"
-  },
   "hitStrength": "medium",
   "hitType": "punch",
   "sequenceRole": "starter",

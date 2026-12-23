@@ -378,6 +378,7 @@ export function overloadFitsFace(
   const face = getFaceCard(faceCardId);
   if (face === undefined) return false;
 
+  if (Object.keys(draft.dice).length === 0) return false;
   const installed = Object.values(draft.dice).some(
     (die) =>
       die.ownerId === ownerId &&

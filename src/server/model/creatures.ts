@@ -6,7 +6,6 @@ import type {
   CardInstanceId,
   CreatureDefinitionId,
   CreatureId,
-  FaceCardId,
   PlayerId,
 } from "./ids.js";
 import type { SymbolRequirement } from "./symbols.js";
@@ -128,11 +127,6 @@ export interface CreatureDefinition {
    * `requiredTechniques` (spec `028` toolkit gate).
    */
   readonly techniques?: readonly FighterTechniqueDefinition[];
-  /**
-   * This Fighter's base die (spec `030`). The match starts here. The player
-   * does not build this during deck construction. Length is `facesPerDie`.
-   */
-  readonly baseDie?: readonly FaceCardId[];
 }
 
 export interface CreatureState {

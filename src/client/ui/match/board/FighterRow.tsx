@@ -15,33 +15,7 @@ import { CreatureTile } from "./CreatureTile";
 import { FighterNameRow, fighterStatuses } from "./FighterStatusBadge";
 import { FighterInspectHover } from "./FighterInspectTooltip";
 import { ReserveTagAssist } from "./TagAssistBar";
-import { showingFaceForCreature } from "./showingFace";
 import type { Intent } from "../intents/types";
-
-function FighterDieStrip({
-  state,
-  creatureId,
-}: {
-  state: GameState;
-  creatureId: CreatureId;
-}) {
-  const { faceName, technique, unrolled } = showingFaceForCreature(state, creatureId);
-  if (faceName === "—" && unrolled) return null;
-  return (
-    <div className="mt-2 rounded border border-stone-800 bg-black/40 px-2 py-1.5 text-[0.7rem]">
-      <p className="text-stone-400">
-        <span className="text-[0.6rem] font-semibold uppercase tracking-[0.12em] text-stone-500">
-          Die
-        </span>
-        {" · "}
-        <span className={unrolled ? "text-stone-500" : "text-stone-200"}>{faceName}</span>
-      </p>
-      {technique !== null && (
-        <p className="mt-0.5 text-[var(--accent)] capitalize">{technique}</p>
-      )}
-    </div>
-  );
-}
 
 function AttachedCards({
   state,
@@ -91,7 +65,6 @@ function DefeatedFighterCard({
       <p className="mt-1 font-medium text-stone-400">{def.name}</p>
       <p className="text-xs text-stone-600">HP 0/{def.life}</p>
       <AttachedCards state={state} creature={creature} />
-      <FighterDieStrip state={state} creatureId={creature.id} />
     </div>
   );
 }
@@ -147,8 +120,6 @@ export function FighterRow({
           );
         }
 
-        const dieStrip = <FighterDieStrip state={state} creatureId={creatureId} />;
-
         if (active) {
           return (
             <div key={creatureId} className="flex flex-col items-center">
@@ -162,7 +133,6 @@ export function FighterRow({
                 onCreatureClick={onCreatureClick}
                 onAttackChoose={onAttackChoose}
                 onCancelAttack={onCancelAttack}
-                footer={dieStrip}
               />
             </div>
           );
@@ -200,7 +170,6 @@ export function FighterRow({
               onTag={onTag}
               onAssist={onAssist}
             />
-            {dieStrip}
           </>
         );
         return (

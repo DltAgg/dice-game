@@ -51,13 +51,13 @@ const STEM_RULES: readonly StemRule[] = [
   },
   {
     test: (body) => /^Forge\b/i.test(body),
-    reminder: "Install matching faces (your or opponent's die as printed).",
+    reminder: "Die forge is not part of this match.",
     display: "[Forge]",
   },
   {
     test: (body) => /^Overcharge$/i.test(body),
     reminder:
-      "Spend a hand card onto an attribute face card; all dice showing it Generate +1 of the spent card's attribute.",
+      "Die Overcharge is not part of this match.",
     display: "[Overcharge]",
   },
   {
@@ -174,7 +174,7 @@ const STEM_RULES: readonly StemRule[] = [
   {
     test: (body) => /^Reforge(?:\s+\d+)?(?:\s+[A-Za-z]+)?$/i.test(body),
     reminder:
-      "On one of your dice, replace any N faces with N synthetic faces of that attribute from your pool (no forge-draw).",
+      "Die-slot Reforge is not part of this match.",
     display: "[Reforge N X]",
   },
   {
@@ -200,17 +200,17 @@ const STEM_RULES: readonly StemRule[] = [
   },
   {
     test: (body) => /^Reroll$/i.test(body),
-    reminder: "May reroll a rolled die.",
+    reminder: "Die rerolls are not part of this match.",
     display: "[Reroll]",
   },
   {
     test: (body) => /^Retain$/i.test(body),
-    reminder: "Keep retainable die across next roll.",
+    reminder: "Die retain is not part of this match.",
     display: "[Retain]",
   },
   {
     test: (body) => /^Choose face$/i.test(body),
-    reminder: "Choose one of your dice, then a face on that die that is not already showing.",
+    reminder: "Writes a face identity onto a card in your hand.",
     display: "[Choose face]",
   },
   {
@@ -232,7 +232,7 @@ const STEM_RULES: readonly StemRule[] = [
   },
   {
     test: (body) => /^Replace$/i.test(body),
-    reminder: "Writes a named face onto a slot of that Fighter's die for the rest of the match.",
+    reminder: "Writes a named face identity onto a card in your hand for the rest of the match.",
     display: "[Replace]",
   },
   {

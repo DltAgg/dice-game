@@ -46,12 +46,12 @@ export function DecisionSourceHover({
 }
 
 export function faceIdFromDieSlot(
-  state: GameState,
+  _state: GameState,
   dieId: DieId | null,
   slotIndex: number | null,
 ): FaceCardId | null {
   if (dieId === null || slotIndex === null) return null;
-  return state.dice[dieId]?.slots[slotIndex]?.faceCardId ?? null;
+  return null;
 }
 
 export function pendingSourceOf(

@@ -187,15 +187,10 @@ export function abandonRecording(recording: MatchRecording, nowMs: number): Matc
   };
 }
 
-/** Opening tick and/or the board auto-roll — not a played match. Drop on abandon. */
+/** Opening tick only. A real action means the match was played. Drop on abandon. */
 export function isUnplayedRecording(recording: MatchRecording): boolean {
   const real = recording.actions.filter((sample) => sample.accepted && !sample.reconstructed);
-  if (real.length === 0) return true;
-  return (
-    recording.totalTurns <= 1 &&
-    real.length === 1 &&
-    real[0]?.actionType === "ROLL_DICE"
-  );
+  return real.length === 0;
 }
 
 function fold(recording: MatchRecording, observation: Observation, ctx: ObservationContext): MatchRecording {

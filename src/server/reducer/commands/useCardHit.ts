@@ -30,7 +30,8 @@ export function useCardHit(
   const profile = profileForInstance(draft, cardInstanceId);
   if (profile === undefined) return "CARD_HAS_NO_EFFECT";
 
-  const sequenceError = sequenceDeclarationError(draft, playerId, profile.sequenceRole, 0);
+  const meterCost = profile.face.meterCost ?? 0;
+  const sequenceError = sequenceDeclarationError(draft, playerId, profile.sequenceRole, meterCost);
   if (sequenceError !== null) return sequenceError;
   const sequenceActionId = `face:${profile.faceCardId}`;
   if (sequenceActionUsed(draft, sequenceActionId)) return "ALREADY_USED";
@@ -48,8 +49,8 @@ export function useCardHit(
       },
     ],
     sequenceRole: profile.sequenceRole,
-    meterCost: 0,
-    meterGain: 0,
+    meterCost,
+    meterGain: profile.face.meterGain ?? 0,
     hitStrength: profile.hitStrength,
     hitType: profile.hitType,
     sequenceActionId,

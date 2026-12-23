@@ -8,10 +8,6 @@
   "modifySubject": "roll",
   "meterCost": 2,
   "rulesText": "[Choose face] of a card in your hand.",
-  "forge": {
-    "faces": 1,
-    "target": "own-die"
-  },
   "hitStrength": "light",
   "hitType": "punch",
   "sequenceRole": "extender",

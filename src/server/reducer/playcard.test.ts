@@ -181,15 +181,9 @@ describe("what playing refuses", () => {
     expect(graveyardOf(result.state, P1)).toHaveLength(1);
   });
 
-  it("refuses outside the actions phase", () => {
-    const state = withPile(withHand(withPhase(newMatch(), "roll"), P1, [TEST_PLAYABLE]), P1, 10);
-
-    const result = advance(state, {
-      type: "PLAY_CARD",
-      playerId: P1,
-      cardInstanceId: handCardIdAt(state, P1, 0),
-    });
-
+  it("refuses a roll because turns start in actions", () => {
+    const state = newMatch();
+    const result = advance(state, { type: "ROLL_DICE", playerId: P1 });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error).toBe("INVALID_PHASE");
   });

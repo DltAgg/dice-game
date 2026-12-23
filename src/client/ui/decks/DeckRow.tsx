@@ -24,8 +24,8 @@ export function DeckRow({
   onHover: () => void;
   onAssign?: () => void;
   canAssign?: boolean;
-  onAdd: () => void;
-  onRemove: () => void;
+  onAdd?: () => void;
+  onRemove?: () => void;
 }) {
   return (
     <div
@@ -63,7 +63,7 @@ export function DeckRow({
           aria-label={`Remove one ${title}`}
           onClick={(event) => {
             event.stopPropagation();
-            onRemove();
+            onRemove?.();
           }}
         >
           −
@@ -76,7 +76,7 @@ export function DeckRow({
           aria-label={`Add one ${title}`}
           onClick={(event) => {
             event.stopPropagation();
-            onAdd();
+            onAdd?.();
           }}
         >
           +

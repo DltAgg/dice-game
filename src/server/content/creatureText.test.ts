@@ -55,22 +55,13 @@ describe("creature catalogue", () => {
       sequenceRole: "extender",
     });
     expect(getFaceCard(JAB)?.primaryEffects?.[0]).toMatchObject({ type: "damage", amount: 1 });
-    for (const creature of TAG_SQUAD) {
-      const definition = ALL_CREATURES.find((entry) => entry.id === creature);
-      if (creature === VEGA) {
-        expect(definition?.baseDie?.includes(JAB)).toBe(true);
-      }
-    }
-    const dashId = ALL_CREATURES.find((entry) => entry.id === VEGA)?.baseDie?.[3];
-    const dash = dashId === undefined ? undefined : getFaceCard(dashId);
+    const dash = getFaceCard(asFaceCardId("face-dash"));
     expect(dash?.sequenceRole).toBe("extender");
     expect(dash === undefined ? false : secondaryMatches(dash, { sequenceRole: "extender" })).toBe(true);
-    const projectileId = ALL_CREATURES.find((entry) => entry.id === RYU)?.baseDie?.[1];
-    const projectile = projectileId === undefined ? undefined : getFaceCard(projectileId);
+    const projectile = getFaceCard(asFaceCardId("face-projectile"));
     expect(projectile?.faceType).toBe("projectile");
     expect(projectile === undefined ? false : secondaryMatches(projectile, { faceType: "projectile" })).toBe(true);
-    const kickId = ALL_CREATURES.find((entry) => entry.id === VEGA)?.baseDie?.[2];
-    const kick = kickId === undefined ? undefined : getFaceCard(kickId);
+    const kick = getFaceCard(asFaceCardId("face-flash-kick"));
     expect(kick?.hitStrength).toBe("light");
     expect(kick?.hitType).toBe("kick");
     expect(kick === undefined ? false : secondaryMatches(kick, { hitStrength: "light", hitType: "kick" })).toBe(true);

@@ -7,7 +7,7 @@ import type { CardDefinition } from "../model/cards.js";
 import type { GameError } from "../model/errors.js";
 import type { CardInstanceId, CreatureId, DieId, FaceCardId, PlayerId } from "../model/ids.js";
 import type { GameState } from "../model/state.js";
-import { dieForCreature, isLivingReserve } from "./fighters.js";
+import { isLivingReserve } from "./fighters.js";
 
 export interface CardPlayIntent {
   readonly mode: "normal" | "exceptional";
@@ -78,24 +78,6 @@ export function behaviorPlayError(
   return modifyContextError(state, playerId, definition, intent);
 }
 
-function dieMatchesFighter(
-  state: GameState,
-  definition: CardDefinition,
-  dieId: DieId,
-): boolean {
-  if (definition.fighterRestriction === undefined) return true;
-  const die = state.dice[dieId];
-  if (die === undefined) return false;
-  const bound = die.boundCreatureId === null ? undefined : state.creatures[die.boundCreatureId];
-  if (bound !== undefined) return bound.definitionId === definition.fighterRestriction;
-  const owner = state.players[die.ownerId];
-  if (owner === undefined) return false;
-  const index = owner.dieIds.indexOf(dieId);
-  const creatureId = index < 0 ? undefined : owner.creatureIds[index];
-  const creature = creatureId === undefined ? undefined : state.creatures[creatureId];
-  return creature?.definitionId === definition.fighterRestriction;
-}
-
 function modifyContextError(
   state: GameState,
   playerId: PlayerId,
@@ -115,27 +97,13 @@ function modifyContextError(
   }
 
   if (subject === "roll" || subject === "die") {
-    if (intent.rewriteCardInstanceId !== null) {
-      const target = state.cards[intent.rewriteCardInstanceId];
-      if (target === undefined) return "UNKNOWN_ENTITY";
-      if (target.ownerId !== playerId || target.zone !== "hand") return "CARD_NOT_AVAILABLE";
-      if (intent.faceCardId === null || getFaceCard(intent.faceCardId) === undefined) {
-        return "UNKNOWN_ENTITY";
-      }
-      return null;
+    if (intent.rewriteCardInstanceId === null) return "INVALID_TARGET";
+    const target = state.cards[intent.rewriteCardInstanceId];
+    if (target === undefined) return "UNKNOWN_ENTITY";
+    if (target.ownerId !== playerId || target.zone !== "hand") return "CARD_NOT_AVAILABLE";
+    if (intent.faceCardId === null || getFaceCard(intent.faceCardId) === undefined) {
+      return "UNKNOWN_ENTITY";
     }
-    if (intent.dieId === null || intent.slotIndex === null) return "INVALID_TARGET";
-    const die = state.dice[intent.dieId];
-    if (die === undefined) return "UNKNOWN_ENTITY";
-    if (intent.slotIndex < 0 || intent.slotIndex >= die.slots.length) return "INVALID_TARGET";
-    if (subject === "roll" && die.rolledSlotIndex === null) return "INVALID_TARGET";
-    if (die.ownerId !== playerId) return "INVALID_TARGET";
-    if (subject === "die") {
-      if (intent.faceCardId === null || getFaceCard(intent.faceCardId) === undefined) {
-        return "UNKNOWN_ENTITY";
-      }
-    }
-    if (!dieMatchesFighter(state, definition, intent.dieId)) return "INVALID_TARGET";
     return null;
   }
 
@@ -160,17 +128,11 @@ function modifyContextError(
     }
     const replaceFaceId = definition.replaceFaceId;
     if (replaceFaceId !== undefined) {
-      if (intent.rewriteCardInstanceId !== null) {
-        const rewritten = state.cards[intent.rewriteCardInstanceId];
-        if (rewritten === undefined) return "UNKNOWN_ENTITY";
-        if (rewritten.ownerId !== playerId || rewritten.zone !== "hand") return "CARD_NOT_AVAILABLE";
-        return null;
-      }
-      if (intent.dieId === null || intent.slotIndex === null) return "INVALID_TARGET";
-      if (intent.faceCardId !== replaceFaceId) return "INVALID_TARGET";
-      const die = dieForCreature(state, intent.targetCreatureId);
-      if (die === undefined || die.id !== intent.dieId) return "INVALID_TARGET";
-      if (intent.slotIndex < 0 || intent.slotIndex >= die.slots.length) return "INVALID_TARGET";
+      if (intent.rewriteCardInstanceId === null) return "INVALID_TARGET";
+      const rewritten = state.cards[intent.rewriteCardInstanceId];
+      if (rewritten === undefined) return "UNKNOWN_ENTITY";
+      if (rewritten.ownerId !== playerId || rewritten.zone !== "hand") return "CARD_NOT_AVAILABLE";
+      return null;
     }
     return null;
   }
@@ -277,46 +239,6 @@ export function legalModifyPlays(
   }
 
   if (subject === "roll" || subject === "die") {
-    if (player.dieIds.length > 0) {
-      for (const dieId of player.dieIds) {
-        const die = state.dice[dieId];
-        if (die === undefined) continue;
-        const bound = die.boundCreatureId;
-        const who = bound === null ? "Die" : fighterName(state, playerId, bound);
-        if (subject === "roll") {
-          if (die.rolledSlotIndex === null) continue;
-          die.slots.forEach((slot, slotIndex) => {
-            if (slotIndex === die.rolledSlotIndex) return;
-            const face = getFaceCard(slot.faceCardId)?.name ?? "face";
-            accept({
-              ...blankIntent(mode),
-              label: `${who} · ${face}`,
-              dieId,
-              slotIndex,
-            });
-          });
-          continue;
-        }
-        const faces = new Set<FaceCardId>([
-          ...die.slots.map((slot) => slot.faceCardId),
-          ...player.facePool,
-        ]);
-        die.slots.forEach((slot, slotIndex) => {
-          for (const faceCardId of faces) {
-            if (faceCardId === slot.faceCardId) continue;
-            const face = getFaceCard(faceCardId)?.name ?? "face";
-            accept({
-              ...blankIntent(mode),
-              label: `${who} slot ${String(slotIndex + 1)} → ${face}`,
-              dieId,
-              slotIndex,
-              faceCardId,
-            });
-          }
-        });
-      }
-      return choices;
-    }
     const faces = ALL_FACE_IDS;
     for (const cardInstanceId of player.hand) {
       const card = state.cards[cardInstanceId];

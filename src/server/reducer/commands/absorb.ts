@@ -3,7 +3,7 @@ import type { CreatureId, PlayerId, SymbolInstanceId } from "../../model/ids.js"
 import { isAttributeSymbol } from "../../model/symbols.js";
 import { isUnabsorbedPoolSymbol } from "../../rules/symbols.js";
 import { bankAttributeIntoPile } from "../attributeBank.js";
-import { emit, patchDie, type Draft } from "../draft.js";
+import { emit, type Draft } from "../draft.js";
 import { drainResolution, grantShield } from "../resolution.js";
 import { queueAbsorbTriggers } from "../triggers.js";
 
@@ -46,10 +46,6 @@ export function absorbSymbol(
     status: "absorbed",
     absorbedByCreatureId: creatureId,
   };
-
-  if (symbol.sourceDieId !== null) {
-    patchDie(draft, symbol.sourceDieId, { attachedToCreatureId: creatureId });
-  }
 
   emit(draft, {
     type: "symbol-absorbed",

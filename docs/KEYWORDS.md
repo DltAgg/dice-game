@@ -24,7 +24,7 @@ Meter is one shared pool. A card’s play cost, when it has one, is the Meter yo
 
 `[Draw N]` does not attach to a Fighter and does not repeat without a restriction or a condition, unless it is part of a Technique or an Assist. `[Discard N]` puts N cards from your hand into your graveyard. You choose which cards. When a line prints `[Draw N]` and then `[Discard N]`, you draw first.
 
-Timing stays a prefix (`On roll:`, `On attack:`). Never “Whenever…”.
+Timing stays a prefix (`On attack:`). Never “Whenever…”.
 
 ### New tokens
 

@@ -172,7 +172,7 @@ export class HostSession {
       this.state = createMatch({
         matchId: `online-${this.roomCode}`,
         seed: this.seed,
-        config: rulesConfigForLoadout(this.p1.loadout.startingDice.length),
+        config: rulesConfigForLoadout(),
         players: [
           {
             id: P1,
@@ -377,7 +377,7 @@ export class HostSession {
 
     const check = validateLoadout(
       loadout,
-      rulesConfigForLoadout(loadout.startingDice.length),
+      rulesConfigForLoadout(),
     );
     if (!check.ok) {
       return fail(check.reason);

@@ -1,26 +1,17 @@
 import {
   collectLegalBounceCards,
   collectLegalSilenceHosts,
-  diceOf,
   discardTokensInAttributeOrder,
-  eligiblePoolFacesForReforge,
   equipmentOf,
   getCard,
-  isLegalReforgeAssignment,
   legalCreaturesForFilter,
-  legalDiceForFilter,
-  legalDieSlotsForFilter,
-  legalSlotsForReplaceSyntheticFace,
   livingCreaturesOf,
   opponentOf,
   overloadsOf,
-  preferredSlotsForForgeFaces,
   replayableGraveyardTactics,
-  resolveFaceForForge,
   ritualsOf,
   searchableInDeck,
   searchableInGraveyard,
-  type DieId,
   type GameAction,
   type GameState,
   type PlayerId,
@@ -126,78 +117,17 @@ export function pendingCandidates(state: GameState, playerId: PlayerId): readonl
       const { discarded } = discardTokensInAttributeOrder({}, pending.amount);
       return [{ type: "RESOLVE_CHOOSE_ATTRIBUTE_TOKENS", playerId, discarded }];
     }
-    case "forge-faces": {
-      const ownerId =
-        pending.target === "own-die" ? playerId : opponentOf(state, playerId);
-      const faceCardId = resolveFaceForForge(state, playerId);
-      if (faceCardId === null) return [];
-      const actions: GameAction[] = [];
-      for (const die of diceOf(state, ownerId)) {
-        const slotIndexes = preferredSlotsForForgeFaces(die, pending.faces);
-        if (slotIndexes === null) continue;
-        actions.push({
-          type: "RESOLVE_FORGE_FACES",
-          playerId,
-          dieId: die.id,
-          slotIndexes,
-          faceCardId,
-        });
-      }
-      return actions;
-    }
-    case "replace-synthetic-face": {
-      const spec = {
-        faces: pending.faces,
-        attribute: pending.attribute,
-        ...(pending.fromAttribute === undefined ? {} : { fromAttribute: pending.fromAttribute }),
-      };
-      const pool = prefix(
-        eligiblePoolFacesForReforge(state, playerId, pending.attribute),
-        pending.faces,
-      );
-      if (pool.length < pending.faces) return [];
-      const slots = legalSlotsForReplaceSyntheticFace(state, playerId, spec);
-      const byDie = new Map<DieId, number[]>();
-      for (const slot of slots) {
-        const indexes = byDie.get(slot.dieId) ?? [];
-        indexes.push(slot.slotIndex);
-        byDie.set(slot.dieId, indexes);
-      }
-      const actions: GameAction[] = [];
-      for (const [dieId, indexes] of byDie) {
-        if (indexes.length < pending.faces) continue;
-        const slotIndexes = indexes.slice(0, pending.faces);
-        if (!isLegalReforgeAssignment(state, playerId, spec, dieId, slotIndexes, pool)) {
-          continue;
-        }
-        actions.push({
-          type: "RESOLVE_REPLACE_SYNTHETIC_FACE",
-          playerId,
-          dieId,
-          slotIndexes,
-          faceCardIds: pool,
-        });
-      }
-      return actions;
-    }
+    case "forge-faces":
+    case "replace-synthetic-face":
+      return [];
     case "choose-effect-mode":
       return pending.modes.map((_, modeIndex) => ({
         type: "RESOLVE_CHOOSE_EFFECT_MODE" as const,
         playerId,
         modeIndex,
       }));
-    case "choose-die": {
-      const legal = legalDiceForFilter(state, playerId, pending.filter);
-      const actions: GameAction[] = legal.map((dieId) => ({
-        type: "RESOLVE_CHOOSE_DIE" as const,
-        playerId,
-        dieId,
-      }));
-      if (pending.optional === true) {
-        actions.push({ type: "RESOLVE_CHOOSE_DIE", playerId, dieId: null });
-      }
-      return actions;
-    }
+    case "choose-die":
+      return [];
     case "convert-symbols":
       return [{ type: "RESOLVE_CONVERT_SYMBOLS", playerId, replacements: [] }];
     case "copy-pool-symbol": {
@@ -247,25 +177,8 @@ export function pendingCandidates(state: GameState, playerId: PlayerId): readonl
         },
       ];
     }
-    case "mind-control": {
-      const opponentId = opponentOf(state, playerId);
-      const faceCardIds: GameAction[] = [];
-      for (const die of diceOf(state, opponentId)) {
-        for (const slot of die.slots) {
-          const has = Object.values(state.cards).some(
-            (card) => card.zone === "overload" && card.attachedToFaceCardId === slot.faceCardId,
-          );
-          if (!has) continue;
-          faceCardIds.push({
-            type: "RESOLVE_MIND_CONTROL",
-            playerId,
-            mode: "strip-one-face",
-            faceCardIds: [slot.faceCardId],
-          });
-        }
-      }
-      return faceCardIds;
-    }
+    case "mind-control":
+      return [];
     case "split-damage": {
       const opponentId = opponentOf(state, playerId);
       const targetId = livingCreaturesOf(state, opponentId)[0]?.id;
@@ -280,33 +193,8 @@ export function pendingCandidates(state: GameState, playerId: PlayerId): readonl
           ];
     }
     case "optional-reroll":
-      return [
-        { type: "RESOLVE_OPTIONAL_REROLL", playerId, accept: false },
-        { type: "RESOLVE_OPTIONAL_REROLL", playerId, accept: true },
-      ];
-    case "choose-die-slot": {
-      const legal = legalDieSlotsForFilter(state, playerId, pending.filter, {
-        ...(pending.contextDieId === undefined ? {} : { contextDieId: pending.contextDieId }),
-        ...(pending.excludedSlotIndex === undefined
-          ? {}
-          : { excludedSlotIndex: pending.excludedSlotIndex }),
-      });
-      const actions: GameAction[] = legal.map((slot) => ({
-        type: "RESOLVE_CHOOSE_DIE_SLOT" as const,
-        playerId,
-        dieId: slot.dieId,
-        slotIndex: slot.slotIndex,
-      }));
-      if (pending.optional === true) {
-        actions.push({
-          type: "RESOLVE_CHOOSE_DIE_SLOT",
-          playerId,
-          dieId: null,
-          slotIndex: null,
-        });
-      }
-      return actions;
-    }
+    case "choose-die-slot":
+      return [];
     case "choose-pool-symbol":
       return pending.eligibleSymbolIds.map((symbolId) => ({
         type: "RESOLVE_CHOOSE_POOL_SYMBOL" as const,
@@ -314,10 +202,7 @@ export function pendingCandidates(state: GameState, playerId: PlayerId): readonl
         symbolId,
       }));
     case "optional-overcharge":
-      return [
-        { type: "RESOLVE_OPTIONAL_OVERCHARGE", playerId, accept: false },
-        { type: "RESOLVE_OPTIONAL_OVERCHARGE", playerId, accept: true },
-      ];
+      return [];
     case "optional-bonus-attack":
       return [{ type: "RESOLVE_OPTIONAL_BONUS_ATTACK", playerId, accept: false }];
     case "choose-silence-host":

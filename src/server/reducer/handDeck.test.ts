@@ -6,7 +6,7 @@ import { advance } from "../reducer/reduce.js";
 import { graveyardOf, handOf, ritualsOf } from "../rules/cards.js";
 import { validateLoadout, validateTacticsDeck } from "../rules/loadout.js";
 import { asTestCreatureId, testCard } from "../testing/fixtures/builders.js";
-import { TEST_FACE_DECK, TEST_SQUAD, TEST_STARTING_DICE } from "../testing/fixtures/kit.js";
+import { TEST_SQUAD } from "../testing/fixtures/kit.js";
 import {
   expectOk,
   handCardIdAt,
@@ -167,8 +167,6 @@ describe("hand, deck, and lifecycle", () => {
     const config = { ...DEFAULT_RULES_CONFIG, deckMinCards: 0 };
     const shared = {
       squad: TEST_SQUAD,
-      faceDeck: TEST_FACE_DECK,
-      startingDice: TEST_STARTING_DICE,
     };
     expect(validateLoadout({ ...shared, deck: [PRESSURE, OTHER] }, config).ok).toBe(true);
     expect(validateLoadout({ ...shared, deck: [OTHER, OTHER] }, config).ok).toBe(true);

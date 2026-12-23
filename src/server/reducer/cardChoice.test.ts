@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { DieState } from "../model/dice.js";
-import type { DieId } from "../model/ids.js";
 import type { GameState } from "../model/state.js";
 import { equipmentOf, graveyardOf, overloadsOf } from "../rules/cards.js";
 import { createDraft } from "./draft.js";
@@ -44,27 +42,6 @@ const actionsFor = (playerId: typeof P1 | typeof P2, cards: Parameters<typeof wi
     playerId,
   );
 
-function dieIdOf(state: GameState, playerId: typeof P1 | typeof P2, index = 0): DieId {
-  const id = state.players[playerId]?.dieIds[index];
-  if (id === undefined) throw new Error("die");
-  return id;
-}
-
-function installFace(
-  state: GameState,
-  playerId: typeof P1 | typeof P2,
-): GameState {
-  const dieId = dieIdOf(state, playerId);
-  const die = state.dice[dieId];
-  if (die === undefined) throw new Error("die");
-  const slots = die.slots.map((slot: DieState["slots"][number], index) =>
-    index === 0
-      ? { ...slot, faceCardId: TEST_SYNTHETIC_MECHANICAL_A, faceCardOwnerId: playerId }
-      : slot,
-  );
-  return { ...state, dice: { ...state.dice, [dieId]: { ...die, slots } } };
-}
-
 function attachP2Equipment(): GameState {
   const ready = actionsFor(P2, [EQUIP.id]);
   const bearerId = creatureIdAt(ready, P2, 0);
@@ -75,20 +52,6 @@ function attachP2Equipment(): GameState {
         playerId: P2,
         cardInstanceId: handCardIdAt(ready, P2, 0),
         declaredTargetCreatureId: bearerId,
-      }),
-    ),
-  );
-}
-
-function attachP2Overload(): GameState {
-  const ready = installFace(actionsFor(P2, [OVERLOAD.id]), P2);
-  return resolveOpenChain(
-    expectOk(
-      advance(ready, {
-        type: "PLAY_CARD",
-        playerId: P2,
-        cardInstanceId: handCardIdAt(ready, P2, 0),
-        declaredFaceCardId: TEST_SYNTHETIC_MECHANICAL_A,
       }),
     ),
   );
@@ -171,29 +134,24 @@ describe("choose-opponent-equipment / choose-opponent-overload", () => {
     if (!denied.ok) expect(denied.error).toBe("INVALID_CHOICE");
   });
 
-  it("opens choose-overload for an opposing attached piece and destroys it", () => {
-    const attached = attachP2Overload();
-    const [overloadId] = overloadsOf(attached, P2).map((card) => card.id);
-    if (overloadId === undefined) throw new Error("overload");
+  it("cannot attach an overload, so choose-overload has nothing to destroy", () => {
+    const ready = actionsFor(P2, [OVERLOAD.id]);
+    const attached = advance(ready, {
+      type: "PLAY_CARD",
+      playerId: P2,
+      cardInstanceId: handCardIdAt(ready, P2, 0),
+      declaredFaceCardId: TEST_SYNTHETIC_MECHANICAL_A,
+    });
+    expect(attached.ok).toBe(false);
+    expect(overloadsOf(ready, P2)).toHaveLength(0);
 
-    const draft = createDraft(withActivePlayer(attached, P1));
+    const draft = createDraft(withPhase(newMatch(), "actions"));
     pushEffect(draft, P1, {
       type: "destroy-overload",
       target: { kind: "choose-opponent-overload" },
     }, null, null);
     drainResolution(draft);
-
-    expect(draft.pendingDecision?.type).toBe("choose-overload");
-
-    const after = expectOk(
-      advance(draft, {
-        type: "RESOLVE_CHOOSE_OVERLOAD",
-        playerId: P1,
-        cardInstanceId: overloadId,
-      }),
-    );
-    expect(overloadsOf(after, P2)).toHaveLength(0);
-    expect(graveyardOf(after, P2).some((card) => card.id === overloadId)).toBe(true);
+    expect(draft.pendingDecision).toBeNull();
   });
 
   it("whiffs choose-opponent-overload when the opponent has no overload", () => {

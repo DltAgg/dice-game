@@ -106,24 +106,12 @@ export interface ChainLink {
 }
 
 /**
- * Bible §16's turn flow. Two of its steps are not phases here:
- *
- * "Generate Symbols" involves no player decision, so it resolves inside
- * ROLL_DICE and appears in the log as its own events. "End Turn" is the
- * END_TURN action rather than a phase, because a phase offering exactly one
- * legal move is noise rather than a decision point.
- *
- * Turn phases are `roll` and `actions` only — banking happens during actions.
- * `ROLL_DICE` stays in `roll`. The active player may reroll their own dice
- * once; that reroll enters `actions`. Skipping the reroll is `ADVANCE_PHASE`.
- * Rolled pips, Shield absorb onto a creature, attacks, plays, forges, and
- * ready-ritual activates all share that actions window.
- * Unabsorbed pool symbols stay absorbable until used or the turn ends.
- * Rituals cannot activate during roll.
+ * Turn flow. "End Turn" is the END_TURN action rather than a phase.
+ * The turn phase is `actions`. There is no roll and no reroll.
  */
-export type TurnPhase = "roll" | "actions";
+export type TurnPhase = "actions";
 
-export const TURN_PHASE_ORDER: readonly TurnPhase[] = ["roll", "actions"];
+export const TURN_PHASE_ORDER: readonly TurnPhase[] = ["actions"];
 
 export type MatchStatus = "in-progress" | "finished";
 /**

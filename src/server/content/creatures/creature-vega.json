@@ -19,14 +19,6 @@
       "target": { "kind": "declared-target" }
     }
   ],
-  "baseDie": [
-    "face-jab",
-    "face-quick-grab",
-    "face-flash-kick",
-    "face-dash",
-    "face-dash",
-    "face-blitz-rush"
-  ],
   "techniques": [
     {
       "id": "technique-vega-step-jab",

@@ -1,9 +1,7 @@
 import { getCard } from "../content/cards.js";
 import { getCreatureDefinition } from "../content/creatures.js";
-import { getFaceCard } from "../content/faces.js";
 import type {
   CreatureChoiceFilter,
-  DieChoiceFilter,
   EffectDefinition,
   TargetSelector,
 } from "../model/effects.js";
@@ -27,29 +25,15 @@ import { starterStrikeAmount } from "../rules/starterGuard.js";
 import { whileShowingTotals } from "../rules/whileShowing.js";
 import { replayableGraveyardTactics, searchableInGraveyard } from "../rules/cards.js";
 import { livingCreaturesOf, opponentOf } from "../rules/creatures.js";
-import {
-  countInstalledCopies,
-  hasLegalForgeFacesChoice,
-  overwrittenSlot,
-  returnFaceToPoolIfOrphaned,
-  slotCannotBeReplacedByForge,
-  takeFaceFromPool,
-  withForgeLockResetOnInstall,
-} from "../rules/faces.js";
-import {
-  chooseEffectModeResolution,
-  hasLegalReplaceSyntheticFaceChoice,
-} from "../rules/reforge.js";
+import { chooseEffectModeResolution } from "../rules/reforge.js";
 import {
   legalCreaturesForFilter,
-  legalDiceForFilter,
-  legalDieSlotsForFilter,
   choiceFilterForSelector,
   livingCreaturesForMultiSelector,
 } from "../rules/targets.js";
 import { chainAttackTargetId, isRitualNegatableLinkKind, linkMatchesNegateCard } from "./chain.js";
 import { bankAttributeIntoPile } from "./attributeBank.js";
-import { emit, nextInstanceId, patchCreature, patchDie, patchPlayer, type Draft } from "./draft.js";
+import { emit, nextInstanceId, patchCreature, type Draft } from "./draft.js";
 import { fireOnDealDamage, fireOnTakeDamageEffects, fireOnToxinDamage, applyOnTakeDamageReduce } from "./triggers.js";
 import { grantMeterFromStrike, spendMeter } from "./meter.js";
 import { checkVictory, promoteOnKo } from "./victory.js";
@@ -58,7 +42,6 @@ import {
   tryOpenOpposingCardChoice,
 } from "./cardChoice.js";
 import { applyBounce } from "./bounceApply.js";
-import { applyDesynthesize } from "./desynthesize.js";
 import { applySilence } from "./silenceApply.js";
 import { tryOpenEffectChoice } from "./effectChoiceOpeners.js";
 import {
@@ -69,14 +52,11 @@ import {
   searchableDeckCards,
   setCreaturePosition,
   swapCreaturePositions,
-  clearOverchargeOnFace,
-  clearOverloadsOnFace,
 } from "./zones.js";
 import { AstCompiler } from "../ast/compiler.js";
 import { AstExecutor } from "../ast/executor.js";
 import { AstValidator } from "../ast/validator.js";
 import { createGenericRegistry } from "../ast/opcodes/generic.js";
-import { refireShownFaceRollEffects } from "./commands/shownFace.js";
 import { beginTagOut } from "./commands/tagOut.js";
 
 /**
@@ -598,18 +578,8 @@ function applyEffectBody(draft: Draft, pending: PendingEffect): boolean {
       });
       return true;
     }
-    case "optional-overcharge": {
-      if (pending.sourceDieId === null || pending.sourceSlotIndex === null) return false;
-      draft.pendingDecision = {
-        type: "optional-overcharge",
-        controllerId: pending.controllerId,
-        symbol: effect.symbol,
-        amount: effect.amount,
-        dieId: pending.sourceDieId,
-        slotIndex: pending.sourceSlotIndex,
-      };
-      return true;
-    }
+    case "optional-overcharge":
+      return false;
     case "destroy-equipment": {
       if (
         effect.target.kind === "declared-equipment" ||
@@ -759,7 +729,7 @@ function applyEffectBody(draft: Draft, pending: PendingEffect): boolean {
     case "bounce":
       return applyBounce(draft, pending, effect);
     case "desynthesize":
-      return applyDesynthesize(draft, pending, effect);
+      return false;
     case "reduce-damage": {
       const attackTargetId = resolveTarget(draft, pending, { kind: "chain-attack-target" });
       if (attackTargetId === null) return false;
@@ -803,60 +773,9 @@ function applyEffectBody(draft: Draft, pending: PendingEffect): boolean {
       };
       return false;
     }
-    case "forge-faces": {
-      if (
-        !hasLegalForgeFacesChoice(
-          draft,
-          pending.controllerId,
-          effect.faces,
-          effect.target,
-        )
-      ) {
-        return false;
-      }
-      draft.pendingDecision = {
-        type: "forge-faces",
-        controllerId: pending.controllerId,
-        faces: effect.faces,
-        attribute: effect.attribute,
-        target: effect.target,
-        ...effectChoiceSource(draft, pending),
-      };
-      emit(draft, {
-        type: "forge-faces-started",
-        playerId: pending.controllerId,
-        faces: effect.faces,
-        attribute: effect.attribute,
-        target: effect.target,
-      });
-      return true;
-    }
-    case "replace-synthetic-face": {
-      const spec = {
-        faces: effect.faces,
-        attribute: effect.attribute,
-        ...(effect.fromAttribute !== undefined ? { fromAttribute: effect.fromAttribute } : {}),
-      };
-      if (!hasLegalReplaceSyntheticFaceChoice(draft, pending.controllerId, spec)) {
-        return false;
-      }
-      draft.pendingDecision = {
-        type: "replace-synthetic-face",
-        controllerId: pending.controllerId,
-        faces: effect.faces,
-        attribute: effect.attribute,
-        ...(effect.fromAttribute !== undefined ? { fromAttribute: effect.fromAttribute } : {}),
-        ...effectChoiceSource(draft, pending),
-      };
-      emit(draft, {
-        type: "replace-synthetic-face-started",
-        playerId: pending.controllerId,
-        faces: effect.faces,
-        attribute: effect.attribute,
-        ...(effect.fromAttribute !== undefined ? { fromAttribute: effect.fromAttribute } : {}),
-      });
-      return true;
-    }
+    case "forge-faces":
+    case "replace-synthetic-face":
+      return false;
     case "reposition-creature": {
       const targetId = resolveTarget(draft, pending, effect.target);
       if (targetId === null) return false;
@@ -923,13 +842,8 @@ function applyEffectBody(draft: Draft, pending: PendingEffect): boolean {
       }
       return false;
     }
-    case "retain-die": {
-      if (pending.sourceDieId !== null) {
-        applyRetainDieFromEffect(draft, pending.controllerId, pending.sourceDieId);
-        return false;
-      }
-      return openDieChoice(draft, pending, "owned-retainable", false);
-    }
+    case "retain-die":
+      return false;
     case "convert-symbols": {
       const eligible = poolSymbols(draft, pending.controllerId)
         .filter((symbol) => (effect.sourceOnly === true ? symbol.sourceDieId === pending.sourceDieId : true))
@@ -1065,88 +979,13 @@ function applyEffectBody(draft: Draft, pending: PendingEffect): boolean {
       };
       return true;
     }
-    case "mind-control": {
-      const opponentId = opponentOf(draft, pending.controllerId);
-      const overloaded = new Set<string>();
-      for (const die of Object.values(draft.dice)) {
-        if (die.ownerId !== opponentId) continue;
-        for (const slot of die.slots) {
-          const has = Object.values(draft.cards).some(
-            (card) => card.zone === "overload" && card.attachedToFaceCardId === slot.faceCardId,
-          );
-          if (has) overloaded.add(slot.faceCardId);
-        }
-      }
-      if (overloaded.size === 0) return false;
-      draft.pendingDecision = {
-        type: "mind-control",
-        controllerId: pending.controllerId,
-        ...effectChoiceSource(draft, pending),
-      };
-      return true;
-    }
-    case "extermination": {
-      if (pending.sourceDieId !== null) {
-        const consumed = consumeSyntheticCorruptionOnDie(draft, pending.sourceDieId);
-        if (consumed <= 0) return false;
-        draft.pendingDecision = {
-          type: "split-damage",
-          controllerId: pending.controllerId,
-          amount: consumed * 2,
-          maxTargets: 2,
-          attackerId: null,
-          range: true,
-          sourceCreatureId: pending.sourceCreatureId,
-          ignoreShield: 0,
-          thenEffects: [],
-        };
-        return true;
-      }
-      return openDieChoice(draft, pending, "any-synthetic-corruption", false);
-    }
-    case "reapply-die-modifiers": {
-      if (pending.sourceDieId !== null) {
-        fireDieModifiers(draft, pending.controllerId, pending.sourceDieId);
-        return false;
-      }
-      return openDieChoice(draft, pending, "owned-rolled", false);
-    }
-    case "copy-other-die-face": {
-      applyCopyOtherDieFace(draft, pending);
+    case "mind-control":
+    case "extermination":
+    case "reapply-die-modifiers":
+    case "copy-other-die-face":
+    case "optional-reroll-die":
+    case "add-pestilence-counter":
       return false;
-    }
-    case "optional-reroll-die": {
-      if (pending.sourceDieId === null) {
-        return openDieChoice(draft, pending, "owned-rolled", false);
-      }
-      const die = draft.dice[pending.sourceDieId];
-      if (die === undefined || die.rolledSlotIndex === null) return false;
-      const player = draft.players[pending.controllerId];
-      if (player === undefined) return false;
-      if (effect.oncePerTurn === true) {
-        const key = `optional-reroll`;
-        if (player.spentOncePerTurnKeys.includes(key)) return false;
-        patchPlayer(draft, pending.controllerId, {
-          spentOncePerTurnKeys: [...player.spentOncePerTurnKeys, key],
-        });
-      }
-      const faceCardId = die.slots[die.rolledSlotIndex]?.faceCardId;
-      if (faceCardId === undefined) return false;
-      draft.pendingDecision = {
-        type: "optional-reroll",
-        controllerId: pending.controllerId,
-        dieId: die.id,
-        faceCardId,
-        ...(effect.sameFaceAllyDamage !== undefined
-          ? { sameFaceAllyDamage: effect.sameFaceAllyDamage }
-          : {}),
-      };
-      return true;
-    }
-    case "add-pestilence-counter": {
-      applyPestilenceCounter(draft, pending);
-      return false;
-    }
     case "arm-toxin-receive-cap": {
       applyToTargets(draft, pending, effect.target, (targetId) => {
         patchCreature(draft, targetId, { toxinReceiveCapRemaining: effect.amount });
@@ -1239,26 +1078,13 @@ function applyEffectBody(draft: Draft, pending: PendingEffect): boolean {
 }
 
 function openDieSlotChoice(
-  draft: Draft,
-  pending: PendingEffect,
-  filter: import("../model/effects.js").DieSlotChoiceFilter,
-  optional: boolean,
-  context?: { readonly contextDieId?: DieId; readonly excludedSlotIndex?: number },
+  _draft: Draft,
+  _pending: PendingEffect,
+  _filter: import("../model/effects.js").DieSlotChoiceFilter,
+  _optional: boolean,
+  _context?: { readonly contextDieId?: DieId; readonly excludedSlotIndex?: number },
 ): boolean {
-  const legal = legalDieSlotsForFilter(draft, pending.controllerId, filter, context);
-  if (legal.length === 0) return false;
-  draft.pendingDecision = {
-    type: "choose-die-slot",
-    controllerId: pending.controllerId,
-    filter,
-    optional,
-    ...(context?.contextDieId !== undefined ? { contextDieId: context.contextDieId } : {}),
-    ...(context?.excludedSlotIndex !== undefined
-      ? { excludedSlotIndex: context.excludedSlotIndex }
-      : {}),
-    deferred: pending,
-  };
-  return true;
+  return false;
 }
 
 /**
@@ -1266,52 +1092,12 @@ function openDieSlotChoice(
  * Returns true when another pending was opened (Infection spread step 2).
  */
 export function applyDieSlotChoice(
-  draft: Draft,
-  pending: PendingEffect,
-  dieId: DieId,
-  slotIndex: number,
+  _draft: Draft,
+  _pending: PendingEffect,
+  _dieId: DieId,
+  _slotIndex: number,
 ): boolean {
-  const effect = pending.effect;
-  switch (effect.type) {
-    case "add-corruption-marker":
-      addCorruptionMarker(draft, dieId, slotIndex, effect.amount);
-      return false;
-    case "lock-corrupted-face-resource":
-      lockFaceResource(draft, dieId, slotIndex);
-      return false;
-    case "spread-corruption-marker":
-      return openDieSlotChoice(
-        draft,
-        { ...pending, effect: { type: "add-corruption-marker", amount: 1 } },
-        "same-die-other-slot",
-        false,
-        { contextDieId: dieId, excludedSlotIndex: slotIndex },
-      );
-    case "suppress-opposing-natural-inherent":
-      setSuppressInherentNextRoll(draft, dieId, slotIndex);
-      return false;
-    case "strip-corrupted-face-unusable-symbol": {
-      const die = draft.dice[dieId];
-      const ownerId = die?.ownerId ?? pending.controllerId;
-      stripFaceToShield(draft, dieId, slotIndex, ownerId);
-      createSymbol(draft, pending.controllerId, "corruption", "available", "effect", {
-        usable: false,
-      });
-      return false;
-    }
-    case "copy-appeared-synthetic-onroll": {
-      const faceCardId = draft.dice[dieId]?.slots[slotIndex]?.faceCardId;
-      if (faceCardId === undefined) return false;
-      const face = getFaceCard(faceCardId);
-      if (face === undefined) return false;
-      for (const child of [...face.onRoll].reverse()) {
-        pushEffect(draft, pending.controllerId, child, null, null, null, dieId, slotIndex);
-      }
-      return false;
-    }
-    default:
-      return false;
-  }
+  return false;
 }
 
 export function applyPoolSymbolWildcard(
@@ -1344,17 +1130,14 @@ export function applyRemoveToxinForDamage(
 }
 
 export function applyOptionalOverchargeAccept(
-  draft: Draft,
-  controllerId: PlayerId,
-  symbol: SymbolType,
-  amount: number,
-  dieId: DieId,
-  slotIndex: number,
+  _draft: Draft,
+  _controllerId: PlayerId,
+  _symbol: SymbolType,
+  _amount: number,
+  _dieId: DieId,
+  _slotIndex: number,
 ): void {
-  for (let i = 0; i < amount; i += 1) {
-    createSymbol(draft, controllerId, symbol, "available", "effect");
-  }
-  setSuppressInherentNextRoll(draft, dieId, slotIndex);
+  return;
 }
 
 function applyReposition(
@@ -1396,114 +1179,6 @@ function applyReposition(
     filter: "allied-frontline",
   });
   return true;
-}
-
-function openDieChoice(
-  draft: Draft,
-  pending: PendingEffect,
-  filter: DieChoiceFilter,
-  optional: boolean,
-): boolean {
-  if (legalDiceForFilter(draft, pending.controllerId, filter).length === 0) return false;
-  draft.pendingDecision = {
-    type: "choose-die",
-    controllerId: pending.controllerId,
-    filter,
-    optional,
-    deferred: pending,
-  };
-  return true;
-}
-
-export function applyRetainDieFromEffect(draft: Draft, playerId: PlayerId, dieId: DieId): void {
-  const die = draft.dice[dieId];
-  if (die === undefined || die.ownerId !== playerId) return;
-  if (die.rolledSlotIndex === null || die.stunMarkers > 0) return;
-  if (die.retained) return;
-  patchDie(draft, dieId, { retained: true });
-  emit(draft, { type: "die-retained", dieId, playerId });
-}
-
-export function fireDieModifiers(
-  draft: Draft,
-  controllerId: PlayerId,
-  dieId: DieId,
-): void {
-  const die = draft.dice[dieId];
-  const slotIndex = die?.rolledSlotIndex;
-  if (die === undefined || slotIndex === null || slotIndex === undefined) return;
-  refireShownFaceRollEffects(draft, controllerId, dieId, slotIndex);
-}
-
-function applyCopyOtherDieFace(draft: Draft, pending: PendingEffect): void {
-  const ownDice = draft.players[pending.controllerId]?.dieIds ?? [];
-  const otherId = ownDice.find((id) => id !== pending.sourceDieId);
-  if (otherId === undefined) return;
-  fireDieModifiers(draft, pending.controllerId, otherId);
-}
-
-function applyPestilenceCounter(draft: Draft, pending: PendingEffect): void {
-  if (pending.sourceDieId === null || pending.sourceSlotIndex === null) return;
-  const die = draft.dice[pending.sourceDieId];
-  if (die === undefined) return;
-  const slot = die.slots[pending.sourceSlotIndex];
-  if (slot === undefined) return;
-  const spreading = getFaceCard(slot.faceCardId);
-  const threshold = spreading?.pestilenceSpreadAt;
-  const spreadingId = slot.faceCardId;
-  const ownerId = slot.faceCardOwnerId;
-  const next = (slot.pestilenceCounters ?? 0) + 1;
-  const slots = die.slots.map((candidate) =>
-    candidate.index === slot.index ? { ...candidate, pestilenceCounters: next } : candidate,
-  );
-  patchDie(draft, die.id, { slots });
-  if (threshold === undefined || next < threshold) return;
-
-  const reset = (draft.dice[die.id]?.slots ?? []).map((candidate) =>
-    candidate.index === slot.index ? { ...candidate, pestilenceCounters: 0 } : candidate,
-  );
-  patchDie(draft, die.id, { slots: reset });
-
-  const adjacent = [slot.index - 1, slot.index + 1].filter(
-    (index) => die.slots[index] !== undefined,
-  );
-  const alreadyInstalled = countInstalledCopies(draft, spreadingId, ownerId) > 0;
-  const inPool = (draft.players[ownerId]?.facePool ?? []).includes(spreadingId);
-  if (!alreadyInstalled && !inPool) return;
-
-  for (const index of adjacent) {
-    const current = draft.dice[die.id];
-    if (current === undefined) return;
-    const target = current.slots[index];
-    if (target === undefined || slotCannotBeReplacedByForge(target)) continue;
-    if (!alreadyInstalled && !takeFaceFromPool(draft, ownerId, spreadingId)) {
-      return;
-    }
-    const displaced = current.slots[index];
-    const nextSlots = withForgeLockResetOnInstall(
-      current.slots.map((candidate) =>
-        candidate.index === index ? overwrittenSlot(candidate, spreadingId, ownerId) : candidate,
-      ),
-      spreadingId,
-    );
-    patchDie(draft, die.id, { slots: nextSlots });
-    if (displaced !== undefined) {
-      returnFaceToPoolIfOrphaned(draft, displaced.faceCardId, displaced.faceCardOwnerId);
-      if (countInstalledCopies(draft, displaced.faceCardId, displaced.faceCardOwnerId) === 0) {
-        clearOverloadsOnFace(draft, displaced.faceCardId, displaced.faceCardOwnerId);
-        clearOverchargeOnFace(draft, displaced.faceCardId, displaced.faceCardOwnerId);
-      }
-    }
-    emit(draft, {
-      type: "face-forged",
-      playerId: ownerId,
-      cardInstanceId: null,
-      dieId: die.id,
-      slotIndex: index,
-      faceCardId: spreadingId,
-    });
-    return;
-  }
 }
 
 /** There is no Shield face to leave behind, so this does not remove faces. */
@@ -1635,50 +1310,24 @@ export function applyToxin(draft: Draft, creatureId: CreatureId, amount: number)
 }
 
 export function addCorruptionMarker(
-  draft: Draft,
-  dieId: DieId,
-  slotIndex: number,
-  amount: number,
+  _draft: Draft,
+  _dieId: DieId,
+  _slotIndex: number,
+  _amount: number,
 ): void {
-  const die = draft.dice[dieId];
-  if (die === undefined || amount <= 0) return;
-  const slots = die.slots.map((slot) => {
-    if (slot.index !== slotIndex) return slot;
-    return {
-      ...slot,
-      corruptionMarkers: (slot.corruptionMarkers ?? 0) + amount,
-    };
-  });
-  patchDie(draft, dieId, { slots });
+  return;
 }
 
-export function lockFaceResource(draft: Draft, dieId: DieId, slotIndex: number): void {
-  const die = draft.dice[dieId];
-  if (die === undefined) return;
-  const slots = die.slots.map((slot) =>
-    slot.index === slotIndex ? { ...slot, resourceLockedThisTurn: true } : slot,
-  );
-  patchDie(draft, dieId, { slots });
-  if (die.rolledSlotIndex === slotIndex) {
-    for (const symbol of Object.values(draft.symbols)) {
-      if (symbol.sourceDieId !== dieId) continue;
-      if (symbol.status !== "rolled" && symbol.status !== "available") continue;
-      draft.symbols[symbol.id] = { ...symbol, usable: false };
-    }
-  }
+export function lockFaceResource(_draft: Draft, _dieId: DieId, _slotIndex: number): void {
+  return;
 }
 
 export function setSuppressInherentNextRoll(
-  draft: Draft,
-  dieId: DieId,
-  slotIndex: number,
+  _draft: Draft,
+  _dieId: DieId,
+  _slotIndex: number,
 ): void {
-  const die = draft.dice[dieId];
-  if (die === undefined) return;
-  const slots = die.slots.map((slot) =>
-    slot.index === slotIndex ? { ...slot, suppressInherentNextRoll: true } : slot,
-  );
-  patchDie(draft, dieId, { slots });
+  return;
 }
 
 /** There is no Shield face to install, so the slot stays. */
@@ -1691,34 +1340,12 @@ export function stripFaceToShield(
   return;
 }
 
-export function clearResourceLocks(draft: Draft): void {
-  for (const die of Object.values(draft.dice)) {
-    let changed = false;
-    const slots = die.slots.map((slot) => {
-      if (slot.resourceLockedThisTurn !== true) return slot;
-      changed = true;
-      return { ...slot, resourceLockedThisTurn: false };
-    });
-    if (changed) patchDie(draft, die.id, { slots });
-  }
+export function clearResourceLocks(_draft: Draft): void {
+  return;
 }
 
-/**
- * Decrement remaining forge-lock on dice owned by `ownerId` (that player's
- * turn just ended). Floor 0. Opponent-owned dice are not ticked.
- */
-export function tickForgeLocksForOwner(draft: Draft, ownerId: PlayerId): void {
-  for (const die of Object.values(draft.dice)) {
-    if (die.ownerId !== ownerId) continue;
-    let changed = false;
-    const slots = die.slots.map((slot) => {
-      const remaining = slot.forgeLockRemaining ?? 0;
-      if (remaining <= 0) return slot;
-      changed = true;
-      return { ...slot, forgeLockRemaining: remaining - 1 };
-    });
-    if (changed) patchDie(draft, die.id, { slots });
-  }
+export function tickForgeLocksForOwner(_draft: Draft, _ownerId: PlayerId): void {
+  return;
 }
 
 export function clearToxinReceiveCapsForOwner(draft: Draft, ownerId: PlayerId): void {
@@ -1896,12 +1523,8 @@ export function healCreature(draft: Draft, creatureId: CreatureId, amount: numbe
  * removes it from engine resolution for the turn regardless of what happens
  * to the creature afterwards.
  */
-function releaseDiceHeldBy(draft: Draft, creatureId: CreatureId): void {
-  for (const die of Object.values(draft.dice)) {
-    if (die.attachedToCreatureId === creatureId) {
-      draft.dice[die.id] = { ...die, attachedToCreatureId: null };
-    }
-  }
+function releaseDiceHeldBy(_draft: Draft, _creatureId: CreatureId): void {
+  return;
 }
 
 /**

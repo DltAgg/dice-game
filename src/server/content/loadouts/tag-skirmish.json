@@ -56,47 +56,5 @@
       "cardId": "card-air-launcher",
       "copies": 2
     }
-  ],
-  "faceDeck": [
-    "face-jab",
-    "face-quick-grab",
-    "face-flash-kick",
-    "face-dash",
-    "face-blitz-rush",
-    "face-power-grab",
-    "face-lariat",
-    "face-boot-kick",
-    "face-heavy",
-    "face-bull-rush",
-    "face-projectile",
-    "face-focus",
-    "face-crescent",
-    "face-forward-rush"
-  ],
-  "startingDice": [
-    [
-      "face-jab",
-      "face-quick-grab",
-      "face-flash-kick",
-      "face-dash",
-      "face-dash",
-      "face-blitz-rush"
-    ],
-    [
-      "face-power-grab",
-      "face-power-grab",
-      "face-lariat",
-      "face-boot-kick",
-      "face-heavy",
-      "face-bull-rush"
-    ],
-    [
-      "face-projectile",
-      "face-projectile",
-      "face-focus",
-      "face-focus",
-      "face-crescent",
-      "face-forward-rush"
-    ]
   ]
 }

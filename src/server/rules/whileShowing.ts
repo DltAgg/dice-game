@@ -1,10 +1,7 @@
-import { getFaceCard } from "../content/faces.js";
 import type { WhileShowingModifier } from "../model/dice.js";
 import type { PlayerId } from "../model/ids.js";
 import type { GameState } from "../model/state.js";
 import type { Draft } from "../reducer/draft.js";
-import { diceOf } from "./dice.js";
-import { isSlotSilenced } from "./silence.js";
 
 export type WhileShowingTotals = {
   readonly pierce: number;
@@ -53,26 +50,10 @@ export function sumWhileShowingModifiers(
   return { pierce, empower, playDiscount, forgeDiscount, reduce };
 }
 
-/**
- * Continuous stance from currently showing faces (`rolledSlotIndex`).
- * Holder voice: modifiers apply to the **die owner**. Silenced slots skip.
- * Not a StandingTrigger event.
- */
+/** Showing faces are not part of this match. */
 export function whileShowingTotals(
-  state: GameState | Draft,
-  playerId: PlayerId,
+  _state: GameState | Draft,
+  _playerId: PlayerId,
 ): WhileShowingTotals {
-  const collected: WhileShowingModifier[] = [];
-  for (const die of diceOf(state as GameState, playerId)) {
-    const slotIndex = die.rolledSlotIndex;
-    if (slotIndex === null) continue;
-    if (isSlotSilenced(state as GameState, die.id, slotIndex)) continue;
-    const faceCardId = die.slots[slotIndex]?.faceCardId;
-    if (faceCardId === undefined) continue;
-    const face = getFaceCard(faceCardId);
-    if (face === undefined || face.whileShowing === undefined) continue;
-    collected.push(...face.whileShowing);
-  }
-  if (collected.length === 0) return EMPTY;
-  return sumWhileShowingModifiers(collected);
+  return EMPTY;
 }

@@ -150,13 +150,6 @@ describe("tag-fighter metrics", () => {
     );
     expect(ended?.delta.endSequences).toBe(1);
 
-    const skipped = noteFightingAction(
-      turn(),
-      { type: "ADVANCE_PHASE", playerId: "p1" } as GameAction,
-      "roll",
-    );
-    expect(skipped?.delta.rerollsSkipped).toBe(1);
-
     const next = {
       ...state,
       usedSequenceActionIds: ["starter-whiff:ryu:1"],

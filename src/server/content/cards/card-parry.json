@@ -8,10 +8,6 @@
   ],
   "lifecycle": "one-shot",
   "rulesText": "[Parry].",
-  "forge": {
-    "faces": 1,
-    "target": "own-die"
-  },
   "endsSequence": true,
   "effect": {
     "effects": [

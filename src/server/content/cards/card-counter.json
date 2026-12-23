@@ -6,10 +6,6 @@
   "subtypes": [],
   "lifecycle": "one-shot",
   "rulesText": "[Counter].",
-  "forge": {
-    "faces": 1,
-    "target": "own-die"
-  },
   "effect": {
     "effects": [
       {

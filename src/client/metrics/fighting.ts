@@ -353,12 +353,9 @@ export function noteFightingEvent(turn: TurnRecord, event: GameEvent, state: Gam
 export function noteFightingAction(
   turn: TurnRecord,
   action: GameAction,
-  prevPhase: string | null,
+  _prevPhase: string | null,
 ): FightingPiece | null {
   if (action.type === "END_SEQUENCE") return piece(turn, bump("endSequences"), action.playerId);
-  if (action.type === "ADVANCE_PHASE" && prevPhase === "roll") {
-    return piece(turn, bump("rerollsSkipped"), action.playerId);
-  }
   if (action.type === "RESOLVE_REPLACE_KO_ACTIVE") return piece(turn, bump("koSwaps"), action.playerId);
   if (action.type === "RESOLVE_TAG_OUT") return piece(turn, bump("tagOuts"), action.playerId);
   return null;

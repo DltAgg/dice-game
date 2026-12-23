@@ -17,14 +17,6 @@
       "target": { "kind": "source-creature" }
     }
   ],
-  "baseDie": [
-    "face-power-grab",
-    "face-power-grab",
-    "face-lariat",
-    "face-boot-kick",
-    "face-heavy",    
-    "face-bull-rush"
-  ],
   "techniques": [
     {
       "id": "technique-magnus-collar-tie",

@@ -1,13 +1,12 @@
-import type { AttackId, CardInstanceId, CreatureId, CreatureState, DieId, GameState, PlayerId, TurnPhase } from "@server";
+import type { AttackId, CardInstanceId, CreatureId, CreatureState, GameState, PlayerId, TurnPhase } from "@server";
 import { MATCH_P1, MATCH_P2 } from "@client/store/matchStore";
 import { MatchSeatField } from "./MatchSeatField";
 import { PhaseBar } from "./PhaseBar";
 import { seatMayPressTag } from "./tagAssistLegality";
 import { CardCombatTray } from "./CardCombatTray";
-import { ShowingFaceTray } from "./ShowingFaceTray";
 import type { Intent } from "../intents/types";
 
-/** Seats, the phase bar, and the showing-face trays. Kept out of MatchBoard. */
+/** Seats, the phase bar, and the card combat trays. Kept out of MatchBoard. */
 export function MatchTable({
   tagSkirmish,
   state,
@@ -23,10 +22,8 @@ export function MatchTable({
   onRitualActivate,
   onTag,
   onAssist,
-  onUseFace,
   onUseCardHit,
   onUseTechnique,
-  onReroll,
   onGoToPhase,
   onEndTurn,
   onEndSequence,
@@ -45,7 +42,6 @@ export function MatchTable({
   onRitualActivate: (cardInstanceId: CardInstanceId) => void;
   onTag: (reserveCreatureId: CreatureId) => void;
   onAssist: (reserveCreatureId: CreatureId) => void;
-  onUseFace: (creatureId: CreatureId) => void;
   onUseCardHit: (cardInstanceId: CardInstanceId, sourceCreatureId: CreatureId) => void;
   onUseTechnique: (
     creatureId: CreatureId,
@@ -53,7 +49,6 @@ export function MatchTable({
     primaryCardInstanceId: import("@server").CardInstanceId,
     secondaryCardInstanceId: CardInstanceId,
   ) => void;
-  onReroll: (dieIds: readonly DieId[]) => void;
   onGoToPhase: (phase: TurnPhase) => void;
   onEndTurn: () => void;
   onEndSequence: () => void;
@@ -78,32 +73,17 @@ export function MatchTable({
       onAssist={onAssist}
     />
   );
-  const faces = (playerId: typeof MATCH_P1 | typeof MATCH_P2, label: string) => {
-    const diceFree = (state.players[playerId]?.dieIds.length ?? 0) === 0;
-    if (diceFree) {
-      if (isOnline && localPlayerId !== playerId) return null;
-      return (
-        <CardCombatTray
-          state={state}
-          playerId={playerId}
-          label={label.replace(" faces", " cards")}
-          actingPlayerId={actingId}
-          canAct={canAct}
-          onUseCardHit={onUseCardHit}
-          onUseTechnique={onUseTechnique}
-        />
-      );
-    }
+  const cards = (playerId: typeof MATCH_P1 | typeof MATCH_P2, label: string) => {
+    if (isOnline && localPlayerId !== playerId) return null;
     return (
-      <ShowingFaceTray
+      <CardCombatTray
         state={state}
         playerId={playerId}
         label={label}
         actingPlayerId={actingId}
         canAct={canAct}
-        onUseFace={onUseFace}
+        onUseCardHit={onUseCardHit}
         onUseTechnique={onUseTechnique}
-        onReroll={onReroll}
       />
     );
   };
@@ -111,7 +91,7 @@ export function MatchTable({
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,30%)] items-stretch gap-x-3 gap-y-4">
       {seat(MATCH_P2, "Player 2", "down")}
-      {faces(MATCH_P2, "P2 faces")}
+      {cards(MATCH_P2, "P2 cards")}
       <div className="col-span-2 min-w-0">
         <PhaseBar
           state={state}
@@ -123,7 +103,7 @@ export function MatchTable({
         />
       </div>
       {seat(MATCH_P1, "Player 1", "up")}
-      {faces(MATCH_P1, "P1 faces")}
+      {cards(MATCH_P1, "P1 cards")}
     </div>
   );
 }

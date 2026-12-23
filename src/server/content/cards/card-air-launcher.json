@@ -14,16 +14,9 @@
     "hitType": "kick"
   },
   "exStrike": 3,
-  "exReroll": {
-    "scope": "controller",
-    "times": 1
-  },
+  "exDraw": 3,
   "exExtraActionPhase": true,
   "rulesText": "Requires: Vega as Active Fighter and a Kick Finisher Attack.\n[Strike 3].\n[Draw 3]. Take an extra actions phase.\nShift cannot [Redirect] this hit.",
-  "forge": {
-    "faces": 1,
-    "target": "own-die"
-  },
   "hitStrength": "light",
   "hitType": "kick",
   "sequenceRole": "extender",
