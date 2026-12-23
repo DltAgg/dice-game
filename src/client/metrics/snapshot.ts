@@ -117,65 +117,6 @@ function cardLabel(cardId: CardId): string {
   return card !== undefined ? `${card.name} (${cardId})` : cardId;
 }
 
-/** Tactic cards spent on FORGE_CARD. Several face-forged events can share one card. */
-export function uniqueForgeCardInstanceIds(events: readonly GameEvent[]): readonly string[] {
-  const ids: string[] = [];
-  const seen = new Set<string>();
-  for (const event of events) {
-    if (event.type !== "face-forged" || event.cardInstanceId === null) continue;
-    if (seen.has(event.cardInstanceId)) continue;
-    seen.add(event.cardInstanceId);
-    ids.push(event.cardInstanceId);
-  }
-  return ids;
-}
-
-export function incrementCardForges(
-  base: Readonly<Record<string, number>>,
-  events: readonly GameEvent[],
-  state: GameState,
-): Record<string, number> {
-  const next: Record<string, number> = { ...base };
-  for (const instanceId of uniqueForgeCardInstanceIds(events)) {
-    const instance = state.cards[instanceId];
-    const key = instance === undefined ? `forged (${instanceId})` : cardLabel(instance.cardId);
-    next[key] = (next[key] ?? 0) + 1;
-  }
-  return next;
-}
-
-export function forgeCardsOnTurn(
-  turn: { readonly turn: number; readonly cardsForged?: number },
-  recording: {
-    readonly actions: readonly {
-      readonly accepted: boolean;
-      readonly actionType: string | null;
-      readonly turn: number;
-    }[];
-  },
-): number {
-  const fromField = turn.cardsForged ?? 0;
-  const fromActions = recording.actions.filter(
-    (sample) => sample.accepted && sample.actionType === "FORGE_CARD" && sample.turn === turn.turn,
-  ).length;
-  return Math.max(fromField, fromActions);
-}
-
-export function forgeCardCountOf(recording: {
-  readonly totalCardsForged?: number;
-  readonly cardForgeCounts?: Readonly<Record<string, number>>;
-  readonly actions: readonly { readonly accepted: boolean; readonly actionType: string | null }[];
-}): number {
-  if (typeof recording.totalCardsForged === "number" && recording.totalCardsForged > 0) {
-    return recording.totalCardsForged;
-  }
-  const named = Object.values(recording.cardForgeCounts ?? {}).reduce((sum, count) => sum + count, 0);
-  if (named > 0) return named;
-  return recording.actions.filter(
-    (sample) => sample.accepted && sample.actionType === "FORGE_CARD",
-  ).length;
-}
-
 export function sumDamage(events: readonly GameEvent[]): number {
   let total = 0;
   for (const event of events) {

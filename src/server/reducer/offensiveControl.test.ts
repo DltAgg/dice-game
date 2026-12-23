@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_RULES_CONFIG } from "../model/config.js";
-import type { DieFaceLayout } from "../model/dice.js";
 import type { CreatureDefinitionId } from "../model/ids.js";
 import type { GameState } from "../model/state.js";
 import { legalCardHits } from "../rules/cardHits.js";
@@ -87,11 +86,6 @@ const CONFIG = {
   ...DEFAULT_RULES_CONFIG,
   deckMinCards: 0,
   deckOutEnabled: false,
-  consumeDiceOnFaceActions: true,
-  maxFacesOfSameAttributePerDie: 6,
-  startingMaxOnRollFacesPerDie: 6,
-  faceDeckMaxCards: 24,
-  faceDeckMaxPerAttribute: 12,
 };
 
 function install(): void {
@@ -206,8 +200,8 @@ function install(): void {
   });
 }
 
-const MIXED: DieFaceLayout = [JAB, LARIAT, FINISH, GRAB, GUARD, JAB];
-const METER_DIE: DieFaceLayout = [
+const MIXED = [JAB, LARIAT, FINISH, GRAB, GUARD, JAB] as const;
+const METER_DIE = [
   METER_JAB,
   METER_JAB,
   METER_JAB,
@@ -217,10 +211,10 @@ const METER_DIE: DieFaceLayout = [
 ];
 const SQUAD: readonly CreatureDefinitionId[] = [FIGHTER, TEST_BODY_B, TEST_LEGEND];
 
-function matchWith(_layout?: DieFaceLayout, consumeDiceOnFaceActions = true): GameState {
+function matchWith(_layout?: unknown, _consumeDiceOnFaceActions = true): GameState {
   install();
   return newMatch({
-    config: { ...CONFIG, consumeDiceOnFaceActions },
+    config: { ...CONFIG },
     players: [
       { id: P1, squad: SQUAD, deck: [] },
       { id: P2, squad: SQUAD, deck: [] },
@@ -291,27 +285,18 @@ function resolvedKinds(state: GameState): readonly string[] {
 }
 
 describe("030 offensive control", () => {
-  it("starts in actions and refuses roll and reroll", () => {
+  it("starts in actions", () => {
     const opened = matchWith(METER_DIE);
     expect(opened.phase).toBe("actions");
-    expect(advance(opened, { type: "ROLL_DICE", playerId: P1 }).ok).toBe(false);
-    expect(advance(opened, { type: "REROLL_DICE", playerId: P1, dieIds: [] }).ok).toBe(false);
     const ended = expectOk(advance(opened, { type: "END_TURN", playerId: P1 }));
-    expect(ended.players[P1]?.spentOncePerTurnKeys).not.toContain("turn-reroll");
     expect(ended.phase).toBe("actions");
   });
 
-  it("rejects a reroll after offense is no longer open", () => {
+  it("keeps combo after a starter", () => {
     const opened = readyMixed();
     const resolved = resolveOpenChain(expectOk(useFace(opened, P1)));
     expect(resolved.offensiveState).toBe("combo");
-    const reroll = advance(resolved, {
-      type: "REROLL_DICE",
-      playerId: P1,
-      dieIds: [],
-    });
-    expect(reroll.ok).toBe(false);
-    if (!reroll.ok) expect(reroll.error).toBe("INVALID_PHASE");
+    expect(resolved.offensiveState).toBe("combo");
   });
 
   it("establishes combo from a starter and refuses another starter on the same face", () => {
@@ -442,15 +427,15 @@ describe("030 offensive control", () => {
 
   it("runs a hit, a response, meter, and a control transfer", () => {
     const opened = matchWith(METER_DIE, false);
-    const rerolled = showFaceCard(
+    const shown = showFaceCard(
       showFaceCard(opened, activeId(opened, P1), METER_JAB),
       activeId(opened, P2),
       METER_JAB,
     );
-    expect(rerolled.phase).toBe("actions");
+    expect(shown.phase).toBe("actions");
 
     const stocked = withMeter(
-      withMeter(withHand(withHand(rerolled, P2, [REVERSAL.id]), P1, [ANSWER.id]), P1, 2),
+      withMeter(withHand(withHand(shown, P2, [REVERSAL.id]), P1, [ANSWER.id]), P1, 2),
       P2,
       2,
     );

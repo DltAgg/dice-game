@@ -9,8 +9,6 @@ export type {
   BounceHost,
   BounceHostChoice,
   CreatureChoiceFilter,
-  DieChoiceFilter,
-  DieSlotChoiceFilter,
   SilenceHost,
   SilenceHostChoice,
   TargetSelector,
@@ -212,10 +210,7 @@ export type EffectDefinition =
       readonly target: "own-die" | "opponent-die";
     }
   /**
-   * `[Reforge N Attribute]` / `[Cross forge N Y / Z]`. Pending: choose N
-   * replaceable slots on **one** owned die, then N **synthetic** `attribute`
-   * faces from the pool. `fromAttribute` omitted = any showing face (Reforge);
-   * set = Cross forge (those slots must show Y). Not a forge — no forge-draw.
+   * Retired Reforge / Cross forge. Current matches refuse this effect.
    */
   | {
       readonly type: "replace-synthetic-face";
@@ -332,19 +327,15 @@ export type EffectDefinition =
    */
   | { readonly type: "extermination" }
   /**
-   * Pending: choose an owned showing die and re-fire its face `onRoll` plus
-   * overload `onRoll` (no second inherent pip).
+   * Retired die-face re-fire. Current matches do not resolve it.
    */
   | { readonly type: "reapply-die-modifiers" }
   /**
-   * Re-fire the controller's other die's showing face `onRoll` and that face's
-   * overloads (Arcane Echo face).
+   * Retired copy of another die face. Current matches do not resolve it.
    */
   | { readonly type: "copy-other-die-face" }
   /**
-   * Optional reroll of a rolled die. With `sourceDieId` (Adrenaline on-roll),
-   * that die; otherwise opens `owned-rolled` (Rethrow). `oncePerTurn` spends a
-   * player key. `sameFaceAllyDamage` is Adrenaline’s same-face self-hit.
+   * Retired optional die action. Current matches do not resolve it.
    */
   | {
       readonly type: "optional-reroll-die";
@@ -352,9 +343,7 @@ export type EffectDefinition =
       readonly sameFaceAllyDamage?: number;
     }
   /**
-   * Add 1 pestilence counter on the source slot; at the showing face's
-   * `pestilenceSpreadAt`, reset and try an adjacent forge of that face from
-   * the slot's `faceCardOwnerId` pool / copies.
+   * Retired pestilence spread on a die slot. Current matches do not resolve it.
    */
   | { readonly type: "add-pestilence-counter" }
   /**
@@ -391,8 +380,7 @@ export type EffectDefinition =
    */
   | { readonly type: "spread-corruption-marker" }
   /**
-   * Pending: choose an opposing Natural face; suppress its inherent `onRoll`
-   * until the next roll. Spec `013`.
+   * Retired face suppression. Current matches do not resolve it. Spec `013`.
    */
   | { readonly type: "suppress-opposing-natural-inherent" }
   /**
@@ -407,8 +395,7 @@ export type EffectDefinition =
    */
   | { readonly type: "arm-wildcard-from-synthetic-pool" }
   /**
-   * Pending: re-queue `onRoll` of a Synthetic face that appeared this roll for
-   * the controller. Spec `013`.
+   * Retired synthetic face re-queue. Current matches do not resolve it. Spec `013`.
    */
   | { readonly type: "copy-appeared-synthetic-onroll" }
   /**
@@ -475,13 +462,4 @@ export type EffectCondition =
   /** Another living ally is a `creatureIds` neighbor (±1). */
   | { readonly type: "has-adjacent-ally" }
   | { readonly type: "controller-has-frontline" }
-  | { readonly type: "source-is-frontline" }
-  /** Controller’s other die shows a known face with the same attribute (spec `025`). */
-  | { readonly type: "other-die-same-attribute" }
-  /**
-   * This die has at least `atLeast` slots whose face `symbol` equals this
-   * showing face’s attribute (spec `025`).
-   */
-  | { readonly type: "this-die-attribute-count"; readonly atLeast: number }
-  /** Both of the controller’s showing faces are `kind: "synthetic"` (spec `025`). */
-  | { readonly type: "both-showing-synthetic" };
+  | { readonly type: "source-is-frontline" };

@@ -23,23 +23,8 @@ import {
 import { fightingInsights } from "./fightingRead.js";
 import { matchPace, type MatchPace, type PaceVerdict } from "./pace.js";
 import { recordedAsMix } from "./recordedAs.js";
-import { forgeCardCountOf, forgeCardsOnTurn, mean, median, pearsonCorrelation, percentile } from "./snapshot.js";
+import { mean, median, percentile } from "./snapshot.js";
 import type { MatchRecording } from "./types.js";
-
-export interface PlayForgeRatePoint {
-  readonly recordingId: string;
-  readonly matchId: string;
-  readonly effectPerTurn: number;
-  readonly forgePerTurn: number;
-  readonly totalTurns: number;
-}
-
-export interface PlayForgeTurnPoint {
-  readonly turn: number;
-  readonly meanEffect: number;
-  readonly meanForge: number;
-  readonly matchCount: number;
-}
 
 export type InsightSeverity = "info" | "warn" | "high";
 
@@ -111,42 +96,6 @@ function thinkTimes(recordings: readonly MatchRecording[]): number[] {
     }
   }
   return times;
-}
-
-function playForgeRatePoints(recordings: readonly MatchRecording[]): PlayForgeRatePoint[] {
-  const points: PlayForgeRatePoint[] = [];
-  for (const recording of recordings) {
-    if (recording.totalTurns <= 0) continue;
-    points.push({
-      recordingId: recording.recordingId,
-      matchId: recording.matchId,
-      effectPerTurn: recording.totalCardsPlayed / recording.totalTurns,
-      forgePerTurn: forgeCardCountOf(recording) / recording.totalTurns,
-      totalTurns: recording.totalTurns,
-    });
-  }
-  return points;
-}
-
-function playForgeByTurn(recordings: readonly MatchRecording[]): PlayForgeTurnPoint[] {
-  const byTurn = new Map<number, { effect: number; forge: number; n: number }>();
-  for (const recording of recordings) {
-    for (const row of recording.turns) {
-      const bucket = byTurn.get(row.turn) ?? { effect: 0, forge: 0, n: 0 };
-      bucket.effect += row.cardsPlayed;
-      bucket.forge += forgeCardsOnTurn(row, recording);
-      bucket.n += 1;
-      byTurn.set(row.turn, bucket);
-    }
-  }
-  return [...byTurn.entries()]
-    .sort((left, right) => left[0] - right[0])
-    .map(([turn, bucket]) => ({
-      turn,
-      meanEffect: bucket.effect / bucket.n,
-      meanForge: bucket.forge / bucket.n,
-      matchCount: bucket.n,
-    }));
 }
 
 function firstDefeatHistogram(recordings: readonly MatchRecording[]): Record<string, number> {
@@ -221,15 +170,7 @@ export interface MetricsAggregates {
   readonly eventMix: Readonly<Record<string, number>>;
   readonly pendingMix: Readonly<Record<string, number>>;
   readonly cardPlayMix: Readonly<Record<string, number>>;
-  readonly cardForgeMix: Readonly<Record<string, number>>;
-  readonly playVsForgeMix: Readonly<Record<string, number>>;
-  readonly playForgeRates: readonly PlayForgeRatePoint[];
-  readonly playForgeByTurn: readonly PlayForgeTurnPoint[];
-  readonly playForgeCorrelation: number | null;
-  readonly meanEffectPerTurn: number | null;
-  readonly meanForgePerTurn: number | null;
   readonly totalCardsPlayed: number;
-  readonly totalCardsForged: number;
   readonly medianFirstDamageTurn: number | null;
   readonly medianFirstAttackTurn: number | null;
   readonly medianFirstDefeatTurn: number | null;
@@ -300,8 +241,6 @@ export function aggregateRecordings(recordings: readonly MatchRecording[]): Metr
     };
   }
 
-  const playForgeRates = playForgeRatePoints(unique);
-  const playForgeByTurnSeries = playForgeByTurn(unique);
   const firstDamageTurns = finished
     .map(firstDamageTurn)
     .filter((turn): turn is number => turn !== null);
@@ -358,21 +297,7 @@ export function aggregateRecordings(recordings: readonly MatchRecording[]): Metr
     eventMix: mixFromRecords(unique, (recording) => recording.eventCounts),
     pendingMix: mixFromRecords(unique, (recording) => recording.pendingDecisionCounts),
     cardPlayMix: mixFromRecords(unique, (recording) => recording.cardPlayCounts ?? {}),
-    cardForgeMix: mixFromRecords(unique, (recording) => recording.cardForgeCounts ?? {}),
-    playVsForgeMix: {
-      "Played (effect)": unique.reduce((sum, recording) => sum + recording.totalCardsPlayed, 0),
-      "Played (forge)": unique.reduce((sum, recording) => sum + forgeCardCountOf(recording), 0),
-    },
-    playForgeRates,
-    playForgeByTurn: playForgeByTurnSeries,
-    playForgeCorrelation: pearsonCorrelation(
-      playForgeRates.map((point) => point.effectPerTurn),
-      playForgeRates.map((point) => point.forgePerTurn),
-    ),
-    meanEffectPerTurn: mean(playForgeRates.map((point) => point.effectPerTurn)),
-    meanForgePerTurn: mean(playForgeRates.map((point) => point.forgePerTurn)),
     totalCardsPlayed: unique.reduce((sum, recording) => sum + recording.totalCardsPlayed, 0),
-    totalCardsForged: unique.reduce((sum, recording) => sum + forgeCardCountOf(recording), 0),
     medianFirstDamageTurn: median(firstDamageTurns),
     medianFirstAttackTurn: median(firstAttackTurns),
     medianFirstDefeatTurn: median(defeatTurnsKnown),
@@ -485,7 +410,7 @@ export function insightsFor(recordings: readonly MatchRecording[]): Insight[] {
       id: "early-first-death",
       severity: "warn",
       title: "Creatures die in the opening",
-      detail: `Median first creature death is turn ${agg.medianFirstDefeatTurn.toFixed(1)} (flag on or before turn ${String(FIRST_DEATH_EARLY_TURN)}). Bible §45 cares about this: if squad members vanish before the dice engine comes online, the three-creature skirmish is not happening.`,
+      detail: `Median first creature death is turn ${agg.medianFirstDefeatTurn.toFixed(1)} (flag on or before turn ${String(FIRST_DEATH_EARLY_TURN)}). Bible §45 cares about this: if squad members vanish before the sequence is underway, the three-creature skirmish is not happening.`,
       evidence: {
         medianFirstDefeatTurn: Number(agg.medianFirstDefeatTurn.toFixed(1)),
         medianFirstDamageTurn: agg.medianFirstDamageTurn,
@@ -553,7 +478,7 @@ export function insightsFor(recordings: readonly MatchRecording[]): Insight[] {
       severity: "info",
       title: "Pending decisions are a large share of clicks",
       detail:
-        "Search / discard / choose / forge-faces prompts add dwell. If p90 think time spikes on RESOLVE_* actions, the friction is UX or too many mandatory choices, not combat math.",
+        "Search / discard / choose prompts add dwell. If p90 think time spikes on RESOLVE_* actions, the friction is UX or too many mandatory choices, not combat math.",
       evidence: { pendingSamples: pendingTotal, acceptedActions: accepted },
     });
   }

@@ -5,7 +5,7 @@
   "type": "modify",
   "subtypes": [],
   "lifecycle": "one-shot",
-  "modifySubject": "roll",
+  "modifySubject": "face",
   "meterCost": 2,
   "rulesText": "[Choose face] of a card in your hand.",
   "hitStrength": "light",

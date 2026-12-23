@@ -12,7 +12,6 @@ import {
 } from "../testing/scenario.js";
 import { CRANK } from "../testing/tempoCatalogue.js";
 
-const roll = { type: "ROLL_DICE", playerId: P1 } as const;
 
 
 describe("symbol absorb", () => {
@@ -84,9 +83,4 @@ describe("symbol absorb", () => {
     expect(result.ok).toBe(true);
   });
 
-  it("does not roll attributes", () => {
-    const state = newMatch();
-    expect(Object.keys(state.dice)).toEqual([]);
-    expect(advance(state, roll).ok).toBe(false);
-  });
 });

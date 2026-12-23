@@ -6,17 +6,20 @@
   "sequenceRole": "extender",
   "hitStrength": "medium",
   "hitType": "punch",
-  "rulesText": "Medium Punch · Extender. Primary: [Strike 2]. Secondary: +1 damage.",
-  "onRoll": [],
-  "onAbsorb": [],
+  "rulesText": "Medium Punch \u00b7 Extender. Primary: [Strike 2]. Secondary: +1 damage.",
   "primaryEffects": [
     {
       "type": "damage",
       "amount": 2,
-      "target": { "kind": "declared-target" }
+      "target": {
+        "kind": "declared-target"
+      }
     }
   ],
-  "secondaryEffects": [{ "type": "next-attack-bonus", "amount": 1 }],
-  "maxOverloads": 0,
-  "forgeRestriction": null
+  "secondaryEffects": [
+    {
+      "type": "next-attack-bonus",
+      "amount": 1
+    }
+  ]
 }

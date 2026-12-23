@@ -67,7 +67,7 @@ const OVERLOAD = testCard({
   id: "card-test-bounce-overload",
   playCost: { mechanical: 2 },
   type: "modify",
-  overload: { faceSymbols: ["mechanical"], onRoll: [{ type: "play-cost-discount", amount: 1 }] },
+  overload: { faceSymbols: ["mechanical"] },
 });
 
 const actionsReady = (playerId: typeof P1 | typeof P2, cards: Parameters<typeof withHand>[2]) =>
@@ -174,7 +174,6 @@ describe("[Bounce] instant", () => {
     });
     expect(attached.ok).toBe(false);
     expect(overloadsOf(ready, P2)).toHaveLength(0);
-    expect(Object.keys(ready.dice)).toEqual([]);
   });
 
   it("opens a mixed chooser when at least one legal host exists", () => {

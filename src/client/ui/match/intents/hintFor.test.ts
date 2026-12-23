@@ -159,20 +159,3 @@ describe("hintFor replace-ko-active", () => {
     expect(hint).toBe("Waiting for a living Reserve to replace the KOed Active Fighter.");
   });
 });
-
-describe("hintFor choose-die-slot any-synthetic", () => {
-  it("names Desynthesize while waiting", () => {
-    const hint = hintFor(
-      { kind: "idle" },
-      pendingState({
-        type: "choose-die-slot",
-        controllerId: P1,
-        filter: "any-synthetic",
-        optional: false,
-        deferred: {} as never,
-      }),
-      false,
-    );
-    expect(hint).toBe("That choice is not part of this match.");
-  });
-});

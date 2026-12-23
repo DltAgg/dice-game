@@ -1,6 +1,5 @@
 import { getCard } from "../content/cards.js";
 import { getCreatureDefinition } from "../content/creatures.js";
-import { getFaceCard } from "../content/faces.js";
 import type {
   CreatureRelation,
   PlayerRelation,
@@ -13,18 +12,15 @@ import {
   type CardInstanceId,
   type CreatureId,
   type DieId,
-  type FaceCardId,
   type PlayerId,
 } from "../model/ids.js";
 import type { SymbolType } from "../model/symbols.js";
 import { nextInstanceId, patchCreature, type Draft } from "./draft.js";
-import { filterSilencedHosts, isCreatureSilenced, isSlotSilenced } from "../rules/silence.js";
+import { filterSilencedHosts, isCreatureSilenced } from "../rules/silence.js";
 import {
   isHostSpent,
-  isPlayerSpent,
   isSpent,
   markHostSpent,
-  markPlayerSpent,
   markSpent,
   onceKey,
 } from "./triggerSpent.js";
@@ -302,79 +298,16 @@ export function fireOnTurnStart(draft: Draft, whoseTurnId: PlayerId): void {
   }
 }
 
-/** During roll: equipment / passives keyed to the showing symbol. */
-export function fireOnRollSymbol(
-  draft: Draft,
-  rollingPlayerId: PlayerId,
-  symbol: SymbolType,
-): void {
-  for (const host of collectHosts(draft)) {
-    for (const ability of host.abilities) {
-      if (ability.type !== "on-roll-symbol") continue;
-      if (ability.symbol !== symbol) continue;
-      const relation = ability.rollingPlayer ?? "controller";
-      if (!matchesPlayerRelation(relation, host.filterOwnerId, rollingPlayerId)) continue;
-      pushAbilityEffects(
-        draft,
-        host.effectControllerId,
-        host.hostCreatureId,
-        host.hostCreatureId,
-        ability.effects,
-        host.hostCardInstanceId,
-      );
-    }
-  }
-}
-
-/** @deprecated Prefer `fireOnRollSymbol` — kept name for older call sites. */
-export const fireEquipmentOnRollSymbol = fireOnRollSymbol;
-
 /** Queue absorb triggers (caller must `drainResolution`). */
 export function queueAbsorbTriggers(
   draft: Draft,
   absorbingPlayerId: PlayerId,
   absorber: AbsorbAbsorber,
   symbol: SymbolType,
-  sourceDieId: DieId | null,
-  /** Optional source creature for face/overload onAbsorb (`source-creature`). */
-  faceSourceCreatureId: CreatureId | null = null,
+  _sourceDieId: DieId | null,
+  _faceSourceCreatureId: CreatureId | null = null,
 ): void {
-  let faceCardId: FaceCardId | undefined;
-
-  if (sourceDieId !== null) {
-    const die = draft.dice[sourceDieId];
-    const slotIndex = die?.rolledSlotIndex;
-    if (die !== undefined && slotIndex !== null && slotIndex !== undefined) {
-      faceCardId = die.slots[slotIndex]?.faceCardId;
-    }
-  }
-
   fireOnAbsorb(draft, absorber, absorbingPlayerId, symbol);
-
-  // Face/overload onAbsorb fire when that face's pip is absorbed.
-  if (faceCardId === undefined) return;
-  const die = sourceDieId === null ? undefined : draft.dice[sourceDieId];
-  const slotIndex = die?.rolledSlotIndex ?? null;
-  const sourceCreatureId =
-    absorber.kind === "creature"
-      ? absorber.id
-      : faceSourceCreatureId;
-  if (
-    sourceDieId !== null &&
-    slotIndex !== null &&
-    isSlotSilenced(draft, sourceDieId, slotIndex)
-  ) {
-    return;
-  }
-  fireFaceOnAbsorb(draft, absorbingPlayerId, faceCardId, sourceCreatureId, sourceDieId, slotIndex);
-  fireOverloadsOnAbsorb(
-    draft,
-    absorbingPlayerId,
-    faceCardId,
-    sourceCreatureId,
-    sourceDieId,
-    slotIndex,
-  );
 }
 
 function fireOnAbsorb(
@@ -402,67 +335,6 @@ function fireOnAbsorb(
         declaredTarget,
         ability.effects,
         host.hostCardInstanceId,
-      );
-    }
-  }
-}
-
-function fireFaceOnAbsorb(
-  draft: Draft,
-  controllerId: PlayerId,
-  faceCardId: FaceCardId,
-  absorbingCreatureId: CreatureId | null,
-  sourceDieId: DieId | null,
-  sourceSlotIndex: number | null,
-): void {
-  const face = getFaceCard(faceCardId);
-  if (face === undefined || face.onAbsorb.length === 0) return;
-  if (sourceDieId !== null && sourceSlotIndex !== null) {
-    const key = `face-on-absorb:${controllerId}:${sourceDieId}:${sourceSlotIndex}`;
-    if (isPlayerSpent(draft, controllerId, key)) return;
-    markPlayerSpent(draft, controllerId, key);
-  }
-  for (const effect of [...face.onAbsorb].reverse()) {
-    pushEffect(
-      draft,
-      controllerId,
-      effect,
-      absorbingCreatureId,
-      null,
-      sourceDieId,
-      sourceSlotIndex,
-    );
-  }
-}
-
-function fireOverloadsOnAbsorb(
-  draft: Draft,
-  controllerId: PlayerId,
-  faceCardId: FaceCardId,
-  absorbingCreatureId: CreatureId | null,
-  sourceDieId: DieId | null,
-  sourceSlotIndex: number | null,
-): void {
-  const player = draft.players[controllerId];
-  if (player === undefined) return;
-
-  for (const cardInstanceId of player.overload) {
-    const card = draft.cards[cardInstanceId];
-    if (card?.attachedToFaceCardId !== faceCardId) continue;
-    const effects = getCard(card.cardId)?.overload?.onAbsorb ?? [];
-    const key = `overload-on-absorb:${cardInstanceId}`;
-    if (isPlayerSpent(draft, controllerId, key)) continue;
-    markPlayerSpent(draft, controllerId, key);
-    for (const effect of [...effects].reverse()) {
-      pushEffect(
-        draft,
-        controllerId,
-        effect,
-        absorbingCreatureId,
-        null,
-        sourceDieId,
-        sourceSlotIndex,
-        cardInstanceId,
       );
     }
   }

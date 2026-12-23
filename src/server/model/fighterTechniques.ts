@@ -25,8 +25,7 @@ export interface FighterTechniqueDefinition {
   readonly id: string;
   readonly name: string;
   /**
-   * One of the two showing dice must show this face. Either die may be the
-   * Active Fighter's die.
+   * One of the two hand cards must carry this face identity.
    */
   readonly primaryFaceId: FaceCardId;
   /** Strength of this Technique. Paired with `hitType`. */

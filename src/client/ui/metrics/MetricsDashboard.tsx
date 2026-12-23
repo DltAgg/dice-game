@@ -199,7 +199,7 @@ export function MetricsDashboard() {
             <ChartPanel title="Hit strength" caption="Light, medium, and heavy change the Meter a hit grants.">
               <BarList items={fighting.strengthMix} />
             </ChartPanel>
-            <ChartPanel title="What players committed to" caption="Faces, Techniques, Assists, Tags, rerolls, and ending the sequence.">
+            <ChartPanel title="What players committed to" caption="Card hits, Techniques, Assists, Tags, and ending the sequence.">
               <BarList items={fighting.commitmentMix} />
             </ChartPanel>
             <ChartPanel title="Chain answers" caption="Counter, Parry, Brace, and Shift against reaction windows.">
@@ -208,7 +208,7 @@ export function MetricsDashboard() {
             <ChartPanel title="Declared hits" caption="Face, Technique, and Assist names.">
               <BarList items={fighting.hitNames} />
             </ChartPanel>
-            <ChartPanel title="Fighter actions" caption="Faces, Techniques, Assists, and Tags in. The label includes damage taken.">
+            <ChartPanel title="Fighter actions" caption="Card hits, Techniques, Assists, and Tags in. The label includes damage taken.">
               <BarList items={fighting.fighterMix} />
             </ChartPanel>
             <ChartPanel title="Seat split" caption="Hits, Meter spent, and Tags by seat.">

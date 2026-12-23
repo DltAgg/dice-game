@@ -22,13 +22,10 @@ import type { SymbolRequirement, SymbolType } from "./symbols.js";
  *
  *   Name                                  ⟨cost⟩
  *   [Type / … / Attribute]
- *   [Forge] N face [Natural|Synthetic] [Attribute] on your die
- *   or
  *   ⟨effect⟩
  *
- * The **or** is the whole design. Play, forge, or Overcharge — never two on
- * the same use (bible §19–20). The forge half may include optional one-shot
- * bonus effects that fire only on `FORGE_CARD`; they do not run if you play.
+ * A card is played for its effect, or used as a hit or Technique input.
+ * Those uses are exclusive on the same play.
  */
 
 /**
@@ -188,8 +185,7 @@ export type StandingTrigger =
       readonly effects: readonly EffectDefinition[];
     }
   /**
-   * When a player rolls a die showing this symbol. Filter whose roll with
-   * `rollingPlayer` (default `controller` — Black Plague).
+   * Retired roll-symbol trigger. Current matches do not fire it.
    */
   | {
       readonly type: "on-roll-symbol";
@@ -261,16 +257,15 @@ export interface EquipmentRegion {
 
 /**
  * Overload attachment. Present on playable Overloads; its presence is what
- * makes PLAY_CARD install onto a face card rather than resolve as a one-shot.
+ * makes PLAY_CARD install the card rather than resolve as a one-shot.
+ * Matches no longer install an overload onto a rolled or shown face.
  */
 export interface OverloadRegion {
   /** When set, only faces producing these symbols may host the overload. */
   readonly faceSymbols?: readonly SymbolType[];
-  /** Fired when any die face showing this face card is rolled. */
-  readonly onRoll: readonly EffectDefinition[];
   /**
-   * Fired when a symbol is absorbed from a die showing this face card
-   * (Mutant Spores, Wild Echo). Omit or leave empty when deferred.
+   * Fired when a symbol is absorbed (Mutant Spores, Wild Echo). Omit or leave
+   * empty when deferred.
    */
   readonly onAbsorb?: readonly EffectDefinition[];
 }
@@ -321,7 +316,7 @@ export interface CardDefinition {
   /**
    * English rules text for the effect region, as printed below "or". Taken from
    * the Figma layouts after translation. Empty string means the layout's
-   * "Não possui" — the card forges and does nothing else.
+   * "Não possui" — the card has no effect region.
    *
    * Kept as prose rather than derived from `effect`, because most of the
    * catalogue names vocabulary the engine cannot express yet and the printed
@@ -376,7 +371,7 @@ export interface CardDefinition {
   readonly endsSequence?: boolean;
   /**
    * What a Modify rewrites. Omit when the Modify is an effect, attachment,
-   * or ritual rather than a die, roll, moveset, target, or tag change.
+   * or ritual rather than a face, moveset, target, or tag change.
    */
   readonly modifySubject?: ModifySubject;
   /**
@@ -386,8 +381,8 @@ export interface CardDefinition {
    */
   readonly addedTechnique?: FighterTechniqueDefinition;
   /**
-   * Spec `030`. `[Replace]` writes this face onto the chosen slot of that
-   * Fighter's die for the rest of the match.
+   * Spec `030`. `[Replace]` writes this face identity onto a hand card for
+   * the rest of the match.
    */
   readonly replaceFaceId?: FaceCardId;
   /**
@@ -427,9 +422,9 @@ export type CardLifecycle = "one-shot" | "persistent";
 
 /**
  * What a Modify acts on. Not a separate card type.
- * `roll` changes the showing face. `die` writes a slot permanently.
+ * `face` writes a face identity onto a card in hand.
  */
-export type ModifySubject = "roll" | "die" | "moveset" | "target" | "tag";
+export type ModifySubject = "face" | "moveset" | "target" | "tag";
 
 /**
  * Spec `035`. The sequence hit an EX card may replace. Strength is optional:
@@ -475,8 +470,8 @@ export interface CardInstance {
   /** Set only while `zone === "equipment"`. */
   readonly attachedToCreatureId: CreatureId | null;
   /**
-   * Set only while `zone === "overload"`. The overload sits on this face card;
-   * every die face that references it will fire the overload when rolled.
+   * Set only while `zone === "overload"`. Current matches do not attach an
+   * overload to a rolled or shown face.
    */
   readonly attachedToFaceCardId: FaceCardId | null;
   /** Set only while `zone === "ritual"`. */

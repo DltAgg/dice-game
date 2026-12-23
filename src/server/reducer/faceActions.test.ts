@@ -8,7 +8,6 @@ import { grantMeter, setMeter, spendMeter } from "./meter.js";
 import { advance } from "./reduce.js";
 import {
   clampMeter,
-  legalFaceActions,
   matchingTechniques,
   meterOf,
 } from "../index.js";
@@ -38,11 +37,6 @@ const CONFIG = {
   ...DEFAULT_RULES_CONFIG,
   deckMinCards: 0,
   deckOutEnabled: false,
-  consumeDiceOnFaceActions: true,
-  maxFacesOfSameAttributePerDie: 6,
-  startingMaxOnRollFacesPerDie: 6,
-  faceDeckMaxCards: 24,
-  faceDeckMaxPerAttribute: 12,
 };
 
 function installGrapplerCatalogue(): void {
@@ -213,7 +207,6 @@ describe("029 fighter combat core", () => {
     expect(getFaceCard(LARIAT)?.faceType).toBe("attack");
     const state = grapplerMatch();
     expect(state.phase).toBe("actions");
-    expect(state.players[P1]?.dieIds).toEqual([]);
   });
 
   it("a Lariat card hit deals light-or-face Strike from the rewritten card", () => {
@@ -224,7 +217,6 @@ describe("029 fighter combat core", () => {
     const result = resolveOpenChain(expectOk(declareFaceHit(state, P1, activeId(state, P1))));
     expect(damageOf(result, P2)).toBe(before + 1);
     expect(meterOf(result, P1)).toBe(meterBefore + 2);
-    expect(legalFaceActions(result, P1)).toEqual([]);
   });
 
   it("Power Lariat + Grab-type applies base 3 + Grab Secondary (+1 damage)", () => {
@@ -299,22 +291,9 @@ describe("029 fighter combat core", () => {
     })).toBe(true);
   });
 
-  it("illegal: wrong face, unrolled die, same die as secondary, non-matching secondary", () => {
-    let state = grapplerMatch();
-    state = show(state, P1, 0, 4);
-    const noPrimary = advance(state, {
-      type: "USE_FACE",
-      playerId: P1,
-      creatureId: activeId(state, P1),
-    });
-    expect(noPrimary.ok).toBe(false);
-    if (!noPrimary.ok) expect(noPrimary.state).toBe(state);
-
+  it("illegal: wrong face, empty hand, same card as secondary, non-matching secondary", () => {
     const unrolled = grapplerMatch();
     expect(unrolled.players[P1]?.hand ?? []).toEqual([]);
-    expect(advance(unrolled, { type: "USE_FACE", playerId: P1, creatureId: activeId(unrolled, P1) }).ok).toBe(
-      false,
-    );
 
     let same = grapplerMatch();
     same = show(same, P1, 0, 0);

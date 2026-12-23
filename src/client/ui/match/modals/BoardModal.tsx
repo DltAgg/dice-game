@@ -131,7 +131,6 @@ export function FaceChoiceContent({ faceCardId }: { faceCardId: FaceCardId }) {
       <p className="text-sm font-medium text-stone-100">{face.name}</p>
       <p className="text-xs capitalize text-stone-500">
         {face.name}
-        {face.maxOverloads > 0 ? ` · +${String(face.maxOverloads)} overload` : ""}
       </p>
       {face.rulesText !== "" && (
         <p className="mt-1 text-[0.7rem] leading-relaxed text-stone-400">{face.rulesText}</p>

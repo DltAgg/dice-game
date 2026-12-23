@@ -87,7 +87,6 @@ describe("generic utility", () => {
       cardInstanceId: handCardIdAt(state, P1, 0),
     });
     expect(played.ok).toBe(false);
-    if (!played.ok) expect(played.error).toBe("FACE_NOT_AVAILABLE");
-    expect(Object.keys(state.dice)).toEqual([]);
+    if (!played.ok) expect(played.error).toBe("INVALID_TARGET");
   });
 });

@@ -46,11 +46,6 @@ const CONFIG = {
   ...DEFAULT_RULES_CONFIG,
   deckMinCards: 0,
   deckOutEnabled: false,
-  consumeDiceOnFaceActions: true,
-  maxFacesOfSameAttributePerDie: 6,
-  startingMaxOnRollFacesPerDie: 6,
-  faceDeckMaxCards: 24,
-  faceDeckMaxPerAttribute: 12,
 };
 
 function install(): void {

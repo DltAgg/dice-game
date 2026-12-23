@@ -34,7 +34,7 @@ identity, cost, or print unless the mechanic cannot be expressed as specified
 4. The matching skill — **read it immediately**; do not improvise workflow:
    - Standing hooks / `StandingTrigger` / spec `010` → `.cursor/skills/implement-hooks/SKILL.md` (then `reference.md` / `examples.md` as needed). Spec: `docs/specs/010-trigger-hooks.md`.
    - Effect AST, actions, phases, RNG, resolution, statuses → `.cursor/skills/develop-engine/SKILL.md`.
-   - Timing English on a proving card (`On roll:` / `On absorb:` / `On …:`) → `.cursor/skills/standardize-card-effects/SKILL.md`.
+   - Timing English on a proving card (`On attack:` / `On …:`) → `.cursor/skills/standardize-card-effects/SKILL.md`.
 5. When the change touches undecided or parked print: `docs/OPEN_DESIGN.md` and `docs/DEFERRED_CATALOGUE.md`.
    When a fuel / attack / generate change would shift **deck feel**, read and
    `docs/MECHANIC_ARCHETYPES.md` is not a source. Do not update it as the feel tracker.
@@ -112,7 +112,7 @@ If the user asks for engine **and** UI in one request: implement engine + spec U
 | Effect AST | `src/server/ast/` (legacy union: `src/server/model/effects.ts`) |
 | Commands | `src/server/reducer/commands/` |
 | StandingTrigger | `src/server/model/cards.ts` |
-| State | `src/server/model/state.ts`, `creatures.ts`, `dice.ts` |
+| State | `src/server/model/state.ts`, `creatures.ts`, `faceCards.ts` |
 | Reactions / Chain / damage | `src/server/reducer/chain.ts`, `resolution.ts`. How they play is `docs/RULEBOOK.md` |
 | Tests / scenarios | `src/server/reducer/*.test.ts`, `src/server/testing/scenario.ts` |
 | Purity guard | `src/architecture/engine-purity.test.ts` |

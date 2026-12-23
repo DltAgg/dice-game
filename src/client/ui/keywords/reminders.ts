@@ -51,13 +51,13 @@ const STEM_RULES: readonly StemRule[] = [
   },
   {
     test: (body) => /^Forge\b/i.test(body),
-    reminder: "Die forge is not part of this match.",
+    reminder: "Forge is not part of this match.",
     display: "[Forge]",
   },
   {
     test: (body) => /^Overcharge$/i.test(body),
     reminder:
-      "Die Overcharge is not part of this match.",
+      "Overcharge is not part of this match.",
     display: "[Overcharge]",
   },
   {
@@ -123,12 +123,12 @@ const STEM_RULES: readonly StemRule[] = [
   {
     test: (body) => /^Silence$/i.test(body),
     reminder:
-      "Chosen opposing creature, field ritual, or die slot cannot fire until the start of your next turn.",
+      "Chosen opposing creature or field ritual cannot fire until the start of your next turn.",
     display: "[Silence]",
   },
   {
     test: (body) => /^Desynthesize$/i.test(body),
-    reminder: "Replace a synthetic attribute face on any die with that attribute's natural.",
+    reminder: "Desynthesize is not part of this match.",
     display: "[Desynthesize]",
   },
   {
@@ -143,7 +143,7 @@ const STEM_RULES: readonly StemRule[] = [
   },
   {
     test: (body) => /^Discount(?:\s+\d+)?$/i.test(body),
-    reminder: "Next matching play/forge costs N less (min 0).",
+    reminder: "Next matching play costs N less (min 0).",
     display: "[Discount N]",
   },
   {
@@ -174,18 +174,18 @@ const STEM_RULES: readonly StemRule[] = [
   {
     test: (body) => /^Reforge(?:\s+\d+)?(?:\s+[A-Za-z]+)?$/i.test(body),
     reminder:
-      "Die-slot Reforge is not part of this match.",
+      "Reforge is not part of this match.",
     display: "[Reforge N X]",
   },
   {
     test: (body) => /^Cross forge(?:\s+\d+)?(?:\s+[A-Za-z]+\s*\/\s*[A-Za-z]+)?$/i.test(body),
     reminder:
-      "On one of your dice, replace N faces of attribute Y with N synthetic Z faces from your pool (no forge-draw).",
+      "Cross forge is not part of this match.",
     display: "[Cross forge N Y / Z]",
   },
   {
     test: (body) => /^Stamp$/i.test(body),
-    reminder: "Re-fire showing face roll effects (no new rolled pip).",
+    reminder: "Stamp is not part of this match.",
     display: "[Stamp]",
   },
   {
@@ -200,12 +200,12 @@ const STEM_RULES: readonly StemRule[] = [
   },
   {
     test: (body) => /^Reroll$/i.test(body),
-    reminder: "Die rerolls are not part of this match.",
+    reminder: "Reroll is not part of this match.",
     display: "[Reroll]",
   },
   {
     test: (body) => /^Retain$/i.test(body),
-    reminder: "Die retain is not part of this match.",
+    reminder: "Retain is not part of this match.",
     display: "[Retain]",
   },
   {

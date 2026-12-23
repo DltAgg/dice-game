@@ -601,7 +601,7 @@
     },
     "replaceSyntheticFace": {
       "title": "replace-synthetic-face",
-      "description": "[Reforge N Attribute] / [Cross forge N Y / Z]. Choose N replaceable slots on one owned die, then N synthetic destination faces from the pool. fromAttribute omitted = any showing face (Reforge). Set = Cross forge (slots must show Y). Always installs synthetic attribute. Not a forge — no forge-draw.",
+      "description": "Retired Reforge / Cross forge. Current matches refuse this effect.",
       "type": "object",
       "additionalProperties": false,
       "required": ["type", "faces", "attribute"],
@@ -829,7 +829,7 @@
     },
     "reapplyDieModifiers": {
       "title": "reapply-die-modifiers",
-      "description": "[Stamp]: choose an owned showing die and re-fire its face onRoll plus overload onRoll (no second inherent pip).",
+      "description": "Retired die-face re-fire. Current matches do not resolve it.",
       "type": "object",
       "additionalProperties": false,
       "required": ["type"],
@@ -837,7 +837,7 @@
     },
     "copyOtherDieFace": {
       "title": "copy-other-die-face",
-      "description": "Re-fire the controller's other die's showing face onRoll and that face's overloads.",
+      "description": "Retired copy of another die face. Current matches do not resolve it.",
       "type": "object",
       "additionalProperties": false,
       "required": ["type"],
@@ -845,7 +845,7 @@
     },
     "optionalRerollDie": {
       "title": "optional-reroll-die",
-      "description": "[Reroll]. With sourceDieId (on-roll) that die; otherwise opens owned-rolled. oncePerTurn spends a player key. sameFaceAllyDamage is Adrenaline's same-face self-hit.",
+      "description": "Retired optional die action. Current matches do not resolve it.",
       "type": "object",
       "additionalProperties": false,
       "required": ["type"],
@@ -857,7 +857,7 @@
     },
     "addPestilenceCounter": {
       "title": "add-pestilence-counter",
-      "description": "Add 1 pestilence counter on the source slot; at the showing face's pestilenceSpreadAt, reset and try an adjacent forge of that face.",
+      "description": "Retired pestilence spread on a die slot. Current matches do not resolve it.",
       "type": "object",
       "additionalProperties": false,
       "required": ["type"],
@@ -916,7 +916,7 @@
     },
     "suppressOpposingNaturalInherent": {
       "title": "suppress-opposing-natural-inherent",
-      "description": "Pending: choose an opposing Natural face; suppress its inherent onRoll until the next roll.",
+      "description": "Retired face suppression. Current matches do not resolve it.",
       "type": "object",
       "additionalProperties": false,
       "required": ["type"],
@@ -940,7 +940,7 @@
     },
     "copyAppearedSyntheticOnroll": {
       "title": "copy-appeared-synthetic-onroll",
-      "description": "Pending: re-queue onRoll of a Synthetic face that appeared this roll for the controller.",
+      "description": "Retired synthetic face re-queue. Current matches do not resolve it.",
       "type": "object",
       "additionalProperties": false,
       "required": ["type"],

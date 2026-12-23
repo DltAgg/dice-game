@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardDefinition } from "../model/cards.js";
 import type { CreatureDefinition } from "../model/creatures.js";
-import type { FaceCardDefinition } from "../model/dice.js";
+import type { FaceCardDefinition } from "../model/faceCards.js";
 import { ALL_CARDS } from "./cards.js";
 import { ALL_CREATURES } from "./creatures.js";
 import { ALL_FACE_CARDS } from "./faces.js";
@@ -28,8 +28,8 @@ function creatureHasOnAbsorbHook(creature: CreatureDefinition): boolean {
   return creature.standingAbilities?.some((a) => a.type === "on-absorb") ?? false;
 }
 
-function faceHasOnAbsorbHook(face: FaceCardDefinition): boolean {
-  return face.onAbsorb.length > 0;
+function faceHasOnAbsorbHook(_face: FaceCardDefinition): boolean {
+  return false;
 }
 
 describe("on-absorb print policy", () => {

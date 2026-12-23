@@ -3,9 +3,9 @@ name: author-content
 description: >-
   Design then author Fighters, named faces, Response cards, and Modify cards
   as typed JSON in src/server/content. Use when occupying a catalogue slot,
-  adding print, or when the user mentions fighters, dice faces, techniques,
+  adding print, or when the user mentions fighters, face identities, techniques,
   assists, responses, modifies, meter, tag, or a deck list. Do not use to
-  invent a new card type, a per-fighter deck, or deckbuilding dice.
+  invent a new card type, a per-fighter deck, or deckbuilding with dice.
 ---
 
 # Author game content
@@ -36,7 +36,7 @@ a source. Do not author a new card to match it.
 | Content | File | Inspect before writing |
 |---|---|---|
 | Response / Modify | `src/server/content/cards/<card-id>.json` | `src/server/model/cards.ts`, `schema/card.schema.json` |
-| Named face | `src/server/content/faces/<face-id>.json` | `src/server/model/dice.ts`, `faceTypes.ts`, `schema/face.schema.json` |
+| Named face | `src/server/content/faces/<face-id>.json` | `src/server/model/faceCards.ts`, `faceTypes.ts`, `schema/face.schema.json` |
 | Fighter (engine type `Creature*`) | `src/server/content/creatures/<creature-id>.json` | `src/server/model/creatures.ts`, `fighterTechniques.ts`, `schema/creature.schema.json` |
 | One shared deck | `src/server/content/loadouts/<id>.json` | `src/server/rules/loadout.ts` — deck-designer owns lists |
 
@@ -47,20 +47,17 @@ rules modules — reuse them; do not add a Tag card type or an Assist card.
 
 1. **Two card behaviors.** `type` is `"response"` or `"modify"`. `[Block N]`,
    `[Counter]`, `[Parry]`, and redirect are effects on a Response. Dodge is
-   not current print. Roll, die, moveset, target, and tag are `modifySubject`
-   values, not types. Do not mint `DiceModificationCard`,
-   `RollModificationCard`, `TagCard`, `AssistCard`, or `SituationCard`.
-2. **Dice are inputs.** A face has a name, a type, a primary effect, and a
-   secondary effect. Strikes, grabs, and other character offensive tools
-   belong here. Movement is not a face type. A Technique’s other face is any
-   punch, any kick, a single strength, or one strength and one strike.
-   Generic Block, Dodge, Counter, and Parry do not. A
-   rolled face is not spent for the match. The same face instance cannot
-   fill two inputs of one action. A later action may use it again. "Another
-   die" is another die of the same player.
-3. **Fighters are not stat blocks.** Identity is the base die, named faces,
-   face actions, Techniques (primary = Active Fighter's showing face,
-   secondary = another own die), one Assist (Fighter-owned, not a card), and
+   not current print. Face, moveset, target, and tag are `modifySubject`
+   values, not types. Do not mint `TagCard`, `AssistCard`, or `SituationCard`.
+2. **Face identity lives on the card.** A face has a name, a type, a primary
+   effect, and a secondary effect. Strikes, grabs, and other character
+   offensive tools belong here. Movement is not a face type. A Technique’s
+   other card matches any punch, any kick, a single strength, or one strength
+   and one strike. Generic Block, Dodge, Counter, and Parry do not. A card
+   used as a hit or Technique input leaves the hand. The same card instance
+   cannot fill two inputs of one action.
+3. **Fighters are not stat blocks.** Identity is named faces, card hits,
+   Techniques (two hand cards), one Assist (Fighter-owned, not a card), and
    life. Print says Fighter. Engine types stay `Creature*`.
 4. **One deck, one hand, one Meter pool.** Fighters do not restrict
    construction. `fighterRestriction` is a play check ("Magnus is on your
@@ -73,9 +70,9 @@ rules modules — reuse them; do not add a Tag card type or an Assist card.
    `afterResolveZone` is set) or `persistent`. No extra lifecycle categories.
    A moveset Modify attaches in the equipment zone. That attachment is not a
    card type. Overload and ritual are not card kinds.
-7. **Die writes** are Replace: Modify subject `die`. They last until the next
-   match, which rebuilds each die from that Fighter's `baseDie`. No temporary
-   die mods. No deckbuilding dice.
+7. **Replace** is Modify subject `face`. It writes a named face identity onto
+   a hand card for the rest of the match. Choose face also uses subject
+   `face`.
 8. **Legality** is priority + timing + behavior + valid target + state +
    Meter when that mode needs it. Reuse existing timing prefixes. Do not
    invent `TimingCondition`. Never “Whenever…”.
@@ -104,7 +101,7 @@ rules modules — reuse them; do not add a Tag card type or an Assist card.
 Card Progress:
 - [ ] 1. Read docs/KEYWORDS.md
 - [ ] 2. Inspect live JSON and the schemas listed above
-- [ ] 3. Name the layer (die / fighter / card / meter / tag / assist)
+- [ ] 3. Name the layer (face / fighter / card / meter / tag / assist)
 - [ ] 4. If the request breaks that layer, stop and propose the closest home
 - [ ] 5. Uniqueness (design-craft.md) — reject reskins and anti-patterns
 - [ ] 6. Print from the whole glossary, or stop if the user’s words are outside it

@@ -94,14 +94,6 @@ function attackIntents(state: GameState, playerId: PlayerId): readonly GameActio
   return actions;
 }
 
-function forgeIntents(_state: GameState, _playerId: PlayerId): readonly GameAction[] {
-  return [];
-}
-
-function overchargeIntents(_state: GameState, _playerId: PlayerId): readonly GameAction[] {
-  return [];
-}
-
 function playIntents(state: GameState, playerId: PlayerId): readonly GameAction[] {
   const actions: GameAction[] = [];
   for (const card of handOf(state, playerId)) {
@@ -131,10 +123,6 @@ function ritualActivateIntents(state: GameState, playerId: PlayerId): readonly G
   return actions;
 }
 
-function faceActivateIntents(_state: GameState, _playerId: PlayerId): readonly GameAction[] {
-  return [];
-}
-
 function reactionIntents(state: GameState, playerId: PlayerId): readonly GameAction[] {
   const actions: GameAction[] = [];
   for (const card of handOf(state, playerId)) {
@@ -158,10 +146,7 @@ export function turnCandidates(state: GameState, playerId: PlayerId): readonly G
     ...absorbIntents(state, playerId),
     ...attackIntents(state, playerId),
     ...playIntents(state, playerId),
-    ...forgeIntents(state, playerId),
-    ...overchargeIntents(state, playerId),
     ...ritualActivateIntents(state, playerId),
-    ...faceActivateIntents(state, playerId),
     ...cardHitIntents(state, playerId),
     ...techniqueIntents(state, playerId),
     ...tagAssistIntents(state, playerId),

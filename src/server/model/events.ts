@@ -114,6 +114,13 @@ export type GameEvent =
       readonly reserveCreatureId: CreatureId;
     }
   | {
+      readonly type: "card-hit-used";
+      readonly playerId: PlayerId;
+      readonly creatureId: CreatureId;
+      readonly cardInstanceId: CardInstanceId;
+      readonly faceCardId: FaceCardId;
+    }
+  | {
       readonly type: "face-used";
       readonly playerId: PlayerId;
       readonly creatureId: CreatureId;
@@ -131,11 +138,6 @@ export type GameEvent =
       readonly secondaryDieId?: DieId;
       readonly primaryFaceCardId: FaceCardId;
       readonly secondaryFaceCardId: FaceCardId;
-    }
-  | {
-      readonly type: "dice-rerolled";
-      readonly playerId: PlayerId;
-      readonly dieIds: readonly DieId[];
     }
   | {
       readonly type: "offensive-state-changed";

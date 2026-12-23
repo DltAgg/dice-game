@@ -1,4 +1,3 @@
-import { advance } from "@server";
 import { describe, expect, it } from "vitest";
 import { PLAYTEST_P1, createPlaytestMatch } from "./setup.js";
 import { legalActions } from "./candidates/index.js";
@@ -13,13 +12,6 @@ describe("headless AI playtest", () => {
     expect(legal.some((action) => action.type === "USE_CARD_HIT" || action.type === "USE_TECHNIQUE")).toBe(
       true,
     );
-    expect(legal.some((action) => action.type === "ROLL_DICE")).toBe(false);
-  });
-
-  it("refuses ROLL_DICE because the turn starts in actions", () => {
-    const start = createPlaytestMatch(1, "tempo", "control");
-    const rolled = advance(start, { type: "ROLL_DICE", playerId: PLAYTEST_P1 });
-    expect(rolled.ok).toBe(false);
   });
 
   it("plays a seeded match without throwing", { timeout: 120_000 }, () => {

@@ -61,7 +61,7 @@ const ROLL_MOD = testCard({
   type: "modify",
   subtypes: [],
   playCost: { martial: 2 },
-  modifySubject: "roll",
+  modifySubject: "face",
   exceptionalMeterCost: 2,
   rulesText: "Change the roll.",
 });
@@ -72,7 +72,7 @@ const DIE_MOD = testCard({
   type: "modify",
   subtypes: [],
   playCost: { martial: 2 },
-  modifySubject: "die",
+  modifySubject: "face",
   rulesText: "Change the die.",
 });
 
@@ -283,11 +283,6 @@ function matchWith(squad: readonly CreatureDefinitionId[] = SQUAD): GameState {
       ...DEFAULT_RULES_CONFIG,
       deckMinCards: 0,
       deckOutEnabled: false,
-      consumeDiceOnFaceActions: false,
-      maxFacesOfSameAttributePerDie: 6,
-      startingMaxOnRollFacesPerDie: 6,
-      faceDeckMaxCards: 24,
-      faceDeckMaxPerAttribute: 12,
     },
     players: [
       {

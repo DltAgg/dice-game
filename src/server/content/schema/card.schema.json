@@ -42,7 +42,7 @@
       "$ref": "defs.schema.json#/$defs/equipmentRegion"
     },
     "overload": {
-      "description": "Required when type is overload. Optional faceSymbols / faceKinds gates; onRoll (required, may be empty); optional onAbsorb.",
+      "description": "Required when type is overload. Optional faceSymbols / faceKinds gates; optional onAbsorb.",
       "$ref": "defs.schema.json#/$defs/overloadRegion"
     },
     "ritual": {
@@ -73,7 +73,7 @@
     },
     "modifySubject": {
       "type": "string",
-      "enum": ["roll", "die", "moveset", "target", "tag"],
+      "enum": ["face", "moveset", "target", "tag"],
       "description": "Spec 030. What a Modify acts on. Not a separate card type."
     },
     "addedTechnique": {

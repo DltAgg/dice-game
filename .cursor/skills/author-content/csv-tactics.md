@@ -14,8 +14,8 @@ words are outside that glossary, the card is not finished.
 |---|---|
 | `[Block N]`, `[Counter]`, `[Parry]`, or redirect | Response — [tactics.md](tactics.md) |
 | Change a roll, die, moveset, target, or Tag | Modify with that `modifySubject` |
-| Define a move on a die | Named face — [faces.md](faces.md) |
-| Define who a Fighter is | Fighter `baseDie`, Techniques, Assist — [creatures.md](creatures.md) |
+| Define a move | Named face identity on a card — [faces.md](faces.md) |
+| Define who a Fighter is | Fighter Techniques and Assist — [creatures.md](creatures.md) |
 | Give a Fighter a personal deck | Do not. One shared deck. `fighterRestriction` if it is a play check |
 | Dodge, or a miss | Do not. Dodge is not current print. Stop and ask |
 

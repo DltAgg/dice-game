@@ -281,9 +281,6 @@ describe("Magnus passive", () => {
     const hit = useFace(showFace(withActive(defeated, P2, vega), vega, JAB), P2, vega);
     expect(hit.creatures[magnus]?.delayedAttackBonus).toBeNull();
 
-    const illegal = advance(opened, { type: "USE_FACE", playerId: P1, creatureId: magnus });
-    expect(illegal.ok).toBe(false);
-    expect(illegal.state).toBe(opened);
     expect(opened.creatures[magnus]?.delayedAttackBonus).toBeNull();
   });
 

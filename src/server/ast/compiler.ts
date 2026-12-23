@@ -270,8 +270,6 @@ export class AstCompiler {
           kind: "has-other-symbol",
           ...(when.symbol !== undefined ? { symbol: when.symbol } : {}),
         };
-      case "this-die-attribute-count":
-        return { kind: "this-die-attribute-count", atLeast: when.atLeast };
       default:
         return { kind: when.type };
     }

@@ -29,7 +29,6 @@ function tagSkirmishBoard(): GameState {
     players: {
       [P1]: {
         creatureIds: [c0, c1, c2],
-        dieIds: [],
         activeCreatureId: c0,
         meter: 3,
         comboCount: 2,
@@ -90,7 +89,6 @@ function tagSkirmishBoard(): GameState {
         nextAttackBonus: 0,
       },
     },
-    dice: {},
     cards: {},
   } as unknown as GameState;
 }

@@ -16,12 +16,12 @@ function rewriteCardFace(
   draft.cards[card.id] = { ...card, combatFaceCardId: faceCardId };
 }
 
-/** Apply a Modify when its Chain link conducts. Roll, die, and Replace rewrite a hand card. */
+/** Apply a Modify when its Chain link conducts. Face and Replace rewrite a hand card. */
 export function applyCardModify(draft: Draft, link: ChainLink): void {
   const modify = link.modify;
   if (modify === undefined) return;
 
-  if (modify.subject === "roll" || modify.subject === "die") {
+  if (modify.subject === "face") {
     rewriteCardFace(draft, modify.rewriteCardInstanceId ?? null, modify.faceCardId);
     return;
   }

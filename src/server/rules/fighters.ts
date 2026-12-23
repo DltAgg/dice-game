@@ -1,12 +1,10 @@
 import { getCreatureDefinition } from "../content/creatures.js";
 import type { CardDefinition } from "../model/cards.js";
 import type { AttackDefinition, CreatureState } from "../model/creatures.js";
-import type { DieState } from "../model/dice.js";
 import type { EffectDefinition } from "../model/effects.js";
 import type { GameError } from "../model/errors.js";
 import type { CreatureId, PlayerId } from "../model/ids.js";
 import type { GameState, PlayerState } from "../model/state.js";
-import type { Technique } from "../model/techniques.js";
 import { opponentOf } from "./creatures.js";
 import { sequenceRoleFits } from "./offensive.js";
 
@@ -33,30 +31,6 @@ export function fighterAttackBanned(
   return creature?.attackBannedOnTurn === turn;
 }
 
-export function dieForCreature(
-  state: Pick<GameState, "players" | "dice" | "creatures">,
-  creatureId: CreatureId,
-): DieState | undefined {
-  const creature = state.creatures[creatureId];
-  if (creature === undefined) return undefined;
-  for (const die of Object.values(state.dice)) {
-    if (die.boundCreatureId === creatureId && die.ownerId === creature.ownerId) return die;
-  }
-  const player = state.players[creature.ownerId];
-  if (player === undefined) return undefined;
-  const index = player.creatureIds.indexOf(creatureId);
-  if (index < 0) return undefined;
-  const dieId = player.dieIds[index];
-  return dieId === undefined ? undefined : state.dice[dieId];
-}
-
-export function showingTechnique(
-  _state: Pick<GameState, "players" | "dice" | "creatures">,
-  _creatureId: CreatureId,
-): Technique | null {
-  return null;
-}
-
 export function isActiveFighter(
   player: PlayerState,
   creatureId: CreatureId,
@@ -76,7 +50,7 @@ export function isLivingReserve(
 }
 
 export function techniquesFuelAttack(
-  _state: Pick<GameState, "players" | "dice" | "creatures">,
+  _state: Pick<GameState, "players" | "creatures">,
   _attackerId: CreatureId,
   _attack: AttackDefinition,
 ): boolean {

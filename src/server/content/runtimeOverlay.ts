@@ -1,6 +1,6 @@
 import type { CardDefinition } from "../model/cards.js";
 import type { CreatureDefinition } from "../model/creatures.js";
-import type { FaceCardDefinition } from "../model/dice.js";
+import type { FaceCardDefinition } from "../model/faceCards.js";
 import type { CardId, CreatureDefinitionId, FaceCardId } from "../model/ids.js";
 
 const extraCards = new Map<string, CardDefinition>();

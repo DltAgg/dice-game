@@ -1,7 +1,7 @@
 import { ATTRIBUTES, type Attribute } from "../../model/attributes.js";
 import type { CardDefinition } from "../../model/cards.js";
 import type { CreatureDefinition } from "../../model/creatures.js";
-import type { FaceCardDefinition } from "../../model/dice.js";
+import type { FaceCardDefinition } from "../../model/faceCards.js";
 import type { CardId, CreatureDefinitionId, FaceCardId } from "../../model/ids.js";
 import {
   asTestAttackId,
@@ -64,16 +64,14 @@ function identityNatural(attribute: Attribute): FaceCardDefinition {
     id: testNaturalFaceId(attribute),
     name: attribute,
     rulesText: "",
-    pips: { [attribute]: 1 },
   });
 }
 
-function namedSynthetic(id: FaceCardId, symbol: Attribute, name: string): FaceCardDefinition {
+function namedSynthetic(id: FaceCardId, _symbol: Attribute, name: string): FaceCardDefinition {
   return testFace({
     id,
     name,
     rulesText: name,
-    pips: { [symbol]: 1 },
   });
 }
 

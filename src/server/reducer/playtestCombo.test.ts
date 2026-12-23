@@ -247,7 +247,7 @@ describe("playtest hits and techniques", () => {
     expect(legalCardHits(stopped, P1)).toEqual([]);
   });
 
-  it("lets a Reserve hit with a showing face and keeps Techniques on the Active Fighter", () => {
+  it("lets a Reserve hit and keeps Techniques on the Active Fighter", () => {
     let state = inActions();
     const vega = fighter(state, VEGA);
     const ryu = fighter(state, RYU);

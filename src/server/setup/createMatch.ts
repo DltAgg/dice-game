@@ -2,7 +2,6 @@ import { getCreatureDefinition } from "../content/creatures.js";
 import type { CardInstance } from "../model/cards.js";
 import { DEFAULT_RULES_CONFIG, turnStartDrawCount, type GameRulesConfig } from "../model/config.js";
 import type { CreatureState } from "../model/creatures.js";
-import type { DieState } from "../model/dice.js";
 import {
   asCardInstanceId,
   asCreatureId,
@@ -135,7 +134,6 @@ export function createMatch(setup: MatchSetup): GameState {
 
   const players: Record<string, PlayerState> = {};
   const creatures: Record<string, CreatureState> = {};
-  const dice: Record<string, DieState> = {};
   const cards: Record<string, CardInstance> = {};
 
   // One RNG walked across both players, so the two shuffles are independent
@@ -164,8 +162,6 @@ export function createMatch(setup: MatchSetup): GameState {
     players[playerSetup.id] = {
       id: playerSetup.id,
       creatureIds: squadCreatures.map((creature) => creature.id),
-      dieIds: [],
-      facePool: [],
       deck: instances.filter((instance) => instance.zone === "deck").map((instance) => instance.id),
       hand,
       graveyard: [],
@@ -173,7 +169,6 @@ export function createMatch(setup: MatchSetup): GameState {
       overload: [],
       ritual: [],
       spentOncePerTurnKeys: [],
-      overchargeByFace: {},
       activeCreatureId: squadCreatures[0]!.id,
       meter: 0,
       comboCount: 0,
@@ -192,7 +187,6 @@ export function createMatch(setup: MatchSetup): GameState {
     playerOrder: [first.id, second.id],
     players,
     creatures,
-    dice,
     symbols: {},
     cards,
     resolutionStack: [],
@@ -202,18 +196,12 @@ export function createMatch(setup: MatchSetup): GameState {
     attackToxinThisTurn: {},
     preventDrawArmed: {},
     ignoreShieldThisTurn: {},
-    forgeDiscountThisTurn: {},
-    syntheticForgedThisTurn: {},
     playCostDiscountThisTurn: {},
     requirementWildcardsThisTurn: {},
     bladeRainArmed: {},
-    facesAppearedThisRoll: [],
-    resolveNextFaceEffectTwice: {},
-    rollBankQueue: [],
     aggressorPlayerId: first.id,
     offensiveState: "open",
     usedSequenceActionIds: [],
-    rerollAvailable: false,
     actEngaged: false,
     offenseSeizedBy: null,
     pendingOffenseSettle: null,

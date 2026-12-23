@@ -1,10 +1,7 @@
-import type { Attribute } from "./attributes.js";
 import type { CardType } from "./cards.js";
 import type {
   BounceHost,
   CreatureChoiceFilter,
-  DieChoiceFilter,
-  DieSlotChoiceFilter,
   SilenceHost,
 } from "./targeting.js";
 import type {
@@ -17,7 +14,6 @@ import type {
 } from "./ids.js";
 import type { EffectDefinition } from "./effects.js";
 import type { PendingEffect } from "./state.js";
-import type { SymbolType } from "./symbols.js";
 
 /**
  * A player decision that pauses resolution. While a non-reaction pending is
@@ -117,24 +113,6 @@ export type PendingDecision =
       readonly consecutivePasses: number;
     }
   | {
-      readonly type: "forge-faces";
-      readonly controllerId: PlayerId;
-      readonly faces: number;
-      readonly attribute: Attribute;
-      readonly target: "own-die" | "opponent-die";
-      readonly sourceCardInstanceId: CardInstanceId | null;
-      readonly sourceFaceCardId: FaceCardId | null;
-    }
-  | {
-      readonly type: "replace-synthetic-face";
-      readonly controllerId: PlayerId;
-      readonly faces: number;
-      readonly attribute: Attribute;
-      readonly fromAttribute?: Attribute;
-      readonly sourceCardInstanceId: CardInstanceId | null;
-      readonly sourceFaceCardId: FaceCardId | null;
-    }
-  | {
       readonly type: "choose-effect-mode";
       readonly controllerId: PlayerId;
       readonly modes: readonly (readonly EffectDefinition[])[];
@@ -144,13 +122,6 @@ export type PendingDecision =
       readonly sourceFaceCardId: FaceCardId | null;
       readonly sourceDieId: DieId | null;
       readonly sourceSlotIndex: number | null;
-    }
-  | {
-      readonly type: "choose-die";
-      readonly controllerId: PlayerId;
-      readonly filter: DieChoiceFilter;
-      readonly optional?: boolean;
-      readonly deferred: PendingEffect;
     }
   | {
       readonly type: "convert-symbols";
@@ -211,38 +182,11 @@ export type PendingDecision =
       readonly thenEffects?: readonly EffectDefinition[];
     }
   | {
-      readonly type: "optional-reroll";
-      readonly controllerId: PlayerId;
-      readonly dieId: DieId;
-      readonly faceCardId: FaceCardId;
-      /** Adrenaline: deal this much to up to 2 allies if the reroll shows the same face. */
-      readonly sameFaceAllyDamage?: number;
-    }
-  | {
-      readonly type: "choose-die-slot";
-      readonly controllerId: PlayerId;
-      readonly filter: DieSlotChoiceFilter;
-      readonly optional?: boolean;
-      /** For `same-die-other-slot`: die already chosen. */
-      readonly contextDieId?: DieId;
-      /** For `same-die-other-slot`: slot that must not be chosen again. */
-      readonly excludedSlotIndex?: number;
-      readonly deferred: PendingEffect;
-    }
-  | {
       readonly type: "choose-pool-symbol";
       readonly controllerId: PlayerId;
       /** Eligible symbol instance ids (synthetic-in-pool). */
       readonly eligibleSymbolIds: readonly SymbolInstanceId[];
       readonly deferred: PendingEffect;
-    }
-  | {
-      readonly type: "optional-overcharge";
-      readonly controllerId: PlayerId;
-      readonly symbol: SymbolType;
-      readonly amount: number;
-      readonly dieId: DieId;
-      readonly slotIndex: number;
     }
   | {
       readonly type: "optional-bonus-attack";

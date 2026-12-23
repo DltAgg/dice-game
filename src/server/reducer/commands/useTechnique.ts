@@ -9,7 +9,7 @@ import {
 } from "../../rules/faceActions.js";
 import { profileForInstance } from "../../rules/cardCombat.js";
 import { secondaryMatches } from "../../rules/faceActions.js";
-import type { FaceCardDefinition } from "../../model/dice.js";
+import type { FaceCardDefinition } from "../../model/faceCards.js";
 import type { FighterTechniqueDefinition } from "../../model/fighterTechniques.js";
 import { emit, type Draft } from "../draft.js";
 import { attackBanError } from "../exCard.js";

@@ -203,7 +203,7 @@ export interface CreatureState {
   readonly enabledTechniqueIds?: readonly string[];
   /**
    * Techniques added by a Moveset card. Used like a printed Technique:
-   * two different dice you own, either of which may show the primary face.
+   * two different cards in your hand. One carries the primary face identity.
    * Spec `030`.
    */
   readonly addedTechniques?: readonly FighterTechniqueDefinition[];

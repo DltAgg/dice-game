@@ -19,7 +19,6 @@ function fightingBusy(turn: TurnRecord): boolean {
       fighting.techniquesUsed +
       fighting.assists +
       fighting.tags +
-      fighting.rerolls +
       fighting.endSequences +
       fighting.meterGained +
       fighting.meterSpent +
@@ -31,7 +30,6 @@ function fightingBusy(turn: TurnRecord): boolean {
       fighting.koSwaps +
       fighting.tagCalls +
       fighting.replaces +
-      fighting.rollChanges +
       fighting.otherModifies >
     0
   );
@@ -43,8 +41,6 @@ export function isIdleTurn(turn: TurnRecord): boolean {
     turn.damageDealt <= STALL_DAMAGE_THRESHOLD &&
     turn.attacksDeclared === 0 &&
     turn.cardsPlayed === 0 &&
-    turn.forges === 0 &&
-    (turn.cardsForged ?? 0) === 0 &&
     turn.absorbs === 0 &&
     turn.ritualActivations === 0 &&
     turn.creaturesDefeated === 0 &&
@@ -70,7 +66,7 @@ export interface MatchPace {
   readonly closedTurns: number;
   readonly stallTurns: number;
   readonly idleTurns: number;
-  /** Stall that still had absorbs / plays / forges / decisions (arming). */
+  /** Stall that still had absorbs / plays / decisions (arming). */
   readonly setupTurns: number;
   readonly combatTurns: number;
   readonly lateIdleTurns: number;

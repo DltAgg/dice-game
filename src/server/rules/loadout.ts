@@ -20,8 +20,7 @@ export function isOpeningBasicFace(id: FaceCardId): boolean {
   const face = getFaceCard(id);
   if (face === undefined) return false;
   if (face.rulesText.trim() !== "") return false;
-  if (face.technique !== undefined || face.faceType !== undefined) return false;
-  return face.onRoll.length === 0;
+  return face.technique === undefined && face.faceType === undefined;
 }
 
 /**

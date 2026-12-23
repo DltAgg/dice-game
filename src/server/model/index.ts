@@ -2,7 +2,7 @@ export * from "./attributes.js";
 export * from "./cards.js";
 export * from "./config.js";
 export * from "./creatures.js";
-export * from "./dice.js";
+export * from "./faceCards.js";
 export * from "./effects.js";
 export * from "./errors.js";
 export * from "./events.js";

@@ -1,6 +1,6 @@
 import type { CardDefinition } from "../../model/cards.js";
 import type { AttackDefinition, CreatureDefinition } from "../../model/creatures.js";
-import type { FaceCardDefinition } from "../../model/dice.js";
+import type { FaceCardDefinition } from "../../model/faceCards.js";
 import {
   asAttackId,
   asCardId,
@@ -47,10 +47,6 @@ export function testFace(overrides: WithStringId<FaceCardDefinition> = {}): Face
   return registerOverlayFace({
     name: "Test Face",
     rulesText: "",
-    onRoll: [],
-    onAbsorb: [],
-    maxOverloads: 1,
-    forgeRestriction: null,
     hitStrength: "light",
     hitType: "punch",
     sequenceRole: "starter",

@@ -20,7 +20,7 @@ const REFORGE_TWO = testCard({
 });
 
 describe("synthetic replacement movers", () => {
-  it("opens replace-synthetic-face for two Mechanical faces", () => {
+  it("refuses a two-face synthetic replacement", () => {
     const ready = withPile(
       withHand(withPhase(newMatch(), "actions"), P1, [REFORGE_TWO.id]),
       P1,
@@ -32,7 +32,6 @@ describe("synthetic replacement movers", () => {
       cardInstanceId: handCardIdAt(ready, P1, 0),
     });
     expect(played.ok).toBe(false);
-    if (!played.ok) expect(played.error).toBe("FACE_NOT_AVAILABLE");
-    expect(Object.keys(ready.dice)).toEqual([]);
+    if (!played.ok) expect(played.error).toBe("INVALID_TARGET");
   });
 });

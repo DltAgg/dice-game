@@ -33,7 +33,7 @@ const OVERLOAD = testCard({
   id: "card-test-choice-overload",
   playCost: { mechanical: 2 },
   type: "modify",
-  overload: { faceSymbols: ["mechanical"], onRoll: [{ type: "play-cost-discount", amount: 1 }] },
+  overload: { faceSymbols: ["mechanical"] },
 });
 
 const actionsFor = (playerId: typeof P1 | typeof P2, cards: Parameters<typeof withHand>[2]) =>

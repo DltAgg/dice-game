@@ -39,7 +39,7 @@ npm run typecheck && npm test && npm run lint
 | Effect AST | `src/server/ast/` (legacy union still in `src/server/model/effects.ts`) |
 | Card types (`response` / `modify`), lifecycle, modify subject | `src/server/model/cards.ts` |
 | Creature / attack types | `src/server/model/creatures.ts` |
-| Die / face types | `src/server/model/dice.ts` |
+| Face identity types | `src/server/model/faceCards.ts` |
 | Reducer | `src/server/reducer/reduce.ts` |
 | Effect resolution | `src/server/reducer/resolution.ts` |
 | Loadout legality | `src/server/rules/loadout.ts` |
@@ -95,7 +95,7 @@ Details: `docs/specs/007-peerjs.md`.
 
 | File | Purpose |
 |---|---|
-| `src/client/ui/config.ts` | Deck-builder card art, opening dice, and cost curve (`showDeckBuilderCardArt`, `showDeckBuilderOpeningDice`, `showDeckBuilderCostCurve`) |
+| `src/client/ui/config.ts` | Deck-builder card art and cost curve (`showDeckBuilderCardArt`, `showDeckBuilderCostCurve`) |
 
 ## Agent skills (project)
 

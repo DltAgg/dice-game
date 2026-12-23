@@ -9,7 +9,6 @@ export type {
   GameError,
   GameState,
   PlayerId,
-  StartingDiceLayout,
   CardId,
   CreatureDefinitionId,
   FaceCardId,

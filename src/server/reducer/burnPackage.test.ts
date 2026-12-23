@@ -42,7 +42,6 @@ const GENERATE_OVERLOAD = testCard({
   type: "modify",
   overload: {
     faceSymbols: ["mechanical"],
-    onRoll: [{ type: "generate-symbol", symbol: "mechanical", amount: 1 }],
   },
 });
 
@@ -128,22 +127,18 @@ describe("overload generate", () => {
       declaredFaceCardId: TEST_SYNTHETIC_MECHANICAL_A,
     });
     expect(attached.ok).toBe(false);
-    expect(advance(base, { type: "ROLL_DICE", playerId: P1 }).ok).toBe(false);
-    expect(Object.keys(base.dice)).toEqual([]);
   });
 });
 
 describe("standing ritual", () => {
   it("has no roll while the continuous ritual is active", () => {
     const ready = actionsReady([STANDING_RITUAL.id]);
-    const placed = expectOk(
+    expectOk(
       advance(ready, {
         type: "PLAY_CARD",
         playerId: P1,
         cardInstanceId: handCardIdAt(ready, P1, 0),
       }),
     );
-    expect(advance(placed, { type: "ROLL_DICE", playerId: P1 }).ok).toBe(false);
-    expect(Object.keys(placed.dice)).toEqual([]);
   });
 });

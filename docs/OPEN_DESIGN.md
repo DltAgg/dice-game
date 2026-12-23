@@ -12,6 +12,6 @@ The previous register described the attribute-pile game. That text is removed so
 
 **Dodge.** Not a current effect. No miss rule is settled.
 
-**Face rules beyond the current dice.** Faces stay and will be used later. The face deck is not current online play. It is the future physical card for a face after Replace.
+**Face rules beyond the current match.** Face identity stays as data a card carries. It is not rolled and it is not shown on a die. The face deck is not current online play. It is the future physical card for a face after Replace.
 
 **First player.** Turn 1 belongs to the first player in the setup list. An old observation that the first player won about 65% of a sample is not a rule and is not a question to answer here.

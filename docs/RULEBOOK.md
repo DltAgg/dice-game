@@ -39,13 +39,13 @@ When your Active Fighter is defeated and a living Reserve remains, you choose wh
 
 ## 4. Match start
 
-The match starts on turn 1, in actions. The first player in the setup list takes that turn. Both players are dealt their opening hand of 5. That first player then draws for the start of the turn. The current draw fills the hand to 5, so that opening draw adds nothing. There is no opening roll and no reroll.
+The match starts on turn 1, in actions. The first player in the setup list takes that turn. Both players are dealt their opening hand of 5. That first player then draws for the start of the turn. The current draw fills the hand to 5, so that opening draw adds nothing.
 
 Each player has a Meter pool. It starts at 0. The cap is 8. It is not cleared when the turn ends or when you Tag.
 
 ## 5. Turn structure
 
-A turn is the **actions** phase. Ending the turn is an action, not a second phase. There is no roll.
+A turn is the **actions** phase. Ending the turn is an action, not a second phase.
 
 A match uses one turn-start draw rule. Draw a fixed number: you draw that many cards at the start of your turn. Draw up to a number: you draw until your hand has that many cards, and you draw nothing when it already does. The current match draws until your hand has 5 cards. A match never uses both rules.
 

@@ -5,12 +5,11 @@ import { newMatch, P1, P2 } from "../testing/scenario.js";
 import { createMatch } from "./createMatch.js";
 
 describe("match setup", () => {
-  it("gives each player three creatures and no dice", () => {
+  it("gives each player three creatures", () => {
     const state = newMatch();
 
     for (const playerId of [P1, P2]) {
       expect(state.players[playerId]?.creatureIds).toHaveLength(3);
-      expect(state.players[playerId]?.dieIds).toEqual([]);
       expect(state.phase).toBe("actions");
     }
   });
@@ -54,8 +53,4 @@ describe("match setup", () => {
     ]);
   });
 
-  it("starts with an empty dice map", () => {
-    const state = newMatch();
-    expect(Object.keys(state.dice)).toEqual([]);
-  });
 });

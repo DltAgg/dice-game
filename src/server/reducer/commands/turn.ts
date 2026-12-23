@@ -6,13 +6,10 @@ import { opponentOf } from "../../rules/creatures.js";
 import { emit, type Draft } from "../draft.js";
 import { setComboCount } from "../meter.js";
 import { beginOffensiveWindow } from "../offensive.js";
-import { clearRollBankQueue } from "../rollBank.js";
 import {
   checkVictory,
-  clearResourceLocks,
   clearToxinReceiveCapsForOwner,
   drainResolution,
-  tickForgeLocksForOwner,
   tickToxins,
 } from "../resolution.js";
 import { clearTurnTriggerState, fireOnTurnStart } from "../triggers.js";
@@ -34,7 +31,6 @@ export function enterPhase(draft: Draft, phase: TurnPhase): GameError | null {
   emit(draft, { type: "phase-entered", phase });
   if (phase === "actions") {
     beginOffensiveWindow(draft, draft.activePlayerId);
-    draft.rerollAvailable = false;
     draft.actEngaged = false;
     draft.usedSequenceActionIds = [];
   }
@@ -49,7 +45,6 @@ export function endTurn(draft: Draft, playerId: PlayerId): GameError | null {
 }
 
 function finishTurn(draft: Draft, playerId: PlayerId, nextPlayerId: PlayerId): GameError | null {
-  detachDice(draft);
   expireTurnSymbols(draft);
   resetCombatCounters(draft);
   expireUnusedAttackPrevent(draft);
@@ -57,16 +52,9 @@ function finishTurn(draft: Draft, playerId: PlayerId, nextPlayerId: PlayerId): G
   draft.attackToxinThisTurn = {};
   draft.preventDrawArmed = {};
   draft.ignoreShieldThisTurn = {};
-  draft.forgeDiscountThisTurn = {};
-  draft.syntheticForgedThisTurn = {};
   draft.playCostDiscountThisTurn = {};
   draft.requirementWildcardsThisTurn = {};
   draft.bladeRainArmed = {};
-  draft.facesAppearedThisRoll = [];
-  draft.resolveNextFaceEffectTwice = {};
-  clearRollBankQueue(draft);
-  clearResourceLocks(draft);
-  tickForgeLocksForOwner(draft, playerId);
   // Toxin detonates at end of the creature owner's turn (before the switch).
   tickToxins(draft, playerId);
   clearTurnTriggerState(draft);
@@ -123,10 +111,6 @@ function cardsPlayedOnPreviousTurn(draft: Draft, playerId: PlayerId): number {
     if (event.type === "card-played" && event.playerId === playerId) count += 1;
   }
   return count;
-}
-
-function detachDice(_draft: Draft): void {
-  return;
 }
 
 /**

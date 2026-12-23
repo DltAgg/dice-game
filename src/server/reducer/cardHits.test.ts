@@ -37,19 +37,10 @@ function tagMatch() {
   });
 }
 
-describe("card hits without dice", () => {
-  it("starts in actions with no dice", () => {
+describe("card hits", () => {
+  it("starts in actions", () => {
     const state = tagMatch();
     expect(state.phase).toBe("actions");
-    expect(state.players[P1]?.dieIds).toEqual([]);
-    expect(advance(state, { type: "ROLL_DICE", playerId: P1 }).ok).toBe(false);
-    expect(
-      advance(state, {
-        type: "USE_FACE",
-        playerId: P1,
-        creatureId: state.players[P1]!.activeCreatureId,
-      }).ok,
-    ).toBe(false);
   });
 
   it("plays Anchor as a light punch starter for Strike 1", () => {

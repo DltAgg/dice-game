@@ -17,7 +17,7 @@ alwaysApply: true
 - DoD: `npm run typecheck && npm test && npm run lint`.
 - Commit / push only when the user asks.
 - Print voice is the holder (`you` = the player whose field the card sits on; `opponent` = their opponent, including after a hand-off).
-- Content model is the 3v3 tag fighter in `docs/GAME_STATE.md`: named dice as inputs, Fighters, Response and Modify cards, one shared Meter pool, Tag as an operation, Assist on the Fighter. No attribute-pile fuel, no natural/synthetic face kinds, no Shield resource, no per-fighter decks, no deckbuilding dice. Do not author Instant, Reaction, Overload, or Ritual as card types. A moveset Modify may attach in the equipment zone. Spec 030 is not the source.
+- Content model is the 3v3 tag fighter in `docs/GAME_STATE.md`: Fighters, Response and Modify cards, one shared Meter pool, Tag as an operation, Assist on the Fighter. Face identity is data a card carries for hit and Technique matching. No attribute-pile fuel, no natural/synthetic face kinds, no Shield resource, no per-fighter decks, no deckbuilding with dice. Do not author Instant, Reaction, Overload, or Ritual as card types. A moveset Modify may attach in the equipment zone. Spec 030 is not the source.
 - Content design then authoring → subagent `.cursor/agents/card-designer.md` (skill `author-content` + `.cursor/skills/author-content/design.md`). A request that breaks that model is redirected to the closest valid layer, not authored. Playtest debrief → `.cursor/agents/post-playtest.md` first. New mechanics → `engine-developer`, not the parent.
 - Engine/reducer/hooks/resolution → subagent `.cursor/agents/engine-developer.md` (skills `develop-engine`, `implement-hooks`).
 - Standing trigger hooks → `.cursor/skills/implement-hooks/SKILL.md`.

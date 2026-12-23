@@ -6,7 +6,6 @@ import type {
   AttackId,
   CardInstanceId,
   CreatureId,
-  DieId,
   FaceCardId,
   PlayerId,
   SymbolInstanceId,
@@ -313,33 +312,6 @@ export function resolveChooseAttributeTokens(
   return resumeAfterEffectPause(draft);
 }
 
-/**
- * Completes a pending forge-from-effect. The controller names one legal die,
- * the pending number of slots, and one eligible face card.
- */
-export function resolveForgeFaces(
-  _draft: Draft,
-  _playerId: PlayerId,
-  _dieId: DieId,
-  _slotIndexes: readonly number[],
-  _faceCardId: FaceCardId,
-): GameError | null {
-  return "INVALID_PHASE";
-}
-
-/**
- * Completes a pending replace-synthetic-face (Reforge / Cross forge).
- */
-export { resolveReplaceSyntheticFace } from "./replaceSyntheticFace.js";
-
-export function resolveChooseDie(
-  _draft: Draft,
-  _playerId: PlayerId,
-  _dieId: DieId | null,
-): GameError | null {
-  return "INVALID_PHASE";
-}
-
 export function resolveConvertSymbols(
   draft: Draft,
   playerId: PlayerId,
@@ -561,15 +533,6 @@ function isLegalSplitTarget(
   return true;
 }
 
-export function resolveChooseDieSlot(
-  _draft: Draft,
-  _playerId: PlayerId,
-  _dieId: DieId | null,
-  _slotIndex: number | null,
-): GameError | null {
-  return "INVALID_PHASE";
-}
-
 export function resolveChoosePoolSymbol(
   draft: Draft,
   playerId: PlayerId,
@@ -583,14 +546,6 @@ export function resolveChoosePoolSymbol(
   draft.pendingDecision = null;
   applyPoolSymbolWildcard(draft, playerId, symbolId);
   return resumeAfterEffectPause(draft);
-}
-
-export function resolveOptionalOvercharge(
-  _draft: Draft,
-  _playerId: PlayerId,
-  _accept: boolean,
-): GameError | null {
-  return "INVALID_PHASE";
 }
 
 export function resolveOptionalBonusAttack(

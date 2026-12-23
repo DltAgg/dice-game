@@ -17,15 +17,6 @@ export function payHeaderCost(
   return null;
 }
 
-/** Synthetic forge no longer burns a persistent pile. */
-export function payForgeCost(
-  _draft: Draft,
-  _playerId: PlayerId,
-  _definition: CardDefinition,
-): GameError | null {
-  return null;
-}
-
 /** Card `[Requires]` gate is catalogue data only — not enforced. */
 export function payCardRequires(
   _draft: Draft,

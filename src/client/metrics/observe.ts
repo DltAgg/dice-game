@@ -4,14 +4,12 @@ import {
   creatureHpSnapshots,
   eventsSince,
   firstPlayerFromLog,
-  incrementCardForges,
   incrementCardPlays,
   isoFromMs,
   livingAndHpByPlayer,
   mergeCounts,
   sumDamage,
   sumField,
-  uniqueForgeCardInstanceIds,
   zonesByPlayer,
 } from "./snapshot.js";
 import {
@@ -58,9 +56,7 @@ const emptyTurn = (
   attacksDeclared: 0,
     cardsPlayed: 0,
     cardsDrawn: 0,
-    forges: 0,
-    cardsForged: 0,
-  absorbs: 0,
+    absorbs: 0,
   ritualActivations: 0,
   creaturesDefeated: 0,
   pendingDecisionOpens: 0,
@@ -87,8 +83,6 @@ function applyEventsToTurn(turn: TurnRecord, events: readonly GameEvent[], state
     attacksDeclared,
     cardsPlayed: turn.cardsPlayed + events.filter((event) => event.type === "card-played").length,
     cardsDrawn: turn.cardsDrawn + events.filter((event) => event.type === "card-drawn").length,
-    forges: turn.forges + events.filter((event) => event.type === "face-forged").length,
-    cardsForged: turn.cardsForged,
     absorbs:
       turn.absorbs +
       events.filter((event) => event.type === "symbol-absorbed" || event.type === "symbols-consumed").length,
@@ -158,10 +152,8 @@ export function blankRecording(state: GameState, ctx: ObservationContext): Match
     totalDamageDealt: 0,
     totalAttacksDeclared: 0,
     totalCardsPlayed: 0,
-    totalCardsForged: 0,
     eventCounts: {},
     cardPlayCounts: {},
-    cardForgeCounts: {},
     pendingDecisionCounts: {},
     livingCreaturesAtEnd: living,
     hpRemainingAtEnd: hp,
@@ -275,7 +267,6 @@ function fold(recording: MatchRecording, observation: Observation, ctx: Observat
   }
 
   if (accepted) {
-    const seenForgeCards = new Set<string>();
     for (const event of newEvents) {
       if (event.type === "turn-started") {
         if (working.endedAt === null && working.turn !== event.turn) {
@@ -295,14 +286,6 @@ function fold(recording: MatchRecording, observation: Observation, ctx: Observat
 
       working = applyEventsToTurn(working, [event], state);
       takeFighting(noteFightingEvent(working, event, state));
-      if (
-        event.type === "face-forged" &&
-        event.cardInstanceId !== null &&
-        !seenForgeCards.has(event.cardInstanceId)
-      ) {
-        seenForgeCards.add(event.cardInstanceId);
-        working = { ...working, cardsForged: working.cardsForged + 1 };
-      }
       if (event.type === "turn-ended") {
         working = closeTurn(working, at);
       }
@@ -344,13 +327,8 @@ function fold(recording: MatchRecording, observation: Observation, ctx: Observat
     totalCardsPlayed:
       recording.totalCardsPlayed +
       (accepted ? newEvents.filter((event) => event.type === "card-played").length : 0),
-    totalCardsForged:
-      recording.totalCardsForged + (accepted ? uniqueForgeCardInstanceIds(newEvents).length : 0),
     eventCounts: accepted ? mergeCounts(recording.eventCounts, countByType(newEvents)) : recording.eventCounts,
     cardPlayCounts: accepted ? incrementCardPlays(recording.cardPlayCounts, newEvents) : recording.cardPlayCounts,
-    cardForgeCounts: accepted
-      ? incrementCardForges(recording.cardForgeCounts, newEvents, state)
-      : recording.cardForgeCounts,
     pendingDecisionCounts: accepted
       ? bumpCount(recording.pendingDecisionCounts, pending)
       : recording.pendingDecisionCounts,

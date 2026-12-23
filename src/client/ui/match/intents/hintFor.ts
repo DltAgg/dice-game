@@ -151,18 +151,9 @@ export function hintFor(intent: Intent, state: GameState, isPendingChooser: bool
       ? `Choose ${String(state.pendingDecision.amount)} leftover pip(s) to discard.`
       : "Waiting for the opponent to discard leftover pips.";
   }
-  if (state.pendingDecision?.type === "forge-faces") {
-    return "That choice is not part of this match.";
-  }
-  if (state.pendingDecision?.type === "replace-synthetic-face") {
-    return "That choice is not part of this match.";
-  }
   if (state.pendingDecision?.type === "choose-effect-mode") {
     if (!isPendingChooser) return "Waiting for the opponent to choose a mode.";
     return `Choose one: ${state.pendingDecision.modeLabels.join(" or ")}.`;
-  }
-  if (state.pendingDecision?.type === "choose-die") {
-    return "That choice is not part of this match.";
   }
   if (state.pendingDecision?.type === "convert-symbols") {
     return isPendingChooser
@@ -202,12 +193,6 @@ export function hintFor(intent: Intent, state: GameState, isPendingChooser: bool
       ? `Assign ${String(state.pendingDecision.amount)} damage across up to ${String(state.pendingDecision.maxTargets)} creature(s).`
       : "Waiting for the opponent to assign split damage.";
   }
-  if (state.pendingDecision?.type === "optional-reroll") {
-    return "That choice is not part of this match.";
-  }
-  if (state.pendingDecision?.type === "choose-die-slot") {
-    return "That choice is not part of this match.";
-  }
   if (state.pendingDecision?.type === "choose-silence-host") {
     if (!isPendingChooser) return "Waiting for the opponent to choose a host to Silence.";
     return chooseSilenceHostHint(state.pendingDecision.hosts);
@@ -220,9 +205,6 @@ export function hintFor(intent: Intent, state: GameState, isPendingChooser: bool
     return isPendingChooser
       ? "Choose a synthetic symbol from your pool (Catalyst wildcard)."
       : "Waiting for the opponent to choose a pool symbol.";
-  }
-  if (state.pendingDecision?.type === "optional-overcharge") {
-    return "That choice is not part of this match.";
   }
   if (state.pendingDecision?.type === "optional-bonus-attack") {
     return isPendingChooser

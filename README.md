@@ -1,7 +1,7 @@
 # Dice Skirmish
 
-A local and online **3v3 tag fighter**. Each player fields three Fighters, one
-die per Fighter, and one shared deck of Response and Modify cards. One Fighter
+A local and online **3v3 tag fighter**. Each player fields three Fighters
+and one shared deck of Response and Modify cards. One Fighter
 is Active; the others are Reserve. Meter is one shared pool. How a match plays:
 [`docs/RULEBOOK.md`](./docs/RULEBOOK.md). The source for that text:
 [`docs/GAME_STATE.md`](./docs/GAME_STATE.md).
@@ -15,7 +15,7 @@ those fields. Do not author new content from them.
 
 | Layer | State |
 |---|---|
-| Game engine | Three dice, roll then actions, Meter, sequence, Chain. `TAG_FIGHTER_RULES` |
+| Game engine | Card hits, Techniques, Meter, sequence, Chain. `TAG_FIGHTER_RULES` |
 | Content | Fighters, named faces, Response and Modify cards. Older JSON may still carry unused fields |
 | UI | **M3** hotseat + **M4** deck builder + catalogues |
 | Persistence | **M4** — `DeckRepository` over localStorage; shared deck 30–40 cards, at most 3 copies |

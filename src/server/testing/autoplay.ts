@@ -1,6 +1,5 @@
 import { getCard } from "../content/cards.js";
 import { getCreatureDefinition } from "../content/creatures.js";
-import { getFaceCard } from "../content/faces.js";
 import type { CreatureState } from "../model/creatures.js";
 import { type PlayerId } from "../model/ids.js";
 import type { GameState } from "../model/state.js";
@@ -75,7 +74,7 @@ export const NEVER_ATTACK: AutoplayPolicy = {
   attack: false,
 };
 
-/** Leaves the hand alone, for testing the dice game on its own. */
+/** Leaves the hand alone, for testing combat without card plays. */
 export const NEVER_USE_CARDS: AutoplayPolicy = {
   ...DEFAULT_POLICY,
   playCards: false,
@@ -404,23 +403,12 @@ function resolvePending(state: GameState): GameState {
     return resolvePending(result.state);
   }
 
-  if (
-    pending.type === "forge-faces" ||
-    pending.type === "replace-synthetic-face" ||
-    pending.type === "choose-die" ||
-    pending.type === "optional-reroll" ||
-    pending.type === "choose-die-slot" ||
-    pending.type === "optional-overcharge" ||
-    pending.type === "mind-control"
-  ) {
-    throw new Error(`autoplay: dice pending ${pending.type} is not part of this match`);
+  if (pending.type === "mind-control") {
+    throw new Error(`autoplay: pending ${pending.type} is not part of this match`);
   }
 
   if (pending.type === "choose-effect-mode") {
-    const convertFace =
-      pending.sourceFaceCardId === null ? undefined : getFaceCard(pending.sourceFaceCardId);
-    const modeIndex =
-      convertFace?.convertRoll === true && pending.modes.length > 1 ? 1 : 0;
+    const modeIndex = 0;
     const result = advance(state, {
       type: "RESOLVE_CHOOSE_EFFECT_MODE",
       playerId: pending.controllerId,

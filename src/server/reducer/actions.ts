@@ -2,7 +2,6 @@ import type {
   AttackId,
   CardInstanceId,
   CreatureId,
-  DieId,
   FaceCardId,
   PlayerId,
   SymbolInstanceId,
@@ -19,16 +18,6 @@ import type { SilenceHostChoice, BounceHostChoice } from "../model/targeting.js"
  * claim rather than trusting the connection it arrived on.
  */
 export type GameAction =
-  | { readonly type: "ROLL_DICE"; readonly playerId: PlayerId }
-  /**
-   * Once per turn, reroll any non-empty subset of your own dice (spec `030`).
-   * Legal only while the sequence is still open and you are still Aggressor.
-   */
-  | {
-      readonly type: "REROLL_DICE";
-      readonly playerId: PlayerId;
-      readonly dieIds: readonly DieId[];
-    }
   /**
    * Bank an unabsorbed attribute into the player's pile, or grant Shield onto
    * a living owned creature (`creatureId` required for Shield only). Spec `016`.
@@ -78,8 +67,8 @@ export type GameAction =
     }
   /**
    * Spec `030`. A Reserve Fighter's Assist, including a KOed Reserve.
-   * Free when that die shows assist; otherwise the Fighter's exceptional
-   * Meter, or `assistMeterCost`. Resolves on the Chain.
+   * Free when the Fighter's exceptional Meter is 0; otherwise that Meter,
+   * or `assistMeterCost`. Resolves on the Chain.
    */
   | {
       readonly type: "ASSIST";
@@ -92,16 +81,7 @@ export type GameAction =
    */
   | { readonly type: "END_SEQUENCE"; readonly playerId: PlayerId }
   /**
-   * Spec `029`. Resolve the Active Fighter's showing face **Primary** effects.
-   */
-  | {
-      readonly type: "USE_FACE";
-      readonly playerId: PlayerId;
-      readonly creatureId: CreatureId;
-    }
-  /**
-   * The Active Fighter uses a Technique. Live matches spend two different hand
-   * cards. Fixture matches that still build dice may name the other die instead.
+   * The Active Fighter uses a Technique. Two different hand cards are the inputs.
    */
   | {
       readonly type: "USE_TECHNIQUE";
@@ -110,7 +90,6 @@ export type GameAction =
       readonly techniqueId: string;
       readonly primaryCardInstanceId?: CardInstanceId | undefined;
       readonly secondaryCardInstanceId?: CardInstanceId | undefined;
-      readonly secondaryDieId?: DieId | undefined;
     }
   /**
    * Play a hand card as a hit. The card's traits apply. The card effect does not.
@@ -121,30 +100,6 @@ export type GameAction =
       readonly playerId: PlayerId;
       readonly cardInstanceId: CardInstanceId;
       readonly sourceCreatureId: CreatureId;
-    }
-  /**
-   * The card's forge region. The player names which slots to give up and which
-   * face card from their face pool (or an already-installed copy) represents
-   * the new face — bible §12–13.
-   */
-  | {
-      readonly type: "FORGE_CARD";
-      readonly playerId: PlayerId;
-      readonly cardInstanceId: CardInstanceId;
-      readonly dieId: DieId;
-      readonly slotIndexes: readonly number[];
-      /** Face card chosen from the owner's pool or an already-installed copy. */
-      readonly faceCardId: FaceCardId;
-    }
-  /**
-   * Spend a hand card to Overcharge one attribute face card on your dice
-   * (spec `021`). Attribute is derived from the spent card's `attribute`.
-   */
-  | {
-      readonly type: "OVERCHARGE_CARD";
-      readonly playerId: PlayerId;
-      readonly cardInstanceId: CardInstanceId;
-      readonly faceCardId: FaceCardId;
     }
   /** The card's effect region — Instant resolve, Equipment attach, Overload attach, or Ritual place. */
   | {
@@ -159,8 +114,6 @@ export type GameAction =
        * played outside the reaction window. Omit for the normal mode.
        */
       readonly mode?: "normal" | "exceptional";
-      readonly dieId?: DieId;
-      readonly slotIndex?: number;
       readonly techniqueId?: string;
       readonly rewriteCardInstanceId?: CardInstanceId;
     }
@@ -170,17 +123,6 @@ export type GameAction =
       readonly playerId: PlayerId;
       readonly cardInstanceId: CardInstanceId;
       readonly declaredTargetCreatureId?: CreatureId;
-    }
-  /**
-   * Bible §21: keep a die's showing face for one subsequent roll, or release
-   * early so it rolls again this turn.
-   */
-  | {
-      readonly type: "RETAIN_DIE";
-      readonly playerId: PlayerId;
-      readonly dieId: DieId;
-      /** `true` to retain, `false` to release. */
-      readonly retain: boolean;
     }
   /**
    * Completes a pending deck search: chosen cards move to hand, then the deck
@@ -243,38 +185,10 @@ export type GameAction =
       readonly playerId: PlayerId;
       readonly discarded: SymbolRequirement;
     }
-  /**
-   * Completes a pending forge-from-effect: install `faces` copies of one face
-   * card onto the named die slots.
-   */
-  | {
-      readonly type: "RESOLVE_FORGE_FACES";
-      readonly playerId: PlayerId;
-      readonly dieId: DieId;
-      readonly slotIndexes: readonly number[];
-      readonly faceCardId: FaceCardId;
-    }
-  /**
-   * Completes pending `[Reforge]` / `[Cross forge]`: overwrite `slotIndexes` on
-   * one owned die with `faceCardIds` (synthetic destination faces from pool).
-   * Lengths must equal pending `faces`. Not a forge — no forge-draw.
-   */
-  | {
-      readonly type: "RESOLVE_REPLACE_SYNTHETIC_FACE";
-      readonly playerId: PlayerId;
-      readonly dieId: DieId;
-      readonly slotIndexes: readonly number[];
-      readonly faceCardIds: readonly FaceCardId[];
-    }
   | {
       readonly type: "RESOLVE_CHOOSE_EFFECT_MODE";
       readonly playerId: PlayerId;
       readonly modeIndex: number;
-    }
-  | {
-      readonly type: "RESOLVE_CHOOSE_DIE";
-      readonly playerId: PlayerId;
-      readonly dieId: DieId | null;
     }
   | {
       readonly type: "RESOLVE_CONVERT_SYMBOLS";
@@ -326,22 +240,6 @@ export type GameAction =
       readonly playerId: PlayerId;
       readonly assignments: readonly { readonly creatureId: CreatureId; readonly amount: number }[];
     }
-  | {
-      readonly type: "RESOLVE_OPTIONAL_REROLL";
-      readonly playerId: PlayerId;
-      readonly accept: boolean;
-    }
-  /**
-   * Completes a pending die-slot choice (Corruption markers, suppress, lock,
-   * Catalyst copy). `dieId`/`slotIndex` null declines an optional choice.
-   * Spec `013`.
-   */
-  | {
-      readonly type: "RESOLVE_CHOOSE_DIE_SLOT";
-      readonly playerId: PlayerId;
-      readonly dieId: DieId | null;
-      readonly slotIndex: number | null;
-    }
   /**
    * Completes a pending mixed Silence host pick (creature / ritual / face slot).
    * Spec `022`.
@@ -369,14 +267,6 @@ export type GameAction =
       readonly symbolId: SymbolInstanceId;
     }
   /**
-   * Completes Overcharge optional symbol + suppress. Spec `013`.
-   */
-  | {
-      readonly type: "RESOLVE_OPTIONAL_OVERCHARGE";
-      readonly playerId: PlayerId;
-      readonly accept: boolean;
-    }
-  /**
    * Completes Instinct optional bonus basic during the actions window. Spec `013`.
    */
   | {
@@ -385,16 +275,6 @@ export type GameAction =
       readonly accept: boolean;
       readonly attackId?: AttackId;
       readonly targetId?: CreatureId;
-    }
-  /**
-   * Activate a showing face's `activated` ability (Forbidden Heritage /
-   * Pestilent Plague). Legal in the actions phase.
-   */
-  | {
-      readonly type: "ACTIVATE_FACE";
-      readonly playerId: PlayerId;
-      readonly dieId: DieId;
-      readonly slotIndex: number;
     }
   /**
    * Pass reaction priority. Legal only during `reaction-priority` for the

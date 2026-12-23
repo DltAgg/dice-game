@@ -22,10 +22,9 @@ import { isAttributeSymbol } from "../model/symbols.js";
 import { isSyntheticOnlyAttribute } from "../model/attributes.js";
 import { evaluateCondition } from "./conditions.js";
 import { starterStrikeAmount } from "../rules/starterGuard.js";
-import { whileShowingTotals } from "../rules/whileShowing.js";
 import { replayableGraveyardTactics, searchableInGraveyard } from "../rules/cards.js";
 import { livingCreaturesOf, opponentOf } from "../rules/creatures.js";
-import { chooseEffectModeResolution } from "../rules/reforge.js";
+import { chooseEffectModeResolution } from "../rules/effectMode.js";
 import {
   legalCreaturesForFilter,
   choiceFilterForSelector,
@@ -127,7 +126,7 @@ export function pushEffect(
  * on-absorb). Overload on a rolled face therefore inspects the overload.
  */
 function effectChoiceSource(
-  draft: Draft,
+  _draft: Draft,
   pending: PendingEffect,
 ): {
   readonly sourceCardInstanceId: CardInstanceId | null;
@@ -136,12 +135,7 @@ function effectChoiceSource(
   if (pending.sourceCardInstanceId !== null) {
     return { sourceCardInstanceId: pending.sourceCardInstanceId, sourceFaceCardId: null };
   }
-  if (pending.sourceDieId === null || pending.sourceSlotIndex === null) {
-    return { sourceCardInstanceId: null, sourceFaceCardId: null };
-  }
-  const faceCardId =
-    draft.dice[pending.sourceDieId]?.slots[pending.sourceSlotIndex]?.faceCardId ?? null;
-  return { sourceCardInstanceId: null, sourceFaceCardId: faceCardId };
+  return { sourceCardInstanceId: null, sourceFaceCardId: null };
 }
 
 /**
@@ -394,29 +388,6 @@ function applyPendingEffect(draft: Draft, pending: PendingEffect): boolean {
 
 /** Returns true when resolution must wait on a player choice. */
 function applyEffectBody(draft: Draft, pending: PendingEffect): boolean {
-  // Overcharge absorb: duplicate the next face-sourced effect once.
-  if (
-    pending.sourceDieId !== null &&
-    draft.resolveNextFaceEffectTwice[pending.controllerId] === true
-  ) {
-    const next = { ...draft.resolveNextFaceEffectTwice };
-    delete next[pending.controllerId];
-    draft.resolveNextFaceEffectTwice = next;
-    pushEffect(
-      draft,
-      pending.controllerId,
-      pending.effect,
-      pending.sourceCreatureId,
-      pending.declaredTargetCreatureId,
-      pending.declaredTargetCardInstanceId,
-      pending.sourceDieId,
-      pending.sourceSlotIndex,
-      pending.ignoreShield,
-      pending.sourceCardInstanceId,
-      pending.fromAttack,
-    );
-  }
-
   const { effect } = pending;
 
   const opposingCardChoice = tryOpenOpposingCardChoice(draft, pending, effect);
@@ -878,11 +849,6 @@ function applyEffectBody(draft: Draft, pending: PendingEffect): boolean {
       return false;
     }
     case "arm-forge-discount": {
-      const current = draft.forgeDiscountThisTurn[pending.controllerId] ?? 0;
-      draft.forgeDiscountThisTurn = {
-        ...draft.forgeDiscountThisTurn,
-        [pending.controllerId]: current + effect.amount,
-      };
       return false;
     }
     case "play-cost-discount": {
@@ -1030,10 +996,6 @@ function applyEffectBody(draft: Draft, pending: PendingEffect): boolean {
       return openDieSlotChoice(draft, pending, "appeared-synthetic-this-roll", false);
     }
     case "arm-resolve-next-face-effect-twice": {
-      draft.resolveNextFaceEffectTwice = {
-        ...draft.resolveNextFaceEffectTwice,
-        [pending.controllerId]: true,
-      };
       return false;
     }
     case "optional-bonus-basic-attack": {
@@ -1080,7 +1042,7 @@ function applyEffectBody(draft: Draft, pending: PendingEffect): boolean {
 function openDieSlotChoice(
   _draft: Draft,
   _pending: PendingEffect,
-  _filter: import("../model/effects.js").DieSlotChoiceFilter,
+  _filter: string,
   _optional: boolean,
   _context?: { readonly contextDieId?: DieId; readonly excludedSlotIndex?: number },
 ): boolean {
@@ -1427,10 +1389,6 @@ export function dealDamage(
     patchCreature(draft, creatureId, { nextIncomingDamageReduce: 0 });
   }
 
-  incoming = Math.max(
-    0,
-    incoming - whileShowingTotals(draft, afterRedirect.ownerId).reduce,
-  );
   let remaining = applyOnTakeDamageReduce(draft, creatureId, incoming);
 
   // Spec 009: attack-prevent (whole attack instance) → Shield → HP.
@@ -1477,7 +1435,6 @@ export function dealDamage(
   if (!defeated) return remaining;
 
   emit(draft, { type: "creature-defeated", creatureId });
-  releaseDiceHeldBy(draft, creatureId);
   releaseEquipmentOn(draft, creatureId);
   promoteOnKo(draft, creatureId);
   checkVictory(draft);
@@ -1515,16 +1472,6 @@ export function healCreature(draft: Draft, creatureId: CreatureId, amount: numbe
 
   patchCreature(draft, creatureId, { damage: creature.damage - healed });
   emit(draft, { type: "creature-healed", creatureId, amount: healed });
-}
-
-/**
- * A die sitting on a creature that just died still belongs to its owner and
- * has to be rollable next turn. The absorbed symbol stays absorbed: bible §7
- * removes it from engine resolution for the turn regardless of what happens
- * to the creature afterwards.
- */
-function releaseDiceHeldBy(_draft: Draft, _creatureId: CreatureId): void {
-  return;
 }
 
 /**

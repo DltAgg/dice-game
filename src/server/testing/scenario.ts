@@ -1,4 +1,3 @@
-import { getCard } from "../content/cards.js";
 import type { CardInstance } from "../model/cards.js";
 import { DEFAULT_RULES_CONFIG } from "../model/config.js";
 import type { CreatureState } from "../model/creatures.js";
@@ -9,8 +8,6 @@ import {
   type CardId,
   type CardInstanceId,
   type CreatureId,
-  type DieId,
-  type FaceCardId,
   type PlayerId,
 } from "../model/ids.js";
 import type { ReduceResult } from "../model/result.js";
@@ -23,7 +20,6 @@ import type {
 } from "../model/symbols.js";
 import type { GameAction } from "../reducer/actions.js";
 import { advance } from "../reducer/reduce.js";
-import { resolveFaceForForge } from "../rules/faces.js";
 import { createMatch, type MatchSetup, type PlayerSetup } from "../setup/createMatch.js";
 import { TEST_LEGAL_DECK, TEST_SQUAD } from "./fixtures/kit.js";
 
@@ -49,7 +45,6 @@ const TEST_SETUP_CONFIG = {
   cardsDrawnPerTurn: 0,
   deckOutEnabled: false,
   // Opening named faces are packed into the harness deck on top of the pool.
-  faceDeckMaxCards: 24,
 };
 
 export function newMatch(
@@ -159,51 +154,7 @@ export function handCardIdAt(
   return id;
 }
 
-/**
- * Builds a FORGE_CARD action that auto-picks an eligible face card. Tests use
- * this when the choice itself is not under assertion; the live UI always names
- * the face explicitly.
- */
-export function forgeAction(
-  state: GameState,
-  playerId: PlayerId,
-  cardInstanceId: CardInstanceId,
-  dieId: DieId,
-  slotIndexes: readonly number[],
-): GameAction {
-  const instance = state.cards[cardInstanceId];
-  if (instance === undefined) throw new Error(`scenario: unknown card ${cardInstanceId}`);
-  const definition = getCard(instance.cardId);
-  if (definition === undefined) throw new Error(`scenario: unknown definition ${instance.cardId}`);
-  const faceCardId = resolveFaceForForge(state, playerId, definition);
-  if (faceCardId === null) {
-    throw new Error(`scenario: no eligible face for ${definition.name}`);
-  }
-  return {
-    type: "FORGE_CARD",
-    playerId,
-    cardInstanceId,
-    dieId,
-    slotIndexes,
-    faceCardId,
-  };
-}
-
-/** Test helper: spend a hand card as Overcharge (spec `021`). */
-export function overchargeAction(
-  playerId: PlayerId,
-  cardInstanceId: CardInstanceId,
-  faceCardId: FaceCardId,
-): GameAction {
-  return {
-    type: "OVERCHARGE_CARD",
-    playerId,
-    cardInstanceId,
-    faceCardId,
-  };
-}
-
-/** Test helper: fuel every attribute pile so any play/forge cost is affordable. */
+/** Test helper: fuel every attribute pile so any play cost is affordable. */
 export const withPile = (state: GameState, playerId: PlayerId, value: number): GameState =>
   withAttributePool(state, playerId, {
     martial: value,

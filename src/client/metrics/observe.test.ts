@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { advance, type GameAction } from "@server";
-import { TEST_PLAYABLE, TEST_SYNTHETIC_MECHANICAL_A } from "@server/testing/fixtures/index.js";
+import { TEST_PLAYABLE } from "@server/testing/fixtures/index.js";
 import {
   handCardIdAt,
   newMatch,
@@ -111,7 +111,7 @@ describe("applyObservation", () => {
     );
     const eventsBefore = { ...recording.eventCounts };
 
-    const illegal: GameAction = { type: "ROLL_DICE", playerId: P2 };
+    const illegal: GameAction = { type: "END_TURN", playerId: P2 };
     const result = advance(start, illegal);
     expect(result.ok).toBe(false);
 
@@ -175,7 +175,7 @@ describe("applyObservation", () => {
     expect(isUnplayedRecording(afterEnd)).toBe(false);
   });
 
-  it("counts PLAY_CARD toward effect plays, not forge", () => {
+  it("counts PLAY_CARD toward effect plays", () => {
     const start = withPile(withHand(withPhase(newMatch(), "actions"), P1, [TEST_PLAYABLE]), P1, 10);
     let { recording } = applyObservation(
       null,
@@ -198,53 +198,10 @@ describe("applyObservation", () => {
     ).recording;
 
     expect(recording.totalCardsPlayed).toBe(1);
-    expect(recording.totalCardsForged).toBe(0);
     expect(recording.cardPlayCounts["Test Playable (card-test-playable)"]).toBe(1);
-    expect(recording.cardForgeCounts).toEqual({});
-    expect(recording.turns.some((turn) => turn.cardsPlayed === 1 && turn.cardsForged === 0)).toBe(
-      true,
-    );
+    expect(recording.turns.some((turn) => turn.cardsPlayed === 1)).toBe(true);
   });
 
-  it("refuses forge and does not count it as a played tactic", () => {
-    const start = withPile(
-      withHand(withPhase(newMatch(), "actions"), P1, [TEST_PLAYABLE]),
-      P1,
-      10,
-    );
-
-    let { recording } = applyObservation(
-      null,
-      { prevState: null, state: start, action: null, accepted: true, error: null },
-      ctx(1_000),
-    );
-
-    const forgeAction: GameAction = {
-      type: "FORGE_CARD",
-      playerId: P1,
-      cardInstanceId: handCardIdAt(start, P1, 0),
-      dieId: "die-missing" as never,
-      slotIndexes: [4],
-      faceCardId: TEST_SYNTHETIC_MECHANICAL_A,
-    };
-    const forged = advance(start, forgeAction);
-    expect(forged.ok).toBe(false);
-
-    recording = applyObservation(
-      recording,
-      {
-        prevState: start,
-        state: forged.state,
-        action: forgeAction,
-        accepted: false,
-        error: forged.ok ? null : forged.error,
-      },
-      ctx(2_000),
-    ).recording;
-
-    expect(recording.totalCardsForged).toBe(0);
-    expect(recording.cardForgeCounts).toEqual({});
-  });
 
   it("counts an ended sequence and a rejected action on the tag-fighter sample", () => {
     const start = newMatch({ seed: 7 });

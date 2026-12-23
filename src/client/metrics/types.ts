@@ -44,9 +44,6 @@ export interface TurnRecord {
   readonly attacksDeclared: number;
   readonly cardsPlayed: number;
   readonly cardsDrawn: number;
-  readonly forges: number;
-  /** Tactic cards spent via FORGE_CARD (not face-install count). */
-  readonly cardsForged: number;
   readonly absorbs: number;
   readonly ritualActivations: number;
   readonly creaturesDefeated: number;
@@ -105,10 +102,8 @@ export interface MatchRecording {
   readonly totalDamageDealt: number;
   readonly totalAttacksDeclared: number;
   readonly totalCardsPlayed: number;
-  readonly totalCardsForged: number;
   readonly eventCounts: Readonly<Record<string, number>>;
   readonly cardPlayCounts: Readonly<Record<string, number>>;
-  readonly cardForgeCounts: Readonly<Record<string, number>>;
   readonly pendingDecisionCounts: Readonly<Record<string, number>>;
   readonly livingCreaturesAtEnd: Readonly<Record<string, number>>;
   readonly hpRemainingAtEnd: Readonly<Record<string, number>>;
@@ -130,8 +125,6 @@ export interface FightingCounts {
   readonly assists: number;
   readonly assistHits: number;
   readonly tags: number;
-  readonly rerolls: number;
-  readonly rerollsSkipped: number;
   readonly starters: number;
   readonly extenders: number;
   readonly finishers: number;
@@ -149,7 +142,6 @@ export interface FightingCounts {
   readonly tagCalls: number;
   readonly movesets: number;
   readonly replaces: number;
-  readonly rollChanges: number;
   readonly otherModifies: number;
   readonly koSwaps: number;
   readonly tagOuts: number;

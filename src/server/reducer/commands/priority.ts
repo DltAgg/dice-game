@@ -8,7 +8,6 @@ import { attackIgnoreShieldAmount } from "../../rules/discounts.js";
 import { emit, patchCreature, type Draft } from "../draft.js";
 import { conductEx, linkIsExCard } from "../exCard.js";
 import { drainResolution, pushEffect } from "../resolution.js";
-import { tryFlushRollBankQueue } from "../rollBank.js";
 import {
   attachEquipment,
   attachOverload,
@@ -62,7 +61,6 @@ export function passPriority(draft: Draft, playerId: PlayerId, rng: RNG): GameEr
 export function resumeAfterEffectPause(draft: Draft, rng: RNG = createRng(draft.rng)): GameError | null {
   drainResolution(draft);
   if (draft.pendingDecision !== null) return null;
-  tryFlushRollBankQueue(draft);
   if (draft.pendingDecision !== null) return null;
   flushPendingOffenseSettle(draft);
   if (draft.pendingDecision !== null) return null;

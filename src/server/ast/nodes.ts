@@ -35,10 +35,7 @@ export type ConditionExpr =
   | { readonly kind: "has-other-symbol"; readonly symbol?: SymbolType }
   | { readonly kind: "has-adjacent-ally" }
   | { readonly kind: "controller-has-frontline" }
-  | { readonly kind: "source-is-frontline" }
-  | { readonly kind: "other-die-same-attribute" }
-  | { readonly kind: "this-die-attribute-count"; readonly atLeast: number }
-  | { readonly kind: "both-showing-synthetic" };
+  | { readonly kind: "source-is-frontline" };
 
 export type ModifyStat =
   | "attack-damage"

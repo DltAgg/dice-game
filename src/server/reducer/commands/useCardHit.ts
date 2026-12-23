@@ -5,7 +5,7 @@ import { attackBanError } from "../exCard.js";
 import { openCombatAction, sequenceActionUsed, sequenceDeclarationError } from "../offensive.js";
 import { defaultFaceActionTarget } from "../../rules/faceActions.js";
 import { moveCard } from "../zones.js";
-import type { Draft } from "../draft.js";
+import { emit, type Draft } from "../draft.js";
 
 export function useCardHit(
   draft: Draft,
@@ -37,6 +37,13 @@ export function useCardHit(
   if (sequenceActionUsed(draft, sequenceActionId)) return "ALREADY_USED";
 
   moveCard(draft, cardInstanceId, "graveyard");
+  emit(draft, {
+    type: "card-hit-used",
+    playerId,
+    creatureId: sourceCreatureId,
+    cardInstanceId,
+    faceCardId: profile.faceCardId,
+  });
   openCombatAction(draft, {
     playerId,
     sourceCreatureId,

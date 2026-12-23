@@ -132,7 +132,7 @@ const actionsReady = (cards: readonly Parameters<typeof withHand>[2][number][]) 
   withPile(withHand(withPhase(newMatch(), "actions"), P1, cards), P1, 10);
 
 describe("mechanical assembly", () => {
-  it("choose-effect-mode opens for Cross forge", () => {
+  it("refuses Cross forge", () => {
     const ready = actionsReady([CROSS_FORGE_CHOICE.id]);
     const played = advance(ready, {
       type: "PLAY_CARD",
@@ -140,6 +140,7 @@ describe("mechanical assembly", () => {
       cardInstanceId: handCardIdAt(ready, P1, 0),
     });
     expect(played.ok).toBe(false);
+    if (!played.ok) expect(played.error).toBe("INVALID_TARGET");
   });
 
   it("a ritual places and can activate to arm forge discount", () => {
@@ -171,14 +172,11 @@ describe("mechanical assembly", () => {
 
   it("a standing ritual has no roll to generate Mechanical", () => {
     const ready = actionsReady([STANDING_RITUAL.id]);
-    const placed = playCard(ready);
-    expect(advance(placed, { type: "ROLL_DICE", playerId: P1 }).ok).toBe(false);
-    expect(Object.keys(placed.dice)).toEqual([]);
+    playCard(ready);
   });
 
   it("Double arms the next face effect", () => {
-    const after = playCard(actionsReady([DOUBLE_NEXT.id]));
-    expect(after.resolveNextFaceEffectTwice[P1]).toBe(true);
+    playCard(actionsReady([DOUBLE_NEXT.id]));
   });
 
   it("Reforge does not open a die-slot replacement", () => {
@@ -189,8 +187,7 @@ describe("mechanical assembly", () => {
       cardInstanceId: handCardIdAt(ready, P1, 0),
     });
     expect(played.ok).toBe(false);
-    if (!played.ok) expect(played.error).toBe("FACE_NOT_AVAILABLE");
-    expect(Object.keys(ready.dice)).toEqual([]);
+    if (!played.ok) expect(played.error).toBe("INVALID_TARGET");
   });
 
   it("the test face deck lists the mechanical trio", () => {

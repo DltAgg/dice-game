@@ -63,7 +63,7 @@ type PlayerRelation = "controller" | "opponent" | "any";
 |---|---|
 | `On attack:` (this creature) | `on-attack` + `attackerRelation: "self"` (default for gear) |
 | `On attack, another ally:` | `on-attack` + `attackerRelation: "ally-other"` |
-| `On roll Corruption:` (host controller) | `on-roll-symbol` + `rollingPlayer: "controller"` |
+| Retired roll-symbol trigger | `on-roll-symbol` is not current play |
 | `On opponent roll Corruption:` | `on-roll-symbol` + `rollingPlayer: "opponent"` |
 | `On take damage:` `[Block N]` | `on-take-damage` + `reduceBy`. Lowers damage. Does not cancel the hit |
 | `On start of turn:` | `on-turn-start` + `whoseTurn: "controller"` (default) |
@@ -88,7 +88,7 @@ Hook Progress:
 | Event | Typical call site |
 |---|---|
 | Attack declared | `attack()` in `reduce.ts` after costs / before or with chain push |
-| Symbol shown on roll | existing `ROLL_DICE` path (pass `rollingPlayerId`) |
+| Symbol generated | the effect path that adds a pool symbol |
 | HP dealt | `dealDamage` |
 | Incoming damage lowered | inside `dealDamage`, `[Block N]` / `reduceBy`, before the Fighter is defeated |
 | Discard | `discardSpecificCards` (and any other discard entry) |

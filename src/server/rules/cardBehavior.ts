@@ -96,7 +96,7 @@ function modifyContextError(
     return null;
   }
 
-  if (subject === "roll" || subject === "die") {
+  if (subject === "face") {
     if (intent.rewriteCardInstanceId === null) return "INVALID_TARGET";
     const target = state.cards[intent.rewriteCardInstanceId];
     if (target === undefined) return "UNKNOWN_ENTITY";
@@ -238,7 +238,7 @@ export function legalModifyPlays(
     return choices;
   }
 
-  if (subject === "roll" || subject === "die") {
+  if (subject === "face") {
     const faces = ALL_FACE_IDS;
     for (const cardInstanceId of player.hand) {
       const card = state.cards[cardInstanceId];

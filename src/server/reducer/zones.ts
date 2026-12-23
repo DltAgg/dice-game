@@ -3,7 +3,6 @@ import type { BattlefieldPosition } from "../model/creatures.js";
 import type { CardInstanceId, CreatureId, FaceCardId, PlayerId } from "../model/ids.js";
 import { getCard } from "../content/cards.js";
 import { getFaceCard } from "../content/faces.js";
-import { pipSymbolsOf } from "../model/dice.js";
 import type { RNG } from "../rng/rng.js";
 import { emit, patchCreature, patchPlayer, type Draft } from "./draft.js";
 import { loseMatch } from "./matchEnd.js";
@@ -302,18 +301,13 @@ export function clearOverloadsOnFace(
   }
 }
 
-/** When a face card leaves play (last copy orphaned), its Overcharge pips leave too. */
+/** Overcharge pips are not part of this match. */
 export function clearOverchargeOnFace(
-  draft: Draft,
-  faceCardId: FaceCardId,
-  ownerId: PlayerId,
+  _draft: Draft,
+  _faceCardId: FaceCardId,
+  _ownerId: PlayerId,
 ): void {
-  const player = draft.players[ownerId];
-  if (player === undefined) return;
-  if (player.overchargeByFace[faceCardId] === undefined) return;
-  const next = { ...player.overchargeByFace };
-  delete next[faceCardId];
-  patchPlayer(draft, ownerId, { overchargeByFace: next });
+  return;
 }
 
 export function placeRitual(draft: Draft, cardInstanceId: CardInstanceId): void {
@@ -368,38 +362,15 @@ export function overloadFitsFace(
   draft: Draft,
   cardInstanceId: CardInstanceId,
   faceCardId: FaceCardId,
-  ownerId: PlayerId,
+  _ownerId: PlayerId,
 ): boolean {
   const card = draft.cards[cardInstanceId];
   const definition = card === undefined ? undefined : getCard(card.cardId);
   const region = definition?.overload;
   if (region === undefined) return false;
 
-  const face = getFaceCard(faceCardId);
-  if (face === undefined) return false;
-
-  if (Object.keys(draft.dice).length === 0) return false;
-  const installed = Object.values(draft.dice).some(
-    (die) =>
-      die.ownerId === ownerId &&
-      die.slots.some(
-        (slot) => slot.faceCardId === faceCardId && slot.faceCardOwnerId === ownerId,
-      ),
-  );
-  if (!installed) return false;
-
-  const current = (draft.players[ownerId]?.overload ?? [])
-    .map((id) => draft.cards[id])
-    .filter((candidate) => candidate?.attachedToFaceCardId === faceCardId).length;
-  if (current >= face.maxOverloads) return false;
-
-  if (
-    region.faceSymbols !== undefined &&
-    !region.faceSymbols.some((symbol) => pipSymbolsOf(face).includes(symbol))
-  ) {
-    return false;
-  }
-  return true;
+  if (getFaceCard(faceCardId) === undefined) return false;
+  return false;
 }
 
 /**

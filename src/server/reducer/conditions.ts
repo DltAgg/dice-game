@@ -1,15 +1,13 @@
-import { getFaceCard } from "../content/faces.js";
 import type { EffectCondition } from "../model/effects.js";
 import type { ConditionExpr } from "../ast/nodes.js";
-import type { DieId, PlayerId } from "../model/ids.js";
+import type { PlayerId } from "../model/ids.js";
 import { livingCreaturesOf, opponentOf } from "../rules/creatures.js";
-import { diceOf } from "../rules/dice.js";
 import type { PendingEffect } from "../model/state.js";
 import type { Draft } from "./draft.js";
 
 export type ConditionContext = Pick<
   PendingEffect,
-  "controllerId" | "sourceCreatureId" | "sourceDieId"
+  "controllerId" | "sourceCreatureId"
 >;
 
 function poolSymbols(draft: Draft, playerId: PlayerId) {
@@ -17,54 +15,6 @@ function poolSymbols(draft: Draft, playerId: PlayerId) {
     (symbol) =>
       symbol.ownerId === playerId && (symbol.status === "rolled" || symbol.status === "available"),
   );
-}
-
-function showingFaceOf(draft: Draft, dieId: DieId) {
-  const die = draft.dice[dieId];
-  const slotIndex = die?.rolledSlotIndex;
-  if (die === undefined || slotIndex === null || slotIndex === undefined) return undefined;
-  const faceCardId = die.slots[slotIndex]?.faceCardId;
-  if (faceCardId === undefined) return undefined;
-  return getFaceCard(faceCardId);
-}
-
-function thisShowingFace(draft: Draft, ctx: ConditionContext) {
-  if (ctx.sourceDieId === null) return undefined;
-  return showingFaceOf(draft, ctx.sourceDieId);
-}
-
-function otherDieOf(draft: Draft, controllerId: PlayerId, sourceDieId: DieId) {
-  return diceOf(draft, controllerId).find((die) => die.id !== sourceDieId);
-}
-
-function evaluateGeometry(draft: Draft, ctx: ConditionContext, when: EffectCondition): boolean {
-  switch (when.type) {
-    case "other-die-same-attribute": {
-      if (ctx.sourceDieId === null) return false;
-      const thisFace = thisShowingFace(draft, ctx);
-      if (thisFace === undefined) return false;
-      const other = otherDieOf(draft, ctx.controllerId, ctx.sourceDieId);
-      if (other === undefined) return false;
-      const otherFace = showingFaceOf(draft, other.id);
-      if (otherFace === undefined) return false;
-      return otherFace.id === thisFace.id;
-    }
-    case "this-die-attribute-count": {
-      if (ctx.sourceDieId === null) return false;
-      const thisFace = thisShowingFace(draft, ctx);
-      const die = draft.dice[ctx.sourceDieId];
-      if (thisFace === undefined || die === undefined) return false;
-      let count = 0;
-      for (const slot of die.slots) {
-        if (slot.faceCardId === thisFace.id) count += 1;
-      }
-      return count >= when.atLeast;
-    }
-    case "both-showing-synthetic":
-      return false;
-    default:
-      return false;
-  }
 }
 
 function evaluateAtom(draft: Draft, ctx: ConditionContext, when: EffectCondition): boolean {
@@ -90,9 +40,6 @@ function evaluateAtom(draft: Draft, ctx: ConditionContext, when: EffectCondition
     case "has-other-symbol": {
       const pool = poolSymbols(draft, ctx.controllerId);
       return pool.some((symbol) => {
-        if (ctx.sourceDieId !== null && symbol.sourceDieId === ctx.sourceDieId) {
-          return false;
-        }
         if (when.symbol !== undefined && symbol.symbol !== when.symbol) return false;
         return true;
       });
@@ -113,10 +60,6 @@ function evaluateAtom(draft: Draft, ctx: ConditionContext, when: EffectCondition
       return livingCreaturesOf(draft, ctx.controllerId).some(
         (creature) => creature.position === "frontline",
       );
-    case "other-die-same-attribute":
-    case "this-die-attribute-count":
-    case "both-showing-synthetic":
-      return evaluateGeometry(draft, ctx, when);
   }
 }
 
@@ -133,8 +76,6 @@ function asEffectCondition(when: ConditionExpr): EffectCondition | null {
         type: "has-other-symbol",
         ...(when.symbol !== undefined ? { symbol: when.symbol } : {}),
       };
-    case "this-die-attribute-count":
-      return { type: "this-die-attribute-count", atLeast: when.atLeast };
     default:
       return { type: when.kind };
   }
@@ -159,11 +100,7 @@ export function evaluateConditionExpr(
   }
 }
 
-/**
- * Evaluate a catalogue `conditional.when` (legacy `type`) or AST `ConditionExpr`.
- * Geometry atoms use the controller’s dice and `sourceDieId` from the effect
- * context (`pushEffect(..., dieId, slotIndex)`).
- */
+/** Evaluate a catalogue `conditional.when` or AST `ConditionExpr`. */
 export function evaluateCondition(
   draft: Draft,
   pending: ConditionContext,
@@ -171,8 +108,4 @@ export function evaluateCondition(
 ): boolean {
   if ("kind" in when) return evaluateConditionExpr(draft, pending, when);
   return evaluateAtom(draft, pending, when);
-}
-
-export function showingFaceOfDie(draft: Draft, dieId: DieId) {
-  return showingFaceOf(draft, dieId);
 }

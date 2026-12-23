@@ -1,7 +1,7 @@
 import { getCard } from "../content/cards.js";
 import { getFaceCard } from "../content/faces.js";
 import type { CardDefinition, CardInstance } from "../model/cards.js";
-import type { FaceCardDefinition } from "../model/dice.js";
+import type { FaceCardDefinition } from "../model/faceCards.js";
 import type { HitStrength, HitType } from "../model/hitClass.js";
 import type { CardInstanceId, FaceCardId } from "../model/ids.js";
 import type { SequenceRole } from "../model/offensive.js";

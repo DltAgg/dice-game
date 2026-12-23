@@ -1,5 +1,5 @@
 import { getCreatureDefinition } from "../content/creatures.js";
-import type { FaceCardDefinition } from "../model/dice.js";
+import type { FaceCardDefinition } from "../model/faceCards.js";
 import {
   secondaryRequiresFaceId,
   secondaryRequiresFaceType,
@@ -8,66 +8,11 @@ import {
   type FighterTechniqueDefinition,
   type FighterTechniqueSecondary,
 } from "../model/fighterTechniques.js";
-import type { CardInstanceId, CreatureId, DieId, PlayerId } from "../model/ids.js";
+import type { CardInstanceId, CreatureId, PlayerId } from "../model/ids.js";
 import { profileForInstance } from "./cardCombat.js";
 import type { GameState } from "../model/state.js";
 import { fighterAttackBanned, isActiveFighter, opponentActiveId } from "./fighters.js";
 import { sequenceActionUsed, sequenceMeterAffordable, sequenceRoleFits } from "./offensive.js";
-
-export function faceActionKey(dieId: DieId): string {
-  return `face-action:${dieId}`;
-}
-
-export function dieIsFaceActionSpent(
-  state: Pick<GameState, "players" | "config">,
-  playerId: PlayerId,
-  dieId: DieId,
-): boolean {
-  if (!state.config.consumeDiceOnFaceActions) return false;
-  return state.players[playerId]?.spentOncePerTurnKeys.includes(faceActionKey(dieId)) ?? false;
-}
-
-/**
- * Another rolled die owned by the same player. Never an opponent die.
- * `activeDieId` is the Active Fighter's die and is excluded, so one showing
- * face cannot fill both inputs of the same Technique. Spec `030`.
- */
-export function secondaryDiceFor(
-  _state: Pick<GameState, "players" | "dice" | "config">,
-  _playerId: PlayerId,
-  _activeDieId: DieId,
-): readonly DieId[] {
-  return [];
-}
-
-export function showingFaceCard(
-  _state: Pick<GameState, "dice">,
-  _dieId: DieId,
-): FaceCardDefinition | undefined {
-  return undefined;
-}
-
-export interface TechniqueInputAssignment {
-  readonly primaryDieId: DieId;
-  readonly secondaryDieId: DieId;
-  readonly primaryFace: FaceCardDefinition;
-  readonly secondaryFace: FaceCardDefinition;
-}
-
-/**
- * Assign the Technique's two inputs across the Active Fighter's die and one
- * other die. Either die may show `primaryFaceId`. When both assignments fit,
- * the Active Fighter's die stays the primary so the other face still supplies
- * the secondary bonus.
- */
-export function assignTechniqueInputs(
-  _state: Pick<GameState, "dice">,
-  _technique: Pick<FighterTechniqueDefinition, "primaryFaceId" | "secondary">,
-  _activeDieId: DieId,
-  _otherDieId: DieId,
-): TechniqueInputAssignment | null {
-  return null;
-}
 
 export function secondaryMatches(
   face: FaceCardDefinition,
@@ -82,26 +27,10 @@ export function secondaryMatches(
   return strengthOk && strikeOk;
 }
 
-export function canUseFace(
-  _state: GameState,
-  _playerId: PlayerId,
-  _creatureId: CreatureId,
-): boolean {
-  return false;
-}
-
-export function legalFaceActions(
-  _state: GameState,
-  _playerId: PlayerId,
-): readonly CreatureId[] {
-  return [];
-}
-
 export interface MatchingTechnique {
   readonly techniqueId: string;
   readonly primaryCardInstanceId?: CardInstanceId;
   readonly secondaryCardInstanceId?: CardInstanceId;
-  readonly secondaryDieId?: DieId;
 }
 
 export function matchingTechniques(

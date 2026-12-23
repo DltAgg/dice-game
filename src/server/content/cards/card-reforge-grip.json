@@ -5,7 +5,7 @@
   "type": "modify",
   "subtypes": [],
   "lifecycle": "one-shot",
-  "modifySubject": "die",
+  "modifySubject": "face",
   "fighterRestriction": "creature-magnus",
   "rulesText": "Rewrite the face identity of one card in your hand. That identity stays for the rest of the match.",
   "hitStrength": "heavy",

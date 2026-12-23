@@ -305,7 +305,6 @@ export function handoffSequenceTurn(draft: Draft, actorId: PlayerId): void {
   if (draft.extraActionPhases > 0) {
     draft.extraActionPhases -= 1;
     beginOffensiveWindow(draft, actorId);
-    draft.rerollAvailable = false;
     return;
   }
   endTurn(draft, actorId);

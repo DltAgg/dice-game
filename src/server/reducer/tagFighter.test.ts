@@ -132,11 +132,10 @@ function creature(state: GameState, playerId: typeof P1 | typeof P2, index: numb
 }
 
 describe("028 tag-fighter prototype", () => {
-  it("opens in actions with no dice, Active squad[0], meter 0, combo 0", () => {
+  it("opens in actions, Active squad[0], meter 0, combo 0", () => {
     const state = tagMatch();
     const p1 = state.players[P1];
     expect(state.phase).toBe("actions");
-    expect(p1?.dieIds).toEqual([]);
     expect(p1?.activeCreatureId).toBe(p1?.creatureIds[0]);
     expect(p1?.meter).toBe(0);
     expect(p1?.comboCount).toBe(0);
@@ -145,7 +144,6 @@ describe("028 tag-fighter prototype", () => {
   it("lets TAG switch Active for free when the Active die shows tag", () => {
     let state = tagMatch();
     state = show(state, P1, 0, 4);
-    expect(Object.keys(state.dice)).toEqual([]);
     const reserve = creature(state, P1, 1);
     const result = expectOk(
       advanceResolvingChain(state, { type: "TAG", playerId: P1, reserveCreatureId: reserve }),
@@ -169,10 +167,8 @@ describe("028 tag-fighter prototype", () => {
     expect(result.players[P1]?.spentOncePerTurnKeys).toContain("tag-this-turn");
   });
 
-  it("refuses a reroll and still lets the opening window Tag", () => {
+  it("lets the opening window Tag", () => {
     const state = show(tagMatch(), P1, 0, 0);
-    const reroll = advance(state, { type: "REROLL_DICE", playerId: P1, dieIds: [] });
-    expect(reroll.ok).toBe(false);
     expect(state.actEngaged).toBe(false);
     const reserve = creature(state, P1, 1);
     const tagged = expectOk(
@@ -207,7 +203,6 @@ describe("028 tag-fighter prototype", () => {
     let state = tagMatch();
     state = show(state, P1, 1, 0);
     const reserve = creature(state, P1, 1);
-    expect(Object.keys(state.dice)).toEqual([]);
     const result = expectOk(
       advance(state, { type: "ASSIST", playerId: P1, reserveCreatureId: reserve }),
     );
@@ -268,7 +263,7 @@ describe("028 tag-fighter prototype", () => {
     expect(fromReserve.ok).toBe(false);
   });
 
-  it("lets the Active Fighter declare a native attack without a showing face", () => {
+  it("lets the Active Fighter declare a native attack", () => {
     const state = tagMatch();
     const result = advance(state, {
       type: "ATTACK",
@@ -753,7 +748,6 @@ describe("spec 030 assist windows", () => {
     expect(hasLegalReactionOffer(state, P1)).toBe(true);
 
     const magnus = fighterOf(state, P1, MAGNUS_ID);
-    expect(Object.keys(state.dice)).toEqual([]);
     const active = state.players[P1]?.activeCreatureId;
     const combo = state.players[P1]?.comboCount;
     const offense = state.offensiveState;
@@ -873,7 +867,6 @@ describe("spec 030 assist windows", () => {
     open = withSeatMeter(withActiveFighter(open, P1, magnus), P1, 0);
     expect(open.pendingDecision).toBeNull();
     expect(open.chainStack).toHaveLength(0);
-    expect(Object.keys(open.dice)).toEqual([]);
 
     const vegaAssist = advance(open, { type: "ASSIST", playerId: P1, reserveCreatureId: vega });
     expect(vegaAssist.ok).toBe(false);

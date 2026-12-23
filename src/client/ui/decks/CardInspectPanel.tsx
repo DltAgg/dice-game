@@ -131,18 +131,6 @@ function FaceDossier({ face }: { face: FaceCardDefinition }) {
         <p className="mt-1 font-mono text-xs text-stone-500">{face.id}</p>
       </header>
 
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs">
-        <Dt>Max overloads</Dt>
-        <Dd>{face.maxOverloads}</Dd>
-
-        <Dt>On absorb</Dt>
-        <Dd>
-          {face.onAbsorb.length > 0
-            ? `${String(face.onAbsorb.length)} effect(s) modelled`
-            : "Print only / none"}
-        </Dd>
-      </dl>
-
       <section>
         <h4 className="mb-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-stone-500">
           Rules text

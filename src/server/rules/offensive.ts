@@ -9,9 +9,6 @@ import { canSpendMeter } from "./meter.js";
 /** Once-per-turn key set when Tag is declared. Combo reads this name. */
 export const TAG_TURN_KEY = "tag-this-turn";
 
-/** Once-per-turn key for the opening reroll (spec `030`). */
-export const TURN_REROLL_KEY = "turn-reroll";
-
 /**
  * No sequence (`open`) accepts a starter. A sequence in progress (`combo`)
  * accepts an extender or a finisher. `finished` accepts nothing. Those same
@@ -21,16 +18,6 @@ export function sequenceRoleFits(state: OffensiveStateName, role: SequenceRole):
   if (state === "open") return role === "starter";
   if (state === "combo") return role === "extender" || role === "finisher";
   return false;
-}
-
-/** Matches no longer reroll. */
-export function canRerollDice(_state: GameState, _playerId: PlayerId): boolean {
-  return false;
-}
-
-/** Turns start in actions. There is no opening roll. */
-export function openingRollDone(_state: GameState): boolean {
-  return true;
 }
 
 /** True when this sequence action was already declared or has resolved. */
@@ -59,8 +46,7 @@ export function tagInLocked(
 
 /**
  * Opening: your turn, no Chain, before any face, technique, assist, card,
- * attack, or sequence end. The opening roll and the one reroll leave
- * `actEngaged` false, so they do not close it.
+ * attack, or sequence end.
  * Closing: you are stopping a sequence you could still continue (`combo`,
  * and you are the Aggressor). Not the rest of the actions phase.
  * A Chain, a second Tag, or a Finisher already resolved this turn closes both.
@@ -105,7 +91,10 @@ function resolvedFinisherThisTurn(state: GameState, playerId: PlayerId): boolean
 }
 
 function isFinisherDeclaration(state: GameState, playerId: PlayerId, event: GameEvent): boolean {
-  if (event.type === "face-used" && event.playerId === playerId) {
+  if (
+    (event.type === "card-hit-used" || event.type === "face-used") &&
+    event.playerId === playerId
+  ) {
     return getFaceCard(event.faceCardId)?.sequenceRole === "finisher";
   }
   if (event.type === "technique-used" && event.playerId === playerId) {

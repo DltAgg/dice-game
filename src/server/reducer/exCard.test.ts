@@ -16,7 +16,6 @@ import {
 import type { GameState } from "../model/state.js";
 import type { RNG } from "../rng/rng.js";
 import { hasLegalReactionOffer } from "../rules/reactions.js";
-import { TURN_REROLL_KEY } from "../rules/offensive.js";
 import { createMatch } from "../setup/createMatch.js";
 import { testCard, testCreature, testFace } from "../testing/fixtures/builders.js";
 import {
@@ -409,15 +408,11 @@ describe("spec 035 EX cards", () => {
     expect(meterOf(resolved, P2)).toBe(1);
   });
 
-  it("deals Crushing Throw Strike 6 plus Magnus and never rerolls", () => {
+  it("deals Crushing Throw Strike 6 plus Magnus", () => {
     const declared = declarePowerBomb(powerBombWindow());
     const defender = defenderId(declared);
     const resolved = resolvePlayed(expectOk(play(declared, P1)), []);
     expect(damage(resolved, defender)).toBe(7);
-    expect(Object.keys(resolved.dice)).toEqual([]);
-    expect(resolved.log.some((entry) => entry.event.type === "dice-rerolled")).toBe(false);
-    expect(resolved.players[P1]?.spentOncePerTurnKeys.includes(TURN_REROLL_KEY)).toBe(false);
-    expect(resolved.rerollAvailable).toBe(false);
   });
 
   it("refuses Shift against Crushing Throw and Air Launcher", () => {
@@ -568,7 +563,6 @@ describe("spec 035 EX cards", () => {
     const resolved = resolveOpenChain(parried);
 
     expect(damage(resolved, defender)).toBe(0);
-    expect(Object.keys(resolved.dice)).toEqual([]);
     expect(meterOf(resolved, P1)).toBe(0);
     expect(meterDeltas(resolved, P1)).toEqual([-8]);
     expect(resolved.extraActionPhases).toBe(0);
@@ -707,13 +701,11 @@ describe("spec 035 EX cards", () => {
     );
 
     expect(damage(resolved, defender)).toBe(3);
-    expect(Object.keys(resolved.dice)).toEqual([]);
     expect(resolved.activePlayerId).toBe(P1);
     expect(resolved.turn).toBe(n);
     expect(resolved.phase).toBe("actions");
     expect(resolved.offensiveState).toBe("open");
     expect(resolved.aggressorPlayerId).toBe(P1);
-    expect(resolved.rerollAvailable).toBe(false);
     expect(resolved.pendingDecision).toBeNull();
     expect(resolved.chainStack).toHaveLength(0);
     expect(resolved.extraActionPhases).toBe(0);
@@ -722,8 +714,6 @@ describe("spec 035 EX cards", () => {
     expect(
       resolved.log.slice(passed.log.length).some((entry) => entry.event.type === "turn-started"),
     ).toBe(false);
-    expect(resolved.log.some((entry) => entry.event.type === "dice-rerolled")).toBe(false);
-    expect(resolved.players[P1]?.spentOncePerTurnKeys.includes(TURN_REROLL_KEY)).toBe(false);
     expect(resolved.creatures[fighter(resolved, P1, MAGNUS)]?.attackBannedOnTurn).toBeUndefined();
 
     const ended = endSequence(resolved, P1);
@@ -826,7 +816,6 @@ describe("spec 035 EX cards", () => {
     expect(after.activePlayerId).toBe(P1);
     expect(after.turn).toBe(chase.turn);
     expect(after.phase).toBe("actions");
-    expect(after.rerollAvailable).toBe(false);
   });
 
   it("deals 6, not 5 or 11, when Crushing Throw replaces Magnus Heavy", () => {

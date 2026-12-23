@@ -96,7 +96,7 @@ describe("seatGate — local vs-AI bound seat", () => {
 
   it("stamps vs-AI human intents even though the match is local", () => {
     expect(
-      seatedAction(P1, { type: "ROLL_DICE", playerId: P2 }).playerId,
+      seatedAction(P1, { type: "END_TURN", playerId: P2 }).playerId,
     ).toBe(P1);
   });
 });

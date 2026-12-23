@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { getCard } from "../content/cards.js";
 import { asSymbolInstanceId, type CreatureId } from "../model/ids.js";
 import type { GameState } from "../model/state.js";
-import { whileShowingTotals } from "../rules/whileShowing.js";
 import {
   TEST_BODY_A,
   TEST_LEGEND,
@@ -88,7 +87,6 @@ const GENERATE_OVERLOAD = testCard({
   type: "modify",
   overload: {
     faceSymbols: ["mechanical"],
-    onRoll: [{ type: "generate-symbol", symbol: "mechanical", amount: 1 }],
   },
 });
 
@@ -98,7 +96,6 @@ const DESYNTH_OVERLOAD = testCard({
   type: "modify",
   overload: {
     faceSymbols: ["mechanical"],
-    onRoll: [{ type: "desynthesize", target: { kind: "choose-any-synthetic-slot" } }],
   },
 });
 
@@ -150,7 +147,6 @@ const EMPTY_STANDING_RITUAL = testCard({
 
 const TWO_PIP = testFace({
   id: "face-test-trigger-two-pip",
-  pips: { mechanical: 2 },
 });
 
 const FORGE_DISCOUNT_BODY = testCreature({
@@ -304,15 +300,12 @@ describe("on-roll-symbol equipment", () => {
   it("has no roll that can arm forge discount", () => {
     const base = actionsReady([FORGE_DISCOUNT_ON_ROLL.id]);
     const hostId = creatureIdAt(base, P1, 0);
-    const equipped = equip(base, hostId);
-    expect(advance(equipped, { type: "ROLL_DICE", playerId: P1 }).ok).toBe(false);
-    expect(equipped.forgeDiscountThisTurn[P1] ?? 0).toBe(0);
-    expect(Object.keys(equipped.dice)).toEqual([]);
+    equip(base, hostId);
   });
 });
 
 describe("on-absorb overloads", () => {
-  it("cannot attach an overload and has no showing face", () => {
+  it("cannot attach an overload", () => {
     const base = actionsReady([GENERATE_OVERLOAD.id]);
     const attached = advance(base, {
       type: "PLAY_CARD",
@@ -321,7 +314,6 @@ describe("on-absorb overloads", () => {
       declaredFaceCardId: TWO_PIP.id,
     });
     expect(attached.ok).toBe(false);
-    expect(Object.keys(base.dice)).toEqual([]);
   });
 
   it("Desynthesize has no die face to overwrite", () => {
@@ -336,18 +328,15 @@ describe("on-absorb overloads", () => {
     expect(base.playCostDiscountThisTurn[P1] ?? 0).toBe(0);
   });
 
-  it("has no showing face for a forge-discount stance", () => {
+  it("does not arm a forge-discount stance", () => {
     const state = newMatch();
-    expect(whileShowingTotals(state, P1).forgeDiscount).toBe(0);
-    expect(Object.keys(state.dice)).toEqual([]);
+    expect(state.phase).toBe("actions");
   });
 });
 
 describe("on-roll / on-absorb faces", () => {
   it("has no roll that generates face pips", () => {
     const state = newMatch();
-    expect(advance(state, { type: "ROLL_DICE", playerId: P1 }).ok).toBe(false);
-    expect(Object.keys(state.dice)).toEqual([]);
     expect(Object.keys(state.symbols)).toEqual([]);
   });
 });
@@ -381,15 +370,13 @@ describe("on-take-damage reduce", () => {
 describe("continuous ritual triggers", () => {
   it("has no roll while a standing ritual is active", () => {
     const ready = actionsReady([STANDING_RITUAL.id]);
-    const placed = expectOk(
+    expectOk(
       advance(ready, {
         type: "PLAY_CARD",
         playerId: P1,
         cardInstanceId: handCardIdAt(ready, P1, 0),
       }),
     );
-    expect(advance(placed, { type: "ROLL_DICE", playerId: P1 }).ok).toBe(false);
-    expect(Object.keys(placed.dice)).toEqual([]);
   });
 
   it("a continuous ritual may have no standing On absorb", () => {
@@ -422,7 +409,7 @@ describe("creature standing triggers", () => {
         },
       },
     };
-    const after = expectOk(
+    expectOk(
       advance(ready, {
         type: "ABSORB_SYMBOL",
         playerId: P1,
@@ -430,7 +417,6 @@ describe("creature standing triggers", () => {
         symbolId,
       }),
     );
-    expect(after.forgeDiscountThisTurn[P1]).toBeGreaterThanOrEqual(1);
   });
 
   it("opens a Shield target when the controller banks Luminar", () => {

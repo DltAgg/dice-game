@@ -117,17 +117,12 @@ export function pendingCandidates(state: GameState, playerId: PlayerId): readonl
       const { discarded } = discardTokensInAttributeOrder({}, pending.amount);
       return [{ type: "RESOLVE_CHOOSE_ATTRIBUTE_TOKENS", playerId, discarded }];
     }
-    case "forge-faces":
-    case "replace-synthetic-face":
-      return [];
     case "choose-effect-mode":
       return pending.modes.map((_, modeIndex) => ({
         type: "RESOLVE_CHOOSE_EFFECT_MODE" as const,
         playerId,
         modeIndex,
       }));
-    case "choose-die":
-      return [];
     case "convert-symbols":
       return [{ type: "RESOLVE_CONVERT_SYMBOLS", playerId, replacements: [] }];
     case "copy-pool-symbol": {
@@ -192,17 +187,12 @@ export function pendingCandidates(state: GameState, playerId: PlayerId): readonl
             },
           ];
     }
-    case "optional-reroll":
-    case "choose-die-slot":
-      return [];
     case "choose-pool-symbol":
       return pending.eligibleSymbolIds.map((symbolId) => ({
         type: "RESOLVE_CHOOSE_POOL_SYMBOL" as const,
         playerId,
         symbolId,
       }));
-    case "optional-overcharge":
-      return [];
     case "optional-bonus-attack":
       return [{ type: "RESOLVE_OPTIONAL_BONUS_ATTACK", playerId, accept: false }];
     case "choose-silence-host":

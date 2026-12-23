@@ -64,8 +64,8 @@ until its link resolves, then moves to the equipment zone.
 |---|---|
 | `[Block N]`, `[Parry]` | `type: "response"`, subtype `combat`, plus the effect the engine already has |
 | `[Counter]` | `type: "response"` plus the effect the engine already has. Counter is not `combat` |
-| Change the showing face | `type: "modify"`, `modifySubject: "roll"` |
-| Replace a die slot for the rest of the match | `type: "modify"`, `modifySubject: "die"` |
+| Choose face | `type: "modify"`, `modifySubject: "face"` |
+| Replace a hand card's face identity for the rest of the match | `type: "modify"`, `modifySubject: "face"` |
 | Add a Technique and attach | `type: "modify"`, `modifySubject: "moveset"` |
 | Redirect a target that already exists | `type: "modify"`, `modifySubject: "target"`. Shift uses subtype `combat` |
 | Cause or alter a Tag | `type: "modify"`, `modifySubject: "tag"` |

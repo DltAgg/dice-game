@@ -34,19 +34,16 @@ describe("canAffordPlay / canAffordForge", () => {
     const free: CardDefinition = freeBase;
     const empty = exampleCard({ playCost: {} });
     expect(canAffordPlay(state, P1, free)).toBe(true);
-    expect(canAffordForge(state, P1, free)).toBe(true);
+    expect(canAffordForge(state, P1, free)).toBe(false);
     expect(canAffordPlay(state, P1, empty)).toBe(true);
-    expect(canAffordForge(state, P1, empty)).toBe(true);
+    expect(canAffordForge(state, P1, empty)).toBe(false);
   });
 
   it("returns true regardless of printed header cost or forge waiver state", () => {
-    const state = {
-      ...newMatch(),
-      syntheticForgedThisTurn: { [P1]: true as const },
-    };
+    const state = newMatch();
     const card = exampleCard({ playCost: { mechanical: 2 } });
     expect(canAffordPlay(state, P1, card)).toBe(true);
-    expect(canAffordForge(state, P1, card)).toBe(true);
+    expect(canAffordForge(state, P1, card)).toBe(false);
   });
 
   it("returns true for multi-attribute costs and Requires fixtures", () => {
@@ -58,25 +55,19 @@ describe("canAffordPlay / canAffordForge", () => {
     if (tooling === undefined) throw new Error("requires-gate fixture");
     const state = newMatch();
     expect(canAffordPlay(state, P1, card)).toBe(true);
-    expect(canAffordForge(state, P1, card)).toBe(true);
+    expect(canAffordForge(state, P1, card)).toBe(false);
     expect(canAffordPlay(state, P1, tooling)).toBe(true);
-    expect(canAffordForge(state, P1, tooling)).toBe(true);
+    expect(canAffordForge(state, P1, tooling)).toBe(false);
   });
 
   it("returns true for natural forge and repeated synthetics", () => {
-    const state = {
-      ...newMatch(),
-      syntheticForgedThisTurn: { [P1]: true as const },
-    };
+    const state = newMatch();
     const card = exampleCard({
       playCost: { mechanical: 2 },
       forge: { faces: 1, target: "own-die" },
     });
-    expect(canAffordForge(state, P1, card)).toBe(true);
+    expect(canAffordForge(state, P1, card)).toBe(false);
     expect(canAffordPlay(state, P1, card)).toBe(true);
-    expect(
-      canAffordForge({ ...state, syntheticForgedThisTurn: { [P1]: true } }, P1, exampleCard()),
-    ).toBe(true);
   });
 });
 

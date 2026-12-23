@@ -16,7 +16,7 @@ import {
   advanceResolvingChain as advance,
 } from "../testing/scenario.js";
 import { createDraft } from "./draft.js";
-import { payForgeCost, payHeaderCost } from "./payments.js";
+import { payHeaderCost } from "./payments.js";
 import { drainResolution, pushEffect } from "./resolution.js";
 
 const SILENCE_FACE = testCard({
@@ -33,16 +33,10 @@ const SILENCE_FACE = testCard({
   },
 });
 
-const CROSSCUT_SYNTHETIC = testCard({
-  id: "card-test-crosscut-synthetic",
-  playCost: { mechanical: 1, luminar: 1 },
-  forge: { faces: 1, target: "own-die" },
-});
-
 const actionsReady = (cards: Parameters<typeof withHand>[2]) =>
   withHand(withPhase(newMatch(), "actions"), P1, cards);
 
-describe("forge and play discounts", () => {
+describe("play discounts", () => {
   it("a silence instant opens a host choice without pile payment", () => {
     const state = actionsReady([SILENCE_FACE.id]);
     const after = expectOk(
@@ -57,8 +51,6 @@ describe("forge and play discounts", () => {
 
   it("payment helpers are no-ops after pile removal", () => {
     const draft = createDraft(newMatch());
-    draft.forgeDiscountThisTurn = { [P1]: 1 };
-    expect(payForgeCost(draft, P1, CROSSCUT_SYNTHETIC)).toBeNull();
     expect(payHeaderCost(draft, P1, getCard(TEST_PLAYABLE)!, false)).toBeNull();
   });
 
@@ -81,7 +73,6 @@ describe("forge and play discounts", () => {
       playCost: { mechanical: 1 },
       type: "modify",
       subtypes: [],
-      forge: { faces: 1, target: "own-die" },
       rulesText: "Test.",
     };
     const draft = createDraft(newMatch());
@@ -89,17 +80,17 @@ describe("forge and play discounts", () => {
   });
 });
 
-describe("On roll play-cost-discount", () => {
-  function armOnRollDiscount(state: ReturnType<typeof newMatch>, amount = 1) {
+describe("play-cost-discount", () => {
+  function armPlayCostDiscount(state: ReturnType<typeof newMatch>, amount = 1) {
     const draft = createDraft(state);
     pushEffect(draft, P1, { type: "play-cost-discount", amount }, null, null);
     drainResolution(draft);
     return draft;
   }
 
-  it("arms from the on-roll push path and cheapens the next play", () => {
+  it("arms a play-cost discount and cheapens the next play", () => {
     const ready = withHand(withPhase(newMatch(), "actions"), P1, [TEST_PLAYABLE]);
-    const armed = armOnRollDiscount(ready);
+    const armed = armPlayCostDiscount(ready);
     expect(armed.playCostDiscountThisTurn[P1]).toBe(1);
     const after = expectOk(
       advance(armed, {
@@ -111,14 +102,8 @@ describe("On roll play-cost-discount", () => {
     expect(after.players[P1]?.hand).not.toContain(handCardIdAt(ready, P1, 0));
   });
 
-  it("does not change forge payment helpers", () => {
-    const draft = armOnRollDiscount(newMatch());
-    expect(payForgeCost(draft, P1, getCard(TEST_PLAYABLE)!)).toBeNull();
-    expect(draft.playCostDiscountThisTurn[P1]).toBe(1);
-  });
-
   it("expires at end of turn if unspent", () => {
-    const armed = armOnRollDiscount(withPhase(newMatch(), "actions"));
+    const armed = armPlayCostDiscount(withPhase(newMatch(), "actions"));
     expect(armed.playCostDiscountThisTurn[P1]).toBe(1);
     const after = expectOk(advance(armed, { type: "END_TURN", playerId: P1 }));
     expect(after.playCostDiscountThisTurn[P1]).toBeUndefined();

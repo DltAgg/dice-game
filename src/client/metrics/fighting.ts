@@ -17,8 +17,6 @@ const ZERO: FightingCounts = {
   assists: 0,
   assistHits: 0,
   tags: 0,
-  rerolls: 0,
-  rerollsSkipped: 0,
   starters: 0,
   extenders: 0,
   finishers: 0,
@@ -36,7 +34,6 @@ const ZERO: FightingCounts = {
   tagCalls: 0,
   movesets: 0,
   replaces: 0,
-  rollChanges: 0,
   otherModifies: 0,
   koSwaps: 0,
   tagOuts: 0,
@@ -237,14 +234,13 @@ function classifyCard(card: CardDefinition): FightingCounts {
   if (card.modifySubject === "target") return bump("shifts");
   if (card.modifySubject === "tag") return bump("tagCalls");
   if (card.modifySubject === "moveset") return bump("movesets");
-  if (card.modifySubject === "die") return bump("replaces");
-  if (card.modifySubject === "roll") return bump("rollChanges");
+  if (card.modifySubject === "face") return bump("replaces");
   if (card.type === "modify") return bump("otherModifies");
   return emptyFightingCounts();
 }
 
 export function noteFightingEvent(turn: TurnRecord, event: GameEvent, state: GameState): FightingPiece | null {
-  if (event.type === "face-used") {
+  if (event.type === "card-hit-used" || event.type === "face-used") {
     const face = getFaceCard(event.faceCardId);
     const counts = withStrength(withRole(bump("facesUsed"), face?.sequenceRole), face?.hitStrength);
     return piece(turn, counts, event.playerId, fighterRow(state, event.creatureId, "facesUsed"), {
@@ -293,9 +289,6 @@ export function noteFightingEvent(turn: TurnRecord, event: GameEvent, state: Gam
             : fighting.activeFighterName,
       }),
     );
-  }
-  if (event.type === "dice-rerolled") {
-    return piece(turn, bump("rerolls"), event.playerId);
   }
   if (event.type === "meter-changed") {
     const counts =

@@ -9,9 +9,8 @@ import { queueAbsorbTriggers } from "../triggers.js";
 
 /**
  * Spec `016`: attribute pips bank into the player's pile immediately (no
- * creature target). Rolled attributes auto-bank at the end of ROLL_DICE;
- * effect-generated attributes auto-bank in `createSymbol`. Manual absorb
- * remains for any leftover pool attributes and for Shield (creature target).
+ * creature target). Effect-generated attributes auto-bank in `createSymbol`.
+ * Manual absorb remains for any leftover pool attributes.
  */
 export function absorbSymbol(
   draft: Draft,

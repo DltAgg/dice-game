@@ -46,7 +46,7 @@ Leave `onAbsorb` empty on new faces. Do not move new print onto overload or
 ritual hosts. A moveset Modify attaches in the equipment zone. That is not a
 card type.
 
-Timing prefixes that already exist stay prefixes: `On roll:`, `On attack:`,
+Timing prefixes that already exist stay prefixes: `On attack:`,
 `On deal damage:`, `On take damage:`, `On start of turn:`. A prefix is
 eligibility in that window. It is not a new `TimingCondition`. A Technique
 requirement lists the faces (`X + Y:`). Do not prefix that line with
@@ -66,8 +66,8 @@ Prefer members already in `src/server/model/effects.ts`.
 | `[Block N]` | `reduce-damage` |
 | `[Counter]` | `negate-card`. Does not end the sequence |
 | `[Parry]` | `grant-attack-prevent`, and the card ends the sequence |
-| Replace | Modify `die`, or `replaceFaceId` |
-| Change the showing face | Modify `roll` |
+| Replace | Modify `face`, or `replaceFaceId` |
+| Choose face | Modify `face` |
 
 Do not author `[Forge]`, `[Generate]`, `[Empower]`, `[Pierce]`, `[Requires]`,
 `[Spend]`, `[Convert]`, `[Desynthesize]`, or Shield as a resource.

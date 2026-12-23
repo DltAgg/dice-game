@@ -8,7 +8,6 @@ import {
   getFaceCard,
   type CardInstanceId,
   type ChainLink,
-  type DieId,
   type FaceCardId,
   type GameState,
 } from "@server";
@@ -45,25 +44,14 @@ export function DecisionSourceHover({
   return null;
 }
 
-export function faceIdFromDieSlot(
-  _state: GameState,
-  dieId: DieId | null,
-  slotIndex: number | null,
-): FaceCardId | null {
-  if (dieId === null || slotIndex === null) return null;
-  return null;
-}
-
 export function pendingSourceOf(
-  state: GameState,
+  _state: GameState,
   pending: NonNullable<GameState["pendingDecision"]>,
 ): { readonly cardInstanceId: CardInstanceId | null; readonly faceCardId: FaceCardId | null } | null {
   switch (pending.type) {
     case "search-deck":
     case "search-graveyard":
     case "discard-cards":
-    case "forge-faces":
-    case "replace-synthetic-face":
     case "choose-effect-mode":
     case "replay-graveyard-tactic":
     case "look-top-deck":
@@ -80,14 +68,7 @@ export function pendingSourceOf(
       if (pending.filter === "opponent" && pending.deferred !== undefined) {
         return {
           cardInstanceId: pending.deferred.sourceCardInstanceId,
-          faceCardId:
-            pending.deferred.sourceCardInstanceId !== null
-              ? null
-              : faceIdFromDieSlot(
-                  state,
-                  pending.deferred.sourceDieId,
-                  pending.deferred.sourceSlotIndex,
-                ),
+          faceCardId: null,
         };
       }
       return {
@@ -97,28 +78,12 @@ export function pendingSourceOf(
     case "choose-creature":
     case "choose-ritual":
     case "choose-overload":
-    case "choose-die":
-    case "choose-die-slot":
     case "choose-silence-host":
     case "choose-bounce-card":
     case "choose-pool-symbol":
       return {
         cardInstanceId: pending.deferred.sourceCardInstanceId,
-        faceCardId:
-          pending.deferred.sourceCardInstanceId !== null
-            ? null
-            : faceIdFromDieSlot(
-                state,
-                pending.deferred.sourceDieId,
-                pending.deferred.sourceSlotIndex,
-              ),
-      };
-    case "optional-reroll":
-      return { cardInstanceId: null, faceCardId: pending.faceCardId };
-    case "optional-overcharge":
-      return {
-        cardInstanceId: null,
-        faceCardId: faceIdFromDieSlot(state, pending.dieId, pending.slotIndex),
+        faceCardId: null,
       };
     case "replace-ko-active":
     case "tag-out-active":
