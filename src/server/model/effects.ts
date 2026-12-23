@@ -335,14 +335,6 @@ export type EffectDefinition =
    */
   | { readonly type: "copy-other-die-face" }
   /**
-   * Retired optional die action. Current matches do not resolve it.
-   */
-  | {
-      readonly type: "optional-reroll-die";
-      readonly oncePerTurn?: boolean;
-      readonly sameFaceAllyDamage?: number;
-    }
-  /**
    * Retired pestilence spread on a die slot. Current matches do not resolve it.
    */
   | { readonly type: "add-pestilence-counter" }

@@ -61,7 +61,6 @@
         "extermination",
         "reapply-die-modifiers",
         "copy-other-die-face",
-        "optional-reroll-die",
         "remove-toxin-deal-damage",
         "lock-corrupted-face-resource",
         "spread-corruption-marker",
@@ -115,8 +114,6 @@
         "forgeTarget": { "$ref": "defs.schema.json#/$defs/forgeTarget" },
         "with": { "$ref": "defs.schema.json#/$defs/targetSelector" },
         "sourceOnly": { "type": "boolean" },
-        "oncePerTurn": { "type": "boolean" },
-        "sameFaceAllyDamage": { "$ref": "defs.schema.json#/$defs/amount" },
         "searchZone": { "type": "string", "enum": ["deck", "graveyard"] },
         "hosts": {
           "oneOf": [
@@ -233,7 +230,6 @@
         { "$ref": "#/$defs/extermination" },
         { "$ref": "#/$defs/reapplyDieModifiers" },
         { "$ref": "#/$defs/copyOtherDieFace" },
-        { "$ref": "#/$defs/optionalRerollDie" },
         { "$ref": "#/$defs/addPestilenceCounter" },
         { "$ref": "#/$defs/armToxinReceiveCap" },
         { "$ref": "#/$defs/removeToxinDealDamage" },
@@ -842,18 +838,6 @@
       "additionalProperties": false,
       "required": ["type"],
       "properties": { "type": { "const": "copy-other-die-face" } }
-    },
-    "optionalRerollDie": {
-      "title": "optional-reroll-die",
-      "description": "Retired optional die action. Current matches do not resolve it.",
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["type"],
-      "properties": {
-        "type": { "const": "optional-reroll-die" },
-        "oncePerTurn": { "type": "boolean" },
-        "sameFaceAllyDamage": { "$ref": "defs.schema.json#/$defs/amount" }
-      }
     },
     "addPestilenceCounter": {
       "title": "add-pestilence-counter",

@@ -949,7 +949,6 @@ function applyEffectBody(draft: Draft, pending: PendingEffect): boolean {
     case "extermination":
     case "reapply-die-modifiers":
     case "copy-other-die-face":
-    case "optional-reroll-die":
     case "add-pestilence-counter":
       return false;
     case "arm-toxin-receive-cap": {

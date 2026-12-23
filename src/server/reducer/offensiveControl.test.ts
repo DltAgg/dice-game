@@ -211,7 +211,7 @@ const METER_DIE = [
 ];
 const SQUAD: readonly CreatureDefinitionId[] = [FIGHTER, TEST_BODY_B, TEST_LEGEND];
 
-function matchWith(_layout?: unknown, _consumeDiceOnFaceActions = true): GameState {
+function matchWith(_layout?: unknown): GameState {
   install();
   return newMatch({
     config: { ...CONFIG },
@@ -253,9 +253,9 @@ function withMeter(state: GameState, playerId: typeof P1 | typeof P2, meter: num
   return { ...state, players: { ...state.players, [playerId]: { ...player, meter } } };
 }
 
-function readyMixed(consumeDiceOnFaceActions = true): GameState {
+function readyMixed(): GameState {
   return show(
-    show(show(show(matchWith(MIXED, consumeDiceOnFaceActions), P1, 0, 0), P1, 1, 0), P2, 0, 0),
+    show(show(show(matchWith(MIXED), P1, 0, 0), P1, 1, 0), P2, 0, 0),
     P2,
     1,
     0,
@@ -300,7 +300,7 @@ describe("030 offensive control", () => {
   });
 
   it("establishes combo from a starter and refuses another starter on the same face", () => {
-    const opened = readyMixed(false);
+    const opened = readyMixed();
     expect(legalCardHits(opened, P1).length).toBeGreaterThan(0);
     const declared = expectOk(useFace(opened, P1));
     expect(declared.pendingDecision?.type).toBe("reaction-priority");
@@ -323,7 +323,7 @@ describe("030 offensive control", () => {
   });
 
   it("extends combo, then a finisher ends the turn", () => {
-    let state = readyMixed(false);
+    let state = readyMixed();
     state = resolveOpenChain(expectOk(useFace(state, P1)));
     state = show(state, P1, 0, 1);
     const extended = resolveOpenChain(expectOk(useFace(state, P1)));
@@ -426,7 +426,7 @@ describe("030 offensive control", () => {
   });
 
   it("runs a hit, a response, meter, and a control transfer", () => {
-    const opened = matchWith(METER_DIE, false);
+    const opened = matchWith(METER_DIE);
     const shown = showFaceCard(
       showFaceCard(opened, activeId(opened, P1), METER_JAB),
       activeId(opened, P2),
@@ -496,7 +496,7 @@ describe("030 offensive control", () => {
   });
 
   it("rejects a repeated face hit and still allows that face as a Technique primary", () => {
-    let state = resolveOpenChain(expectOk(useFace(readyMixed(false), P1)));
+    let state = resolveOpenChain(expectOk(useFace(readyMixed(), P1)));
     expect(state.offensiveState).toBe("combo");
     state = show(state, P1, 0, 1);
     const extended = resolveOpenChain(expectOk(useFace(state, P1)));
@@ -514,7 +514,7 @@ describe("030 offensive control", () => {
   });
 
   it("does not apply a later effect after an earlier link KOs its target", () => {
-    const ready = readyMixed(false);
+    const ready = readyMixed();
     const target = activeId(ready, P2);
     const wounded = {
       ...ready,
@@ -539,7 +539,7 @@ describe("030 offensive control", () => {
   });
 
   it("ends the sequence by passing the turn, not by yielding Priority", () => {
-    const opened = resolveOpenChain(expectOk(useFace(readyMixed(false), P1)));
+    const opened = resolveOpenChain(expectOk(useFace(readyMixed(), P1)));
     expect(opened.offensiveState).toBe("combo");
     expect(opened.players[P1]?.comboCount).toBe(1);
     const ended = expectOk(advance(opened, { type: "END_SEQUENCE", playerId: P1 }));
@@ -556,7 +556,7 @@ describe("030 offensive control", () => {
   });
 
   it("does not let Counter answer a hit", () => {
-    const opened = withHand(readyMixed(false), P2, [COUNTER.id]);
+    const opened = withHand(readyMixed(), P2, [COUNTER.id]);
     const declared = expectOk(useFace(opened, P1));
     const yielded = expectOk(advance(declared, { type: "PASS_PRIORITY", playerId: P1 }));
     const answered = advance(yielded, {
@@ -568,7 +568,7 @@ describe("030 offensive control", () => {
   });
 
   it("does not count or continue a parried hit, and passes the turn", () => {
-    const opened = withHand(readyMixed(false), P2, [PARRY.id]);
+    const opened = withHand(readyMixed(), P2, [PARRY.id]);
     const declared = expectOk(useFace(opened, P1));
     const yielded = expectOk(advance(declared, { type: "PASS_PRIORITY", playerId: P1 }));
     const answered = expectOk(
@@ -589,7 +589,7 @@ describe("030 offensive control", () => {
   });
 
   it("allows a starter, extender, and finisher after Tag on the same turn", () => {
-    let state = readyMixed(false);
+    let state = readyMixed();
     const player = state.players[P1];
     if (player === undefined) throw new Error("player");
     const taggedOpen = {
@@ -651,7 +651,7 @@ describe("030 offensive control", () => {
   });
 
   it("passes the turn once when a finisher KOs", () => {
-    let state = readyMixed(false);
+    let state = readyMixed();
     state = resolveOpenChain(expectOk(useFace(state, P1)));
     const turn = state.turn;
     const target = activeId(state, P2);
