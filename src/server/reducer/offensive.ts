@@ -63,6 +63,7 @@ export function openCombatAction(
     readonly hitType?: HitType;
     readonly assistReserveId?: CreatureId;
     readonly sequenceActionId: string;
+    readonly faceCardId?: import("../model/ids.js").FaceCardId;
     readonly endsSequence?: boolean;
     readonly passesInitiative?: boolean;
   },
@@ -85,6 +86,7 @@ export function openCombatAction(
     ...(args.hitType !== undefined ? { hitType: args.hitType } : {}),
     ...(args.assistReserveId !== undefined ? { assistReserveId: args.assistReserveId } : {}),
     sequenceActionId: args.sequenceActionId,
+    ...(args.faceCardId !== undefined ? { faceCardId: args.faceCardId } : {}),
     endsSequence: args.sequenceRole === "finisher" || args.endsSequence === true,
     passesInitiative: args.passesInitiative === true,
   });

@@ -100,7 +100,7 @@ describe("staged showing-face drops", () => {
       kind: "pending",
       message: "Magnus cannot attack this turn.",
     });
-    state = show(show(state, vega, VEGA_FLASH_KICK), magnus, MAGNUS_BOOT_KICK);
+    state = show(show(state, vega, asFaceCardId("face-dash")), magnus, MAGNUS_BOOT_KICK);
     expect(stagedShowingDrop(state, P1, [vega, magnus]).kind).toBe("technique");
   });
 
@@ -162,7 +162,7 @@ describe("staged showing-face drops", () => {
     let state = inActions();
     const vega = fighter(state, VEGA);
     const ryu = fighter(state, RYU);
-    state = show(show(state, vega, VEGA_FLASH_KICK), ryu, FOCUS);
+    state = show(show(state, vega, asFaceCardId("face-dash")), ryu, FOCUS);
     const technique = stagedShowingDrop(state, P1, [ryu, vega]);
     expect(technique.kind).toBe("technique");
     if (technique.kind === "technique") {
@@ -258,10 +258,7 @@ describe("staged showing-face drops", () => {
     const resolved = resolveOpenChain(answered);
     expect(resolved.aggressorPlayerId).toBe(P1);
     expect(resolved.offensiveState).toBe("combo");
-    expect(resolved.usedSequenceActionIds).toEqual([
-      "face:face-focus",
-      "technique:technique-ryu-check-fire",
-    ]);
+    expect(resolved.usedSequenceActionIds).toEqual(["technique:technique-ryu-check-fire"]);
     expect(stagedShowingDrop(resolved, P1, [vega, null])).toEqual({
       kind: "hit",
       creatureId: vega,

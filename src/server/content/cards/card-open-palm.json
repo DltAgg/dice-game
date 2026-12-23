@@ -1,4 +1,5 @@
 {
+  "$schema": "../schema/card.schema.json",
   "id": "card-open-palm",
   "name": "Open Palm",
   "type": "modify",
@@ -6,6 +7,13 @@
   "lifecycle": "one-shot",
   "modifySubject": "roll",
   "meterCost": 2,
-  "rulesText": "[Choose face] of selected die.",
-  "forge": { "faces": 1, "target": "own-die" }
+  "rulesText": "[Choose face] of a card in your hand.",
+  "forge": {
+    "faces": 1,
+    "target": "own-die"
+  },
+  "hitStrength": "light",
+  "hitType": "punch",
+  "sequenceRole": "extender",
+  "faceCardId": "face-focus"
 }

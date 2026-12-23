@@ -48,6 +48,7 @@ export function playCard(
     readonly dieId?: DieId | null;
     readonly slotIndex?: number | null;
     readonly techniqueId?: string | null;
+    readonly rewriteCardInstanceId?: CardInstanceId | null;
   } = {},
 ): GameError | null {
   const inReactionWindow = draft.pendingDecision?.type === "reaction-priority";
@@ -73,6 +74,7 @@ export function playCard(
     faceCardId: declaredFaceCardId,
     techniqueId: options.techniqueId ?? null,
     targetCreatureId: declaredTargetCreatureId,
+    rewriteCardInstanceId: options.rewriteCardInstanceId ?? null,
   });
   if (behaviorError !== null) return behaviorError;
 
@@ -214,6 +216,7 @@ export function playCard(
             slotIndex: options.slotIndex ?? null,
             faceCardId: declaredFaceCardId,
             techniqueId: options.techniqueId ?? null,
+            rewriteCardInstanceId: options.rewriteCardInstanceId ?? null,
           },
         }
       : baseLink,

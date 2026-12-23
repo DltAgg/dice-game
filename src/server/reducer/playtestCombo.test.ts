@@ -277,7 +277,7 @@ describe("playtest hits and techniques", () => {
     let state = inActions();
     const vega = fighter(state, VEGA);
     const ryu = fighter(state, RYU);
-    state = show(show(state, vega, VEGA_FLASH_KICK), ryu, FOCUS);
+    state = show(show(state, vega, DASH), ryu, FOCUS);
     const step = matchingTechniques(state, P1, vega).find(
       (match) => match.techniqueId === "technique-vega-step-jab",
     );

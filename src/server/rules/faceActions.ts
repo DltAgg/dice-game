@@ -9,7 +9,8 @@ import {
   type FighterTechniqueDefinition,
   type FighterTechniqueSecondary,
 } from "../model/fighterTechniques.js";
-import type { CreatureId, DieId, PlayerId } from "../model/ids.js";
+import type { CardInstanceId, CreatureId, DieId, PlayerId } from "../model/ids.js";
+import { profileForInstance } from "./cardCombat.js";
 import type { GameState } from "../model/state.js";
 import { dieForCreature, fighterAttackBanned, isActiveFighter, opponentActiveId } from "./fighters.js";
 import { sequenceActionUsed, sequenceMeterAffordable, sequenceRoleFits } from "./offensive.js";
@@ -161,7 +162,43 @@ export function legalFaceActions(
 
 export interface MatchingTechnique {
   readonly techniqueId: string;
-  readonly secondaryDieId: DieId;
+  readonly primaryCardInstanceId?: CardInstanceId;
+  readonly secondaryCardInstanceId?: CardInstanceId;
+  readonly secondaryDieId?: DieId;
+}
+
+function matchingDiceTechniques(
+  state: GameState,
+  playerId: PlayerId,
+  creatureId: CreatureId,
+): readonly MatchingTechnique[] {
+  const player = state.players[playerId];
+  const creature = state.creatures[creatureId];
+  if (player === undefined || creature === undefined) return [];
+  const activeDie = dieForCreature(state, creatureId);
+  if (activeDie === undefined || activeDie.rolledSlotIndex === null) return [];
+  if (dieIsFaceActionSpent(state, playerId, activeDie.id)) return [];
+  if (showingFaceCard(state, activeDie.id) === undefined) return [];
+  const definition = getCreatureDefinition(creature.definitionId);
+  const techniques = [
+    ...(definition?.techniques ?? []),
+    ...(creature.addedTechniques ?? []),
+  ];
+  const others = secondaryDiceFor(state, playerId, activeDie.id);
+  const out: MatchingTechnique[] = [];
+  for (const technique of techniques) {
+    if (technique.sequenceRole !== undefined) {
+      if (sequenceActionUsed(state, `technique:${technique.id}`)) continue;
+      if (state.aggressorPlayerId !== playerId) continue;
+      if (!sequenceRoleFits(state.offensiveState, technique.sequenceRole)) continue;
+      if (!sequenceMeterAffordable(state, playerId, technique.meterCost)) continue;
+    }
+    for (const otherDieId of others) {
+      if (assignTechniqueInputs(state, technique, activeDie.id, otherDieId) === null) continue;
+      out.push({ techniqueId: technique.id, secondaryDieId: otherDieId });
+    }
+  }
+  return out;
 }
 
 export function matchingTechniques(
@@ -176,11 +213,7 @@ export function matchingTechniques(
   const creature = state.creatures[creatureId];
   if (creature === undefined || creature.defeated) return [];
   if (fighterAttackBanned(creature, state.turn)) return [];
-  const activeDie = dieForCreature(state, creatureId);
-  if (activeDie === undefined || activeDie.rolledSlotIndex === null) return [];
-  if (dieIsFaceActionSpent(state, playerId, activeDie.id)) return [];
-  if (showingFaceCard(state, activeDie.id) === undefined) return [];
-
+  if (player.dieIds.length > 0) return matchingDiceTechniques(state, playerId, creatureId);
   const definition = getCreatureDefinition(creature.definitionId);
   const techniques = [
     ...(definition?.techniques ?? []),
@@ -188,7 +221,7 @@ export function matchingTechniques(
   ];
   if (techniques.length === 0) return [];
 
-  const others = secondaryDiceFor(state, playerId, activeDie.id);
+  const hand = player.hand;
   const out: MatchingTechnique[] = [];
   for (const technique of techniques) {
     if (technique.sequenceRole !== undefined) {
@@ -197,9 +230,24 @@ export function matchingTechniques(
       if (!sequenceRoleFits(state.offensiveState, technique.sequenceRole)) continue;
       if (!sequenceMeterAffordable(state, playerId, technique.meterCost)) continue;
     }
-    for (const otherDieId of others) {
-      if (assignTechniqueInputs(state, technique, activeDie.id, otherDieId) === null) continue;
-      out.push({ techniqueId: technique.id, secondaryDieId: otherDieId });
+    for (let i = 0; i < hand.length; i += 1) {
+      for (let j = i + 1; j < hand.length; j += 1) {
+        const first = hand[i]!;
+        const second = hand[j]!;
+        const a = profileForInstance(state, first);
+        const b = profileForInstance(state, second);
+        if (a === undefined || b === undefined) continue;
+        const firstPrimary =
+          a.face.id === technique.primaryFaceId && secondaryMatches(b.face, technique.secondary);
+        const secondPrimary =
+          b.face.id === technique.primaryFaceId && secondaryMatches(a.face, technique.secondary);
+        if (!firstPrimary && !secondPrimary) continue;
+        out.push({
+          techniqueId: technique.id,
+          primaryCardInstanceId: firstPrimary ? first : second,
+          secondaryCardInstanceId: firstPrimary ? second : first,
+        });
+      }
     }
   }
   return out;

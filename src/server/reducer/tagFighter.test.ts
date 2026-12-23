@@ -936,7 +936,7 @@ describe("spec 030 assist windows", () => {
       effects: [
         {
           type: "assist-hit",
-          amount: 2,
+          amount: 1,
           hitStrength: "light",
           hitType: "punch",
           sequenceRole: "extender",
@@ -950,7 +950,7 @@ describe("spec 030 assist windows", () => {
     const resolved = resolveOpenChain(declared);
     expect(resolved.offensiveState).toBe("combo");
     expect(resolved.players[P1]?.comboCount).toBe(2);
-    expect(resolved.creatures[defender]?.damage).toBe(3);
+    expect(resolved.creatures[defender]?.damage).toBe(2);
     expect(resolved.players[P1]?.meter).toBe(4);
     expect(resolved.players[P2]?.meter).toBe(2);
     expect(resolved.players[P1]?.activeCreatureId).toBe(magnus);

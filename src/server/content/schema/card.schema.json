@@ -137,6 +137,13 @@
     "exExtraActionPhase": {
       "type": "boolean",
       "description": "Spec 035. When true, queue an extra actions phase after the EX resolves."
+    },
+    "hitStrength": { "$ref": "defs.schema.json#/$defs/hitStrength" },
+    "hitType": { "$ref": "defs.schema.json#/$defs/hitType" },
+    "sequenceRole": { "$ref": "defs.schema.json#/$defs/sequenceRole" },
+    "faceCardId": {
+      "description": "Face identity this card carries when used as a hit or Technique input.",
+      "$ref": "defs.schema.json#/$defs/faceId"
     }
   },
   "allOf": [

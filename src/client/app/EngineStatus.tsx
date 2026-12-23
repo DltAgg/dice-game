@@ -4,10 +4,7 @@ import {
   CREATURES,
   FACE_CARDS,
   PROTOTYPE_DECK,
-  PROTOTYPE_FACE_DECK,
   PROTOTYPE_SQUAD,
-  PROTOTYPE_STARTING_DICE,
-  advance,
   asPlayerId,
   createMatch,
   rulesConfigForLoadout,
@@ -28,27 +25,22 @@ function buildSampleTurn(): GameState {
   const start = createMatch({
     matchId: "browser-smoke",
     seed: Date.now() % 100_000,
-    config: rulesConfigForLoadout(PROTOTYPE_STARTING_DICE.length),
+    config: rulesConfigForLoadout(),
     players: [
       {
         id: P1,
         squad: PROTOTYPE_SQUAD,
         deck: PROTOTYPE_DECK,
-        faceDeck: PROTOTYPE_FACE_DECK,
-        startingDice: PROTOTYPE_STARTING_DICE,
       },
       {
         id: P2,
         squad: PROTOTYPE_SQUAD,
         deck: PROTOTYPE_DECK,
-        faceDeck: PROTOTYPE_FACE_DECK,
-        startingDice: PROTOTYPE_STARTING_DICE,
       },
     ],
   });
 
-  const rolled = advance(start, { type: "ROLL_DICE", playerId: P1 });
-  return rolled.ok ? rolled.state : start;
+  return start;
 }
 
 function Row({ label, value }: { label: string; value: string }) {

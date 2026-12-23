@@ -25,14 +25,17 @@ export function PhaseBar({
   onEndTurn: () => void;
   onEndSequence: () => void;
 }) {
-  const currentIndex = TURN_PHASE_ORDER.indexOf(state.phase);
+  const phases = TURN_PHASE_ORDER.filter(
+    (phase) => phase !== "roll" || Object.keys(state.dice).length > 0,
+  );
+  const currentIndex = phases.indexOf(state.phase);
   const controlsLocked =
     !canAct || state.status === "finished" || state.pendingDecision !== null;
 
   return (
     <div className="flex flex-wrap items-center justify-center gap-3 rounded-lg border border-[var(--accent)]/30 bg-gradient-to-r from-stone-950 via-stone-900 to-stone-950 px-4 py-3 text-sm">
       <div className="flex flex-wrap items-center justify-center gap-1">
-        {TURN_PHASE_ORDER.map((phase, index) => {
+        {phases.map((phase, index) => {
           const isCurrent = index === currentIndex;
           const isPast = index < currentIndex;
           const canLeaveRoll = state.phase === "roll" && openingRollDone(state);

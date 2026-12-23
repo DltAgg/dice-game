@@ -30,6 +30,7 @@ export function SymbolPool({
   const symbols = [...poolUsable, ...poolUnusable];
 
   if (symbols.length === 0) {
+    if (Object.keys(state.dice).length === 0) return null;
     return (
       <p className="text-center text-xs uppercase tracking-[0.18em] text-stone-600">
         No symbols in the pool

@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { AttackDefinition } from "../model/creatures.js";
-import { asAttackId } from "../model/ids.js";
+import { asAttackId, asFaceCardId } from "../model/ids.js";
 import { secondaryMatches } from "../rules/faceActions.js";
 import { ALL_CREATURES, MAGNUS, RYU, VEGA } from "./creatures.js";
-import { ALL_FACE_CARDS, FOCUS, getFaceCard, JAB, LARIAT, VEGA_FLASH_KICK } from "./faces.js";
+import { ALL_FACE_CARDS, FOCUS, getFaceCard, JAB } from "./faces.js";
 import { formatAttackCost, formatAttackFuel, formatAttackLine } from "./creatureText.js";
 
 const TAG_SQUAD = [VEGA, MAGNUS, RYU] as const;
@@ -30,16 +30,16 @@ describe("creature catalogue", () => {
     const step = VEGA && ALL_CREATURES.find((entry) => entry.id === VEGA);
     const stepKick = step?.techniques?.find((technique) => technique.id === "technique-vega-step-jab");
     expect(stepKick?.name).toBe("Step Kick");
-    expect(stepKick?.primaryFaceId).toBe(VEGA_FLASH_KICK);
+    expect(stepKick?.primaryFaceId).toBe(asFaceCardId("face-dash"));
     expect(stepKick?.sequenceRole).toBe("starter");
-    expect(stepKick?.effects[0]).toMatchObject({ type: "damage", amount: 3 });
+    expect(stepKick?.effects[0]).toMatchObject({ type: "damage", amount: 2 });
     expect(stepKick?.secondary).toEqual({
       hitStrength: "light",
     });
     const collar = ALL_CREATURES.find((entry) => entry.id === MAGNUS);
     const lariatTie = collar?.techniques?.find((technique) => technique.id === "technique-magnus-collar-tie");
-    expect(lariatTie?.name).toBe("Lariat Tie");
-    expect(lariatTie?.primaryFaceId).toBe(LARIAT);
+    expect(lariatTie?.name).toBe("Collar Tie");
+    expect(lariatTie?.primaryFaceId).toBe(asFaceCardId("face-power-grab"));
     expect(lariatTie?.sequenceRole).toBe("starter");
     expect(lariatTie?.effects[0]).toMatchObject({ type: "damage", amount: 3 });
     expect(lariatTie?.secondary).toEqual({

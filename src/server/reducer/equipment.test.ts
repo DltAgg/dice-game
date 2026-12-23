@@ -118,10 +118,9 @@ describe("equipment", () => {
     expect(card?.zone).toBe("equipment");
     expect(card?.attachedToCreatureId).toBe(bearerId);
     expect(attached.players[P1]?.ritual ?? []).not.toContain(card?.id);
-    const before = attached.players[P1]?.hand.length ?? 0;
     const opponentTurn = expectOk(advance(attached, { type: "END_TURN", playerId: P1 }));
     const yourTurn = expectOk(advance(opponentTurn, { type: "END_TURN", playerId: P2 }));
-    expect(yourTurn.players[P1]?.hand.length).toBe(before + 2);
+    expect(yourTurn.players[P1]?.hand.length).toBe(5);
   });
 
   it("heals on Luminar absorb", () => {

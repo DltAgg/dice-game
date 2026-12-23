@@ -15,7 +15,9 @@ import {
   isUnabsorbedPoolSymbol,
   legalOverchargeFaces,
   legalTargetsFor,
+  legalCardHits,
   livingCreaturesOf,
+  matchingTechniques,
   opponentOf,
   preferredSlotsForForgeFaces,
   resolveFaceForForge,
@@ -261,19 +263,40 @@ export function turnCandidates(state: GameState, playerId: PlayerId): readonly G
     ...overchargeIntents(state, playerId),
     ...ritualActivateIntents(state, playerId),
     ...faceActivateIntents(state, playerId),
-    ...faceUseIntents(state, playerId),
+    ...cardHitIntents(state, playerId),
+    ...techniqueIntents(state, playerId),
     ...tagAssistIntents(state, playerId),
     { type: "END_TURN", playerId },
   ];
 }
 
-function faceUseIntents(state: GameState, playerId: PlayerId): readonly GameAction[] {
-  if (state.phase !== "actions") return [];
-  return livingCreaturesOf(state, playerId).map((creature) => ({
-    type: "USE_FACE" as const,
+function cardHitIntents(state: GameState, playerId: PlayerId): readonly GameAction[] {
+  return legalCardHits(state, playerId).map((hit) => ({
+    type: "USE_CARD_HIT" as const,
     playerId,
-    creatureId: creature.id,
+    cardInstanceId: hit.cardInstanceId,
+    sourceCreatureId: hit.sourceCreatureId,
   }));
+}
+
+function techniqueIntents(state: GameState, playerId: PlayerId): readonly GameAction[] {
+  const activeId = state.players[playerId]?.activeCreatureId;
+  if (activeId === undefined) return [];
+  return matchingTechniques(state, playerId, activeId).flatMap((match) => {
+    if (match.primaryCardInstanceId === undefined || match.secondaryCardInstanceId === undefined) {
+      return [];
+    }
+    return [
+      {
+        type: "USE_TECHNIQUE" as const,
+        playerId,
+        creatureId: activeId,
+        techniqueId: match.techniqueId,
+        primaryCardInstanceId: match.primaryCardInstanceId,
+        secondaryCardInstanceId: match.secondaryCardInstanceId,
+      },
+    ];
+  });
 }
 
 function tagAssistIntents(state: GameState, playerId: PlayerId): readonly GameAction[] {

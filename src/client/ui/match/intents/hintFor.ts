@@ -353,6 +353,6 @@ export function hintFor(intent: Intent, state: GameState, isPendingChooser: bool
     case "roll":
       return "Both players’ dice roll automatically. Reroll any number of your own dice once to move into actions, or press Actions without rerolling. Convert Choose one is picked by the die owner.";
     case "actions":
-      return "Bank attribute pips into your pile (one click), grant Shield onto a creature, spend, attack, play tactics, and activate ready rituals. End turn from the phase bar when finished.";
+      return "Use a hand card as a hit, declare a Technique with two hand cards, play a card for its effect, Tag, or Assist. End turn from the phase bar when finished.";
   }
 }

@@ -21,13 +21,13 @@ Drawing a card when your deck is empty loses. There is no reshuffle. Milling car
 
 ## 2. What you bring
 
-Each player brings three Fighters, one die for each Fighter, and one shared deck of 30 to 40 cards. A deck has at most 3 copies of one card. A tag-fighter deck may include at most 9 Combat cards in total. Parry, Brace (the Block card), and Shift count. Counter does not. Shift stays a Modify; its play does not change. The opening hand is 5. There is no maximum hand size.
+Each player brings three Fighters and one shared deck of 30 to 40 cards. A deck has at most 3 copies of one card. A tag-fighter deck may include at most 9 Combat cards in total. Parry, Brace (the Block card), and Shift count. Counter does not. Shift stays a Modify; its play does not change. The opening hand is 5. There is no maximum hand size.
 
 A deck may also include at most 2 EX cards for each Fighter, counted separately. Two for Magnus and two for Vega are allowed. Three copies of one EX card are not, even though another card may still have 3 copies. An EX card may name a Fighter who is not in your squad. You still cannot play it unless that Fighter is on your squad, alive, and your Active Fighter.
 
 Cards are **Response** or **Modify**. An EX card is a Modify, not a card type. Tag is an operation, not a card type. Assist is on the Fighter, not a card.
 
-The face deck is not used in the online game. It is the future physical card for a face after Replace. Replace writes that face onto the die for the rest of the match. The face that was showing stays showing.
+Each card carries combat traits and a face identity. When you use a card as a hit, those traits apply and the card’s effect does not. When you play the card for its effect, the hit does not happen. A card used as a hit or as a Technique input leaves your hand the same way a played card does.
 
 ## 3. The table
 
@@ -39,35 +39,33 @@ When your Active Fighter is defeated and a living Reserve remains, you choose wh
 
 ## 4. Match start
 
-The match starts on turn 1, in the roll. The first player in the setup list takes that turn. Both players are dealt their opening hand of 5. That first player then draws for the start of the turn. The current draw fills the hand to 5, so that opening draw adds nothing.
+The match starts on turn 1, in actions. The first player in the setup list takes that turn. Both players are dealt their opening hand of 5. That first player then draws for the start of the turn. The current draw fills the hand to 5, so that opening draw adds nothing. There is no opening roll and no reroll.
 
 Each player has a Meter pool. It starts at 0. The cap is 8. It is not cleared when the turn ends or when you Tag.
 
 ## 5. Turn structure
 
-A turn has two phases: **roll**, then **actions**. Ending the turn is an action, not a third phase.
-
-On your roll, you roll both players’ dice, including Reserve and defeated Fighters, and you stay in the roll. You may then reroll any number of your own dice once. That reroll does not roll the opponent’s dice, and it moves you into actions. There is no second reroll. You may instead continue into actions without rerolling. The roll does not absorb symbols.
+A turn is the **actions** phase. Ending the turn is an action, not a second phase. There is no roll.
 
 A match uses one turn-start draw rule. Draw a fixed number: you draw that many cards at the start of your turn. Draw up to a number: you draw until your hand has that many cards, and you draw nothing when it already does. The current match draws until your hand has 5 cards. A match never uses both rules.
 
 Cards you played during the opponent's turn are drawn back when your turn starts, if that draw would otherwise be smaller than the number you played. A hand that already has 5 cards still draws those cards back. A finisher that hands you the turn uses this same draw.
 
-When you end the turn, the opponent becomes the active player, the turn number goes up by 1, that player draws for the start of their turn, victory is checked, and the phase becomes roll.
+When you end the turn, the opponent becomes the active player, the turn number goes up by 1, that player draws for the start of their turn, victory is checked, and the phase is actions.
 
-An extra actions phase is not that. It is another actions window for the same player, on the same turn, after a sequence ends. You do not draw, the turn number does not go up, and you do not get another opening reroll. Section 13 says when you get one.
+An extra actions phase is not that. It is another actions window for the same player, on the same turn, after a sequence ends. You do not draw, and the turn number does not go up. Section 13 says when you get one.
 
 ## 6. Meter
 
 A sequence hit that resolves, is not negated, and whose target is not already defeated spends that hit’s Meter cost first. If the spend fails, the hit does not grant Meter and does not apply its effects. If it succeeds, you gain the hit’s printed Meter gain, and also 2, 3, or 4 when the hit is light, medium, or heavy. The owner of the Fighter you hit gains 1. This is not Meter per damage.
 
-Light, medium, and heavy do not set the damage. The damage is the printed `[Strike N]`.
+A card hit’s damage is Strike from its strength: light 1, medium 2, heavy 4. A Technique’s damage is its printed `[Strike N]`. An Assist hit keeps its printed Strike.
 
 Playing a card spends its Meter cost when the play is legal, before anyone else can answer. An illegal play spends nothing. An exceptional mode also spends its extra Meter. An Assist spends Meter only when that Assist prints a cost greater than 0. A Tag switch does not spend Meter.
 
 A sequence hit’s Meter is a different payment. It is spent when that hit resolves and is not negated, as the first paragraph says. An EX card spends its own Meter when you play it. The hit it replaces does not also spend or grant its sequence-hit Meter.
 
-Crushing Throw and Air Launcher each cost 8 Meter, the whole pool, paid when you play them. Open Palm costs 2 Meter whenever you play it. You choose one of your dice, then `[Choose face]` on that die. That face becomes the one showing. Call Out spends 2 Meter. That is an exceptional cost. A later Parry or Counter does not give that Meter back. You cannot spend the same Meter twice.
+Crushing Throw and Air Launcher each cost 8 Meter, the whole pool, paid when you play them. Open Palm costs 2 Meter whenever you play it. You choose a card in your hand, then `[Choose face]` writes a face identity onto that card. Call Out spends 2 Meter. That is an exceptional cost. A later Parry or Counter does not give that Meter back. You cannot spend the same Meter twice.
 
 ## 7. The sequence
 
@@ -75,19 +73,19 @@ The sequence is not a phase. It is **open** or in **combo**.
 
 Entering actions makes you the Aggressor and opens the sequence. Only the Aggressor declares hits. From open, the only legal role is starter. From combo, the legal roles are extender and finisher. Tag on this turn leaves those roles as they are.
 
-A face action uses the showing face of one of your Fighters. That Fighter may be Active, Reserve, or defeated. A Technique is only the Active Fighter. It uses two different dice you own that are showing a face. One of those dice is showing the Technique’s primary face. The other matches the Technique. Either of those faces may be the Active Fighter’s. One showing face cannot fill both inputs. The Technique’s sequence role is what the sequence checks. Both target the opponent’s Active Fighter when the hit resolves. Tag, Call Out, and `[Tag out]` that resolve before the hit change who that is, so the hit lands on the new Active Fighter. Shift is what aims that hit at a chosen Fighter instead. When more than one Shift aims that hit, the last one played is the aim that stays.
+A card hit names one of your Fighters as the source. That Fighter may be Active, Reserve, or defeated. The card’s traits and face identity are the hit. A Technique is only the Active Fighter. It uses two different cards in your hand. One of those cards carries the Technique’s primary face identity. The other matches the Technique. One card cannot fill both inputs. The Technique’s sequence role is what the sequence checks. Both target the opponent’s Active Fighter when the hit resolves. Tag, Call Out, and `[Tag out]` that resolve before the hit change who that is, so the hit lands on the new Active Fighter. Shift is what aims that hit at a chosen Fighter instead. When more than one Shift aims that hit, the last one played is the aim that stays.
 
-The other face matches that Technique by any punch, any kick, any light, any medium, or any heavy, or by one strength together with one strike. It is not a movement face.
+The other card matches that Technique by any punch, any kick, any light, any medium, or any heavy, or by one strength together with one strike. It is not a movement identity.
 
-Ryu Form’s Replace writes Form onto the chosen slot for the rest of the match. The slot that was showing stays the showing slot. Form opens the sequence when that slot is the one showing and the sequence is still open. A later roll can show a different slot. A starter is still illegal once the sequence is in combo.
+Ryu Form’s Replace writes Form onto a card in your hand for the rest of the match. Low Blow writes Power Grab onto a card in your hand. Form opens the sequence when you use a card with that identity and the sequence is still open. A starter is still illegal once the sequence is in combo.
 
-The die stays showing after a face action or a Technique. Declaring a face spends that face for another hit. Declaring a Technique spends that Technique. A face already used as a hit can still be a Technique's primary. That same showing face can be the primary of another Technique in this sequence. The secondary face stays available for its own hit and for another Technique.
+Declaring a card as a hit spends that face identity for another hit in this sequence. Declaring a Technique spends that Technique. The two cards leave your hand. A Technique can still use cards whose identity already hit, as long as that Technique itself has not been used.
 
-A starter or extender that hits and does not end the sequence adds 1 to your combo and sets the sequence to combo. You stay the Aggressor. A starter that hits Ryu while he is the Active Fighter deals half that Strike, rounded down, on every turn he is Active, including each time he tags in. An extender or a finisher that hits him deals its full Strike. When your Active Fighter is a Grappler, that Grappler’s first Starter of the turn against that Ryu does not hit: it deals no damage, grants no Meter, and leaves the sequence open. The face you use can belong to another Fighter. The next Starter hits at half damage and enters combo. Each later turn Ryu is Active asks for those two Starters again. When your Active Fighter is not a Grappler, one Starter hits him and enters combo.
+A starter or extender that hits and does not end the sequence adds 1 to your combo and sets the sequence to combo. You stay the Aggressor. A starter that hits Ryu while he is the Active Fighter deals half that Strike, rounded down, on every turn he is Active, including each time he tags in. An extender or a finisher that hits him deals its full Strike. When your Active Fighter is a Grappler, that Grappler’s first Starter of the turn against that Ryu does not hit: it deals no damage, grants no Meter, and leaves the sequence open. The card you use can name another Fighter as the source. The next Starter hits at half damage and enters combo. Each later turn Ryu is Active asks for those two Starters again. When your Active Fighter is not a Grappler, one Starter hits him and enters combo.
 
-Grab hits Magnus executes, and Techniques Magnus executes, deal +1 damage. A Technique whose first face is a grab still deals that +1 once. The +1 is part of the damage when the hit conducts, including when an EX card replaced that hit. A negated or whiffed action still deals no damage. When the opponent starts a sequence with a light punch or a light kick, Magnus deals +2 damage on his next attack on his next turn. That next attack can be a face hit, a Technique, or a hit Assist he is the source of, including damage an EX card substituted onto it. The +2 stacks with the +1 when that attack is a grab hit or a Technique. A later light punch or light kick starter before he spends it keeps the bonus at +2 for the following turn. The +2 does nothing on the turn the opponent opened. If he does not attack on the turn it is available, it expires. A defeated Magnus does not gain it. Ryu’s half-damage starters and the Grappler’s first-starter whiff are unchanged.
+Grab hits Magnus executes, and Techniques Magnus executes, deal +1 damage. A Technique whose first face is a grab still deals that +1 once. The +1 is part of the damage when the hit conducts, including when an EX card replaced that hit. A negated or whiffed action still deals no damage. When the opponent starts a sequence with a light punch or a light kick, Magnus deals +2 damage on his next attack on his next turn. That next attack can be a card hit, a Technique, or a hit Assist he is the source of, including damage an EX card substituted onto it. The +2 stacks with the +1 when that attack is a grab hit or a Technique. A later light punch or light kick starter before he spends it keeps the bonus at +2 for the following turn. The +2 does nothing on the turn the opponent opened. If he does not attack on the turn it is available, it expires. A defeated Magnus does not gain it. Ryu’s half-damage starters and the Grappler’s first-starter whiff are unchanged.
 
-When Vega is your Active Fighter and an opponent’s effect would end your sequence, you start a new sequence if you can still declare a starter. The sequence is open and your combo is 0. You stay the active player. Hits and Techniques you already used stay spent, including the hit they stopped. That hit deals no damage. Meter you already gained stays. The next hit must be a starter. An extender or a finisher is illegal until that starter hits. A starter, face, or Technique you already used is illegal. If no starter is left, the turn is handed over. This does not apply while Vega is Reserve, or after she is defeated. Your own finisher, and your choice to end the sequence, still hand the turn over.
+When Vega is your Active Fighter and an opponent’s effect would end your sequence, you start a new sequence if you can still declare a starter. The sequence is open and your combo is 0. You stay the active player. Hits and Techniques you already used stay spent, including the hit they stopped. That hit deals no damage. Meter you already gained stays. The next hit must be a starter. An extender or a finisher is illegal until that starter hits. A starter identity or Technique you already used is illegal. If no starter is left, the turn is handed over. This does not apply while Vega is Reserve, or after she is defeated. Your own finisher, and your choice to end the sequence, still hand the turn over.
 
 A finisher ends the sequence. You may also end the sequence yourself. Ending a sequence hands the turn to the opponent, unless an extra actions phase is waiting. Then the sequence still ends, and you take that extra actions phase instead of handing the turn over. Whether every other sequence end is a different operation from ending a turn is not decided. Until it is, every other end is that one handoff.
 
@@ -99,7 +97,7 @@ Defeating a Fighter clears that owner’s combo. A starter or extender that caus
 
 Tag is your action during actions, at most once per turn. It is legal in an opening window or a closing window.
 
-The opening window is before any face, Technique, Assist, card, or sequence end. The closing window is while you are the Aggressor and the sequence is in combo. A Chain, a pending decision, a second Tag, or a finisher already resolved this turn closes both windows.
+The opening window is before any card hit, Technique, Assist, card play, or sequence end. The closing window is while you are the Aggressor and the sequence is in combo. A Chain, a pending decision, a second Tag, or a finisher already resolved this turn closes both windows.
 
 The chosen Fighter must be a living Reserve and must not be locked from Tagging in. Your Active Fighter must not be defeated. Tag enters the Chain. If it resolves and is not negated, that Reserve becomes Active, the previous Active becomes Reserve, and your combo becomes 0. Meter is not spent. A Tag declared in the closing window ends the turn after the switch.
 
@@ -109,17 +107,17 @@ The chosen Fighter must be a living Reserve and must not be locked from Tagging 
 
 Assist names one of your Fighters who is not Active. That Fighter may be defeated. The Active Fighter cannot Assist. Each such Fighter can Assist once per turn.
 
-A hit Assist is legal on your turn during actions, while you are the Aggressor, and only when that hit’s sequence role fits. It is not legal while answering a Chain. Vega Cross is an extender: light punch, `[Strike 2]`. Ryu Seal is a finisher: medium punch, `[Strike 3]`. The hit aims at the opponent’s Active Fighter. It deals that Strike, counts for combo, and grants Meter from its strength. A finisher ends the sequence, so the turn is handed to the opponent. A finisher and an extender are legal only in combo, with no Chain open. Tag on this turn leaves those roles as they are.
+A hit Assist is legal on your turn during actions, while you are the Aggressor, and only when that hit’s sequence role fits. It is not legal while answering a Chain. Vega Cross is an extender: light punch, `[Strike 1]`. Ryu Seal is a finisher: medium punch, `[Strike 2]`. The hit aims at the opponent’s Active Fighter. It deals that Strike, counts for combo, and grants Meter from its strength. A finisher ends the sequence, so the turn is handed to the opponent. A finisher and an extender are legal only in combo, with no Chain open. Tag on this turn leaves those roles as they are.
 
 An Assist that is not a hit can be declared on your turn, or while you have priority and an opponent’s sequence hit or Technique is on the Chain. Magnus Wall is that kind. Its print is `When attacked: [Redirect 4] to this fighter.` `[Redirect 4]` sends 4 of the next attack damage in that Chain to Magnus. A hit and a Technique both count. Damage above 4 stays on the Fighter who was hit. The redirect ends when that Chain ends.
 
 ## 10. The Chain
 
-A face action, a Technique, a hit Assist, Tag, a Response, and a Modify wait on the Chain before they take effect. The Chain is a stack. The last object added is the top.
+A card hit, a Technique, a hit Assist, Tag, a Response, and a Modify wait on the Chain before they take effect. The Chain is a stack. The last object added is the top.
 
 The player who added the object acts first. That player may add another legal object or pass. A pass gives priority to the opponent. Two passes in a row, with nothing added between them, resolve the Chain from the top down. No new window opens between objects.
 
-While the Chain is waiting, the player with priority may pass, play a Response, play a Modify that names what it changes, declare an Assist that is not a hit, or play an EX card when section 13 says that play is legal. A face action, a Technique, ending the sequence, and Tag are not legal then.
+While the Chain is waiting, the player with priority may pass, play a Response, play a Modify that names what it changes, declare an Assist that is not a hit, or play an EX card when section 13 says that play is legal. A card hit, a Technique, ending the sequence, and Tag are not legal then.
 
 A Response is legal only when an opponent’s object is on the Chain and is not already negated. `[Counter]` negates the top card. It does not negate a hit, and it does not end the sequence. It is also not legal when the top object is an EX card. `[Parry]` negates a hit that would damage your Fighter, including a hit an EX card replaced, and leaves you offensive. It ends the sequence, so the turn is handed to the opponent, unless an extra actions phase is waiting. When Vega is the Active Fighter of the sequence and she can still declare a starter, that handoff starts a new sequence instead, as section 7 describes. `[Block N]` uses the same target. Brace is `[Block 2]`. It lowers the next damage by N. It does not cancel the hit. Other Responses and Modifies are unchanged.
 
@@ -133,7 +131,7 @@ Damage is applied in this order:
 
 1. `[Redirect N]` on a living ally takes up to N of this attack damage, when this damage is a hit or a Technique in the Chain where that redirect was armed. That ally takes that much. The rest stays here. The redirect is then spent.
 2. Bonus damage on the next hit is added once.
-3. `[Block N]` is subtracted once. While a face is showing a reduction, and a standing reduction on taking damage, are the same kind of reduction. They lower damage. They do not cancel the hit.
+3. `[Block N]` is subtracted once. A standing reduction on taking damage lowers damage. It does not cancel the hit.
 4. What remains is added to the Fighter’s damage. The Fighter is defeated when damage reaches that Fighter’s life.
 
 `[Parry]` cancels the waiting hit before this damage is applied.
@@ -154,13 +152,13 @@ Playing it spends its Meter, then puts the EX card on the Chain above the hit. Y
 
 `[Parry]` can still negate that hit. If it does, the EX card’s effect does not happen. The Meter you spent stays spent. `[Counter]` is illegal while an EX card is the top of the Chain. Counter remains illegal against a hit.
 
-**Crushing Throw** is Magnus’s EX card. It costs 8 Meter. Magnus must be your Active Fighter, and the hit must be Magnus’s heavy punch finisher. Power Bomb is that kind of hit. The printed Strike is replaced by `[Strike 6]`, then you reroll Magnus’s die twice, then `[Strike 2]` for each of those two rolls that lands on Grab. Both rolls count, and the die ends on the second roll. Only Magnus’s die rolls. Then Magnus cannot attack on your next turn.
+**Crushing Throw** is Magnus’s EX card. It costs 8 Meter. Magnus must be your Active Fighter, and the hit must be Magnus’s heavy punch finisher. The printed Strike is replaced by `[Strike 6]`, then you `[Draw 2]`, then `[Strike 2]` for each of those newly drawn cards that is Power Grab. Then Magnus cannot attack on your next turn.
 
-That ban is your next turn. An extra actions phase on this turn is still this turn, so Magnus can still attack during it. On the banned turn, Magnus cannot use a face, a Technique, or a hit Assist. You can still play Responses. Magnus can still use a non-hit Assist. You can still Tag. Your other Fighters can still attack. If the hit was negated, the ban does not start.
+That ban is your next turn. An extra actions phase on this turn is still this turn, so Magnus can still attack during it. On the banned turn, Magnus cannot use a card hit, a Technique, or a hit Assist. You can still play Responses. Magnus can still use a non-hit Assist. You can still Tag. Your other Fighters can still attack. If the hit was negated, the ban does not start.
 
-**Air Launcher** is Vega’s EX card. It costs 8 Meter. Vega must be your Active Fighter, and the hit must be Vega’s kick finisher of any strength. Chase Kick is that kind of hit. The printed Strike is replaced by `[Strike 3]`. Then you reroll each of your dice once, including Reserve and defeated Fighters. The opponent’s dice stay as they are. This is not your once-per-turn reroll, and you do not get another opening reroll. Then you take one extra actions phase.
+**Air Launcher** is Vega’s EX card. It costs 8 Meter. Vega must be your Active Fighter, and the hit must be Vega’s kick finisher of any strength. The printed Strike is replaced by `[Strike 3]`. Then you `[Draw 3]` and take one extra actions phase.
 
-The sequence still ends, because the hit was a finisher. When it would hand the turn over, you stay the active player and start that extra actions phase. The turn number stays, you do not draw, and you do not reroll for the opening of a turn. One Air Launcher gives one extra phase. Playing it again on a later sequence can give another. Choosing to end the turn does not spend a stored extra phase. The extra phase is not a new turn. If the hit was negated, you do not get the phase.
+The sequence still ends, because the hit was a finisher. When it would hand the turn over, you stay the active player and start that extra actions phase. The turn number stays, and you do not draw for a new turn. One Air Launcher gives one extra phase. Playing it again on a later sequence can give another. Choosing to end the turn does not spend a stored extra phase. The extra phase is not a new turn. If the hit was negated, you do not get the phase.
 
 Tag Skirmish includes one copy of each of these cards.
 

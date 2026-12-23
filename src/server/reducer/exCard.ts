@@ -7,8 +7,10 @@ import type { ChainLink } from "../model/state.js";
 import type { RNG } from "../rng/rng.js";
 import { combatStrikeBonus } from "../rules/fighterStrikeBonus.js";
 import { dieForCreature, fighterAttackBanned } from "../rules/fighters.js";
+import { profileForInstance } from "../rules/cardCombat.js";
 import { patchCreature, type Draft } from "./draft.js";
 import { drainResolution, pushEffect } from "./resolution.js";
+import { drawCards } from "./zones.js";
 import { rollOneDie } from "./commands/rollDice.js";
 
 /** An EX card is a Modify whose subtypes include `ex`. Spec `035`. */
@@ -120,7 +122,10 @@ export function conductEx(draft: Draft, link: ChainLink, rng: RNG): void {
   if (strike > 0) dealChainStrike(draft, attack, link.controllerId, withBonus(strike));
   if (draft.pendingDecision !== null) return;
 
-  const bonusHits = rollExDice(draft, link.controllerId, definition, rng);
+  const hasDice = (draft.players[link.controllerId]?.dieIds.length ?? 0) > 0;
+  const bonusHits = hasDice
+    ? rollExDice(draft, link.controllerId, definition, rng)
+    : drawExCards(draft, link.controllerId, definition);
   const per = definition.exReroll?.strikePer ?? 0;
   if (per > 0) {
     for (let hit = 0; hit < bonusHits; hit += 1) {
@@ -175,6 +180,22 @@ function dealChainStrike(
  * Returns how many reroll results matched `strikePerFaceId`. A stunned die
  * contributes nothing and keeps its showing face. `times` is sequential.
  */
+function drawExCards(draft: Draft, playerId: PlayerId, definition: CardDefinition): number {
+  const reroll = definition.exReroll;
+  if (reroll === undefined || reroll.times <= 0) return 0;
+  const draws = reroll.scope === "controller" ? 3 : reroll.times;
+  const before = new Set(draft.players[playerId]?.hand ?? []);
+  drawCards(draft, playerId, draws);
+  if (reroll.strikePerFaceId === undefined) return 0;
+  let hits = 0;
+  for (const cardInstanceId of draft.players[playerId]?.hand ?? []) {
+    if (before.has(cardInstanceId)) continue;
+    const profile = profileForInstance(draft, cardInstanceId);
+    if (profile?.faceCardId === reroll.strikePerFaceId) hits += 1;
+  }
+  return hits;
+}
+
 function rollExDice(
   draft: Draft,
   playerId: PlayerId,

@@ -100,7 +100,7 @@ describe("Low Blow", () => {
     const definition = getCard(LOW_BLOW);
     expect(definition?.name).toBe("Low Blow");
     expect(definition?.rulesText).toBe(
-      "Stays on Fighter.\n[Replace] to Power Grab. [Moveset Low Blow].\nLow Blow · Medium Punch · Starter\nPower Grab + Light: [Strike 4].",
+      "Stays on Fighter.\n[Replace] a card in your hand to Power Grab. [Moveset Low Blow].\nLow Blow · Medium Punch · Starter\nPower Grab + Light: [Strike 4].",
     );
     expect(definition?.addedTechnique).toMatchObject({
       sequenceRole: "starter",

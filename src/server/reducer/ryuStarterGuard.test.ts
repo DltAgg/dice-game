@@ -25,7 +25,6 @@ const PROJECTILE = asFaceCardId("face-projectile");
 const JAB = asFaceCardId("face-jab");
 const FOCUS = asFaceCardId("face-focus");
 const GRAB = asFaceCardId("face-power-grab");
-const LARIAT = asFaceCardId("face-lariat");
 const HEAVY = asFaceCardId("face-heavy");
 const KICK = asFaceCardId("face-flash-kick");
 
@@ -188,7 +187,7 @@ describe("Ryu starter guard", () => {
     expect(whiff.usedSequenceActionIds).toContain(`face:${GRAB}`);
     expect(whiff.usedSequenceActionIds).toContain(starterWhiffMark(ryu, whiff.turn));
 
-    const kicking = showFace(showFace(whiff, magnus, LARIAT), vega, KICK);
+    const kicking = showFace(showFace(whiff, magnus, GRAB), vega, KICK);
     const before = damageOf(kicking, ryu);
     const hit = resolveOpenChain(
       expectOk(

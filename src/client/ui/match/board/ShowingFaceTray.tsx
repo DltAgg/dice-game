@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  dieForCreature,
   getCreatureDefinition,
   showingFaceCard,
   type CreatureId,
@@ -40,7 +39,12 @@ export function ShowingFaceTray({
   actingPlayerId: PlayerId;
   canAct: boolean;
   onUseFace: (creatureId: CreatureId) => void;
-  onUseTechnique: (creatureId: CreatureId, techniqueId: string, secondaryDieId: DieId) => void;
+  onUseTechnique: (
+    creatureId: CreatureId,
+    techniqueId: string,
+    primaryCardInstanceId: import("@server").CardInstanceId,
+    secondaryCardInstanceId: import("@server").CardInstanceId,
+  ) => void;
   onReroll: (dieIds: readonly DieId[]) => void;
 }) {
   const [slots, setSlots] = useState<[CreatureId | null, CreatureId | null]>([null, null]);
@@ -196,13 +200,22 @@ export function ShowingFaceTray({
               added?.find((entry) => entry.id === match.techniqueId);
             return (
               <button
-                key={`${match.techniqueId}:${match.secondaryDieId}`}
+                key={`${match.techniqueId}:${match.secondaryCardInstanceId}`}
                 type="button"
                 className={btnHandPrimary}
                 onClick={() => {
-                  const secondary = dieForCreature(state, slots[0] === staged.creatureId ? slots[1]! : slots[0]!);
-                  if (secondary === undefined) return;
-                  onUseTechnique(staged.creatureId, match.techniqueId, secondary.id);
+                  if (
+                    match.primaryCardInstanceId === undefined ||
+                    match.secondaryCardInstanceId === undefined
+                  ) {
+                    return;
+                  }
+                  onUseTechnique(
+                    staged.creatureId,
+                    match.techniqueId,
+                    match.primaryCardInstanceId,
+                    match.secondaryCardInstanceId,
+                  );
                   setSlots([null, null]);
                 }}
               >

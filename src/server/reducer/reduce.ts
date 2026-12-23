@@ -19,7 +19,9 @@ import { retainDie, rollDice } from "./commands/rollDice.js";
 import { activateRitual } from "./commands/ritual.js";
 import { advancePhase, endTurn } from "./commands/turn.js";
 import { endOffensiveSequence } from "./offensive.js";
+import { useCardHit } from "./commands/useCardHit.js";
 import { useFace } from "./commands/useFace.js";
+import { useDieTechnique } from "./commands/useDieTechnique.js";
 import { useTechnique } from "./commands/useTechnique.js";
 import { createDraft, type Draft } from "./draft.js";
 import {
@@ -86,6 +88,7 @@ export function reduce(state: GameState, action: GameAction, rng: RNG): ReduceRe
     const aggressorSequence =
       state.aggressorPlayerId === action.playerId &&
       (action.type === "USE_FACE" ||
+        action.type === "USE_CARD_HIT" ||
         action.type === "USE_TECHNIQUE" ||
         action.type === "END_SEQUENCE");
     if (!aggressorSequence) return fail(state, "NOT_ACTIVE_PLAYER");
@@ -216,13 +219,28 @@ function applyAction(draft: Draft, action: GameAction, rng: RNG): GameError | nu
       return endOffensiveSequence(draft, action.playerId);
     case "USE_FACE":
       return useFace(draft, action.playerId, action.creatureId);
+    case "USE_CARD_HIT":
+      return useCardHit(draft, action.playerId, action.cardInstanceId, action.sourceCreatureId);
     case "USE_TECHNIQUE":
+      if (action.secondaryDieId !== undefined) {
+        return useDieTechnique(
+          draft,
+          action.playerId,
+          action.creatureId,
+          action.techniqueId,
+          action.secondaryDieId,
+        );
+      }
+      if (action.primaryCardInstanceId === undefined || action.secondaryCardInstanceId === undefined) {
+        return "UNKNOWN_ENTITY";
+      }
       return useTechnique(
         draft,
         action.playerId,
         action.creatureId,
         action.techniqueId,
-        action.secondaryDieId,
+        action.primaryCardInstanceId,
+        action.secondaryCardInstanceId,
       );
     case "FORGE_CARD":
       return forgeCard(
@@ -252,6 +270,9 @@ function applyAction(draft: Draft, action: GameAction, rng: RNG): GameError | nu
           ...(action.dieId !== undefined ? { dieId: action.dieId } : {}),
           ...(action.slotIndex !== undefined ? { slotIndex: action.slotIndex } : {}),
           ...(action.techniqueId !== undefined ? { techniqueId: action.techniqueId } : {}),
+          ...(action.rewriteCardInstanceId !== undefined
+            ? { rewriteCardInstanceId: action.rewriteCardInstanceId }
+            : {}),
         },
       );
     case "ACTIVATE_RITUAL":

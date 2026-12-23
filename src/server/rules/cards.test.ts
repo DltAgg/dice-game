@@ -102,7 +102,7 @@ describe("meterPlayCost", () => {
     expect(palm.meterCost).toBe(2);
     expect(palm.exceptionalMeterCost).toBeUndefined();
     expect(meterPlayCost(palm)).toBe(2);
-    expect(palm.rulesText).toBe("[Choose face] of selected die.");
+    expect(palm.rulesText).toBe("[Choose face] of a card in your hand.");
   });
 });
 

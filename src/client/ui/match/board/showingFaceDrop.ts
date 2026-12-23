@@ -102,7 +102,7 @@ export function stagedShowingDrop(
     return { kind: "pending", message: "Those faces are not a Technique." };
   }
   const matches = matchingTechniques(state, playerId, primary).filter(
-    (match) => match.secondaryDieId === secondaryDie.id,
+    (match) => match.secondaryDieId === undefined || match.secondaryDieId === secondaryDie.id,
   );
   if (matches.length === 0) {
     const blocked = techniquePairRefusal(state, playerId, primary, secondaryDie.id);

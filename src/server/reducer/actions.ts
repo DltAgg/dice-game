@@ -100,15 +100,27 @@ export type GameAction =
       readonly creatureId: CreatureId;
     }
   /**
-   * Spec `029`. The Active Fighter uses a Technique. `secondaryDieId` is the
-   * other die you own. Either of those two dice may show the primary face.
+   * The Active Fighter uses a Technique. Live matches spend two different hand
+   * cards. Fixture matches that still build dice may name the other die instead.
    */
   | {
       readonly type: "USE_TECHNIQUE";
       readonly playerId: PlayerId;
       readonly creatureId: CreatureId;
       readonly techniqueId: string;
-      readonly secondaryDieId: DieId;
+      readonly primaryCardInstanceId?: CardInstanceId | undefined;
+      readonly secondaryCardInstanceId?: CardInstanceId | undefined;
+      readonly secondaryDieId?: DieId | undefined;
+    }
+  /**
+   * Play a hand card as a hit. The card's traits apply. The card effect does not.
+   * The source Fighter may be Active, Reserve, or defeated.
+   */
+  | {
+      readonly type: "USE_CARD_HIT";
+      readonly playerId: PlayerId;
+      readonly cardInstanceId: CardInstanceId;
+      readonly sourceCreatureId: CreatureId;
     }
   /**
    * The card's forge region. The player names which slots to give up and which
@@ -150,6 +162,7 @@ export type GameAction =
       readonly dieId?: DieId;
       readonly slotIndex?: number;
       readonly techniqueId?: string;
+      readonly rewriteCardInstanceId?: CardInstanceId;
     }
   /** Activates a ready Ritual on the engine field. */
   | {

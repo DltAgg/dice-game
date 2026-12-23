@@ -16,6 +16,7 @@ function choice(partial: Partial<ModifyPlayChoice>): ModifyPlayChoice {
     faceCardId: null,
     techniqueId: null,
     targetCreatureId: null,
+    rewriteCardInstanceId: null,
     ...partial,
   };
 }

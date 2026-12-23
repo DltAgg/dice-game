@@ -825,9 +825,12 @@ function resolvePending(state: GameState): GameState {
 export function playTurn(state: GameState, policy: AutoplayPolicy = DEFAULT_POLICY): GameState {
   const playerId = state.activePlayerId;
 
-  let current = step(state, { type: "ROLL_DICE", playerId });
-  if (current.phase === "roll" && current.pendingDecision === null) {
-    current = step(current, { type: "ADVANCE_PHASE", playerId });
+  let current = state;
+  if (current.phase === "roll") {
+    current = step(current, { type: "ROLL_DICE", playerId });
+    if (current.phase === "roll" && current.pendingDecision === null) {
+      current = step(current, { type: "ADVANCE_PHASE", playerId });
+    }
   }
   current = absorb(current, playerId, policy);
 

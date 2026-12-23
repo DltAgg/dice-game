@@ -139,12 +139,12 @@ describe("host/client over fake transport", () => {
     expect(guestBox.state).toEqual(hostBox.state);
     expect(hostSession.localPlayerId).toBe(P1);
 
+    expect(hostBox.state?.phase).toBe("actions");
     const ok = hostSession.submitLocalAction({
-      type: "ROLL_DICE",
+      type: "END_TURN",
       playerId: P1,
     });
     expect(ok).toBe(true);
-    expect(hostSession.submitLocalAction({ type: "ADVANCE_PHASE", playerId: P1 })).toBe(true);
     expect(hostBox.state?.phase).toBe("actions");
     expect(guestBox.state?.phase).toBe("actions");
     expect(guestBox.state).toEqual(hostBox.state);
@@ -186,15 +186,15 @@ describe("host/client over fake transport", () => {
     clientSession.greet();
     clientSession.claimSeat("p2", loadout);
     hostSession.startMatch();
-    expect(guestStatePhase).toBe("roll");
+    expect(guestStatePhase).toBe("actions");
 
     clientSession.submitAction({
-      type: "ROLL_DICE",
+      type: "END_TURN",
       playerId: P2,
     });
 
     expect(lastError).toBe("NOT_ACTIVE_PLAYER");
-    expect(guestStatePhase).toBe("roll");
+    expect(guestStatePhase).toBe("actions");
 
     hostSession.destroy();
     clientSession.destroy();
@@ -229,8 +229,6 @@ describe("host/client over fake transport", () => {
     clientSession.greet();
     clientSession.claimSeat("p2", loadout);
     hostSession.startMatch();
-    hostSession.submitLocalAction({ type: "ROLL_DICE", playerId: P1 });
-    hostSession.submitLocalAction({ type: "ADVANCE_PHASE", playerId: P1 });
     const afterRoll = guestBox.state;
 
     guestBox.state = null;
@@ -416,20 +414,20 @@ describe("room seats and spectators over fake transport", () => {
     specClient.greet();
     hostSession.startMatch();
     const before = hostBox.state;
-    expect(before?.phase).toBe("roll");
+    expect(before?.phase).toBe("actions");
 
-    expect(specClient.submitAction({ type: "ROLL_DICE", playerId: P1 })).toBe(false);
+    expect(specClient.submitAction({ type: "END_TURN", playerId: P1 })).toBe(false);
     expect(specError).toBe("NOT_SEATED");
 
     specTransport.send(roomCode, {
       v: 1,
       type: "submit-action",
-      action: { type: "ROLL_DICE", playerId: P1 },
+      action: { type: "END_TURN", playerId: P1 },
       clientSeq: 99,
     });
     expect(specError).toBe("NOT_SEATED");
     expect(hostBox.state).toBe(before);
-    expect(hostBox.state?.phase).toBe("roll");
+    expect(hostBox.state?.phase).toBe("actions");
     expect(advanced).toBe(0);
 
     hostSession.destroy();
@@ -482,14 +480,13 @@ describe("room seats and spectators over fake transport", () => {
     expect(hostSession.localPlayerId).toBeNull();
     expect(hostSession.startMatch()).toBe(true);
 
-    expect(hostSession.submitLocalAction({ type: "ROLL_DICE", playerId: P1 })).toBe(false);
-    expect(hostBox.state?.phase).toBe("roll");
-
-    const ok = p1Client.submitAction({ type: "ROLL_DICE", playerId: P2 });
-    expect(ok).toBe(true);
-    expect(p1Client.submitAction({ type: "ADVANCE_PHASE", playerId: P1 })).toBe(true);
+    expect(hostSession.submitLocalAction({ type: "END_TURN", playerId: P1 })).toBe(false);
     expect(hostBox.state?.phase).toBe("actions");
-    expect(advances).toContain("ROLL_DICE:ok");
+
+    const ok = p1Client.submitAction({ type: "END_TURN", playerId: P2 });
+    expect(ok).toBe(true);
+    expect(hostBox.state?.phase).toBe("actions");
+    expect(advances).toContain("END_TURN:ok");
     expect(hostSession.localPlayerId).toBeNull();
 
     hostSession.destroy();
@@ -530,12 +527,6 @@ describe("guest reconnection over fake transport", () => {
     firstClient.claimSeat("p2", loadout);
     hostSession.startMatch();
 
-    const rolled = hostSession.submitLocalAction({
-      type: "ROLL_DICE",
-      playerId: P1,
-    });
-    expect(rolled).toBe(true);
-    expect(hostSession.submitLocalAction({ type: "ADVANCE_PHASE", playerId: P1 })).toBe(true);
     expect(hostBox.state?.phase).toBe("actions");
     const matchId = hostBox.state?.matchId;
 
@@ -603,8 +594,6 @@ describe("guest reconnection over fake transport", () => {
     hostSession.startMatch();
     expect(staleBox.welcomes).toBeGreaterThanOrEqual(1);
 
-    hostSession.submitLocalAction({ type: "ROLL_DICE", playerId: P1 });
-    hostSession.submitLocalAction({ type: "ADVANCE_PHASE", playerId: P1 });
     expect(staleBox.state?.phase).toBe("actions");
 
     const replacement = attachFakeGuest(host, "guest-reload");
@@ -713,8 +702,6 @@ describe("guest reconnection over fake transport", () => {
     firstClient.greet();
     firstClient.claimSeat("p2", loadout);
     firstHost.startMatch();
-    firstHost.submitLocalAction({ type: "ROLL_DICE", playerId: P1 });
-    firstHost.submitLocalAction({ type: "ADVANCE_PHASE", playerId: P1 });
     expect(snapshotBox.state?.phase).toBe("actions");
     const frozen = snapshotBox.state!;
     const frozenRoom = firstHost.persistedRoom();

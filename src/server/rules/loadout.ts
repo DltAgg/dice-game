@@ -4,7 +4,6 @@ import { getFaceCard } from "../content/faces.js";
 import { FACE_SLOTS_PER_DIE, type StartingDiceLayout } from "../model/dice.js";
 import type { GameRulesConfig } from "../model/config.js";
 import type { CardId, CreatureDefinitionId, FaceCardId } from "../model/ids.js";
-import { validateFaceDeck } from "./faces.js";
 
 export type LoadoutValidation =
   | { readonly ok: true }
@@ -13,13 +12,15 @@ export type LoadoutValidation =
 export interface LoadoutInput {
   readonly squad: readonly CreatureDefinitionId[];
   readonly deck: readonly CardId[];
-  readonly faceDeck: readonly FaceCardId[];
-  readonly startingDice: StartingDiceLayout;
+  readonly faceDeck?: readonly FaceCardId[];
+  readonly startingDice?: StartingDiceLayout | readonly (readonly FaceCardId[])[];
 }
 
 /** Structural JSON check for persistence / PeerJS — not rules legality. */
 export function isStartingDiceLayout(value: unknown): value is StartingDiceLayout {
-  if (!Array.isArray(value) || (value.length !== 2 && value.length !== 3)) return false;
+  if (!Array.isArray(value) || (value.length !== 0 && value.length !== 2 && value.length !== 3)) {
+    return false;
+  }
   return value.every(
     (die) =>
       Array.isArray(die) &&
@@ -287,8 +288,5 @@ export function validateLoadout(
   const tactics = validateTacticsDeck(loadout.deck, config);
   if (!tactics.ok) return tactics;
 
-  const faces = validateFaceDeck(loadout.faceDeck, config);
-  if (!faces.ok) return faces;
-
-  return validateStartingDice(loadout.startingDice, loadout.faceDeck, config);
+  return { ok: true };
 }

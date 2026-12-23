@@ -178,15 +178,11 @@ export class HostSession {
             id: P1,
             squad: this.p1.loadout.squad,
             deck: this.p1.loadout.deck,
-            faceDeck: this.p1.loadout.faceDeck,
-            startingDice: this.p1.loadout.startingDice,
           },
           {
             id: P2,
             squad: this.p2.loadout.squad,
             deck: this.p2.loadout.deck,
-            faceDeck: this.p2.loadout.faceDeck,
-            startingDice: this.p2.loadout.startingDice,
           },
         ],
       });

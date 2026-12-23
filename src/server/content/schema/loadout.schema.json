@@ -5,7 +5,7 @@
   "description": "One builtin deck JSON document (src/server/content/loadouts/<archetype>.json). Structural shape only — rules legality (known ids, 40–50 cards, ≤3 copies, face-deck cap 12, opening dice) is validateLoadout.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "name", "squad", "deckCounts", "faceDeck", "startingDice"],
+  "required": ["id", "name", "squad", "deckCounts"],
   "properties": {
     "$schema": { "type": "string" },
     "id": { "$ref": "defs.schema.json#/$defs/loadoutId" },

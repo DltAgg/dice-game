@@ -84,13 +84,15 @@ export function ZoneDocks({
           ariaLabel={`View graveyard (${String(gy.length)})`}
           onOpen={() => setOpen("graveyard")}
         />
-        <DockPeekButton
-          label="Dice"
-          count={diceCount}
-          open={open === "dice"}
-          ariaLabel={`View dice (${String(diceCount)})`}
-          onOpen={() => setOpen("dice")}
-        />
+        {diceCount > 0 ? (
+          <DockPeekButton
+            label="Dice"
+            count={diceCount}
+            open={open === "dice"}
+            ariaLabel={`View dice (${String(diceCount)})`}
+            onOpen={() => setOpen("dice")}
+          />
+        ) : null}
       </div>
       {open === "graveyard" && (
         <BoardModal

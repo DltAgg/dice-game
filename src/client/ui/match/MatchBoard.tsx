@@ -500,13 +500,23 @@ export function MatchBoard() {
     tryDispatch({ type: "USE_FACE", playerId: actingId, creatureId });
   };
 
-  const onUseTechnique = (creatureId: CreatureId, techniqueId: string, secondaryDieId: DieId) => {
+  const onUseCardHit = (cardInstanceId: CardInstanceId, sourceCreatureId: CreatureId) => {
+    tryDispatch({ type: "USE_CARD_HIT", playerId: actingId, cardInstanceId, sourceCreatureId });
+  };
+
+  const onUseTechnique = (
+    creatureId: CreatureId,
+    techniqueId: string,
+    primaryCardInstanceId: CardInstanceId,
+    secondaryCardInstanceId: CardInstanceId,
+  ) => {
     tryDispatch({
       type: "USE_TECHNIQUE",
       playerId: actingId,
       creatureId,
       techniqueId,
-      secondaryDieId,
+      primaryCardInstanceId,
+      secondaryCardInstanceId,
     });
   };
 
@@ -1335,6 +1345,7 @@ export function MatchBoard() {
         onTag={onTagReserve}
         onAssist={onAssistReserve}
         onUseFace={onUseFace}
+        onUseCardHit={onUseCardHit}
         onUseTechnique={onUseTechnique}
         onReroll={(dieIds) => {
           tryDispatch({ type: "REROLL_DICE", playerId: activeId, dieIds });

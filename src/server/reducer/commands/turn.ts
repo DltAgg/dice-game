@@ -103,7 +103,8 @@ function finishTurn(draft: Draft, playerId: PlayerId, nextPlayerId: PlayerId): G
   drawCards(draft, nextPlayerId, Math.max(normal, playedOffTurn));
 
   checkVictory(draft);
-  return enterPhase(draft, "roll");
+  const nextDice = draft.players[nextPlayerId]?.dieIds.length ?? 0;
+  return enterPhase(draft, nextDice === 0 ? "actions" : "roll");
 }
 
 /**

@@ -26,6 +26,7 @@ function FighterDieStrip({
   creatureId: CreatureId;
 }) {
   const { faceName, technique, unrolled } = showingFaceForCreature(state, creatureId);
+  if (faceName === "—" && unrolled) return null;
   return (
     <div className="mt-2 rounded border border-stone-800 bg-black/40 px-2 py-1.5 text-[0.7rem]">
       <p className="text-stone-400">

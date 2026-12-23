@@ -82,8 +82,11 @@ function grabOrTechniqueBonus(state: GameState, link: ChainLink): number {
   if (amount <= 0) return 0;
   const actionId = link.sequenceActionId ?? "";
   if (actionId.startsWith(TECHNIQUE_PREFIX)) return amount;
-  if (!actionId.startsWith(FACE_PREFIX)) return 0;
-  const face = getFaceCard(asFaceCardId(actionId.slice(FACE_PREFIX.length)));
+  const faceId =
+    link.faceCardId ??
+    (actionId.startsWith(FACE_PREFIX) ? asFaceCardId(actionId.slice(FACE_PREFIX.length)) : undefined);
+  if (faceId === undefined) return 0;
+  const face = getFaceCard(faceId);
   return face?.faceType === "grab" ? amount : 0;
 }
 

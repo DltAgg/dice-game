@@ -1,4 +1,4 @@
-import type { DieFaceLayout, StartingDiceLayout } from "../../model/dice.js";
+import type { StartingDiceLayout } from "../../model/dice.js";
 import { asCardId, asCreatureDefinitionId, asFaceCardId, type CardId } from "../../model/ids.js";
 import tagSkirmishDoc from "./tag-skirmish.json";
 
@@ -12,8 +12,8 @@ export interface BuiltinLoadoutDocument {
   readonly name: string;
   readonly squad: readonly string[];
   readonly deckCounts: readonly LoadoutDeckCount[];
-  readonly faceDeck: readonly string[];
-  readonly startingDice: readonly (readonly string[])[];
+  readonly faceDeck?: readonly string[];
+  readonly startingDice?: readonly (readonly string[])[];
 }
 
 const expandDeck = (counts: readonly LoadoutDeckCount[]): readonly CardId[] =>
@@ -23,30 +23,14 @@ const asSquad = (ids: readonly string[]) => ids.map(asCreatureDefinitionId);
 
 const asFaceDeck = (ids: readonly string[]) => ids.map(asFaceCardId);
 
-const asDie = (faces: readonly string[]): DieFaceLayout => [
-  asFaceCardId(faces[0]!),
-  asFaceCardId(faces[1]!),
-  asFaceCardId(faces[2]!),
-  asFaceCardId(faces[3]!),
-  asFaceCardId(faces[4]!),
-  asFaceCardId(faces[5]!),
-];
-
-const asStartingDice = (dice: BuiltinLoadoutDocument["startingDice"]): StartingDiceLayout => {
-  if (dice.length < 2) {
-    throw new Error("loadout startingDice must contain at least two dice");
-  }
-  return dice.map((faces) => asDie(faces));
-};
-
 const hydrate = (doc: BuiltinLoadoutDocument) => ({
   id: doc.id,
   name: doc.name,
   squad: asSquad(doc.squad),
   deckCounts: doc.deckCounts,
   deck: expandDeck(doc.deckCounts),
-  faceDeck: asFaceDeck(doc.faceDeck),
-  startingDice: asStartingDice(doc.startingDice),
+  faceDeck: asFaceDeck(doc.faceDeck ?? []),
+  startingDice: (doc.startingDice ?? []) as unknown as StartingDiceLayout,
 });
 
 export const TAG_SKIRMISH_LOADOUT = hydrate(tagSkirmishDoc as unknown as BuiltinLoadoutDocument);

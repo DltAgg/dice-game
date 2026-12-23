@@ -7,6 +7,8 @@ import {
   matchingTechniques,
   showingFaceCard,
 } from "../rules/faceActions.js";
+import { legalCardHits } from "../rules/cardHits.js";
+import { profileForInstance } from "../rules/cardCombat.js";
 import {
   assistDeclarationError,
   assistHitEffect,
@@ -64,12 +66,21 @@ function hasLegalStarter(state: GameState, playerId: PlayerId): boolean {
 }
 
 function unusedFaceStarter(state: GameState, playerId: PlayerId): boolean {
-  for (const creatureId of legalFaceActions(state, playerId)) {
-    const die = dieForCreature(state, creatureId);
-    if (die === undefined) continue;
-    const face = showingFaceCard(state, die.id);
-    if (face?.sequenceRole !== "starter") continue;
-    if (sequenceActionUsed(state, `face:${face.id}`)) continue;
+  const player = state.players[playerId];
+  if ((player?.dieIds.length ?? 0) > 0) {
+    for (const creatureId of legalFaceActions(state, playerId)) {
+      const die = dieForCreature(state, creatureId);
+      if (die === undefined) continue;
+      const face = showingFaceCard(state, die.id);
+      if (face?.sequenceRole !== "starter") continue;
+      if (sequenceActionUsed(state, `face:${face.id}`)) continue;
+      return true;
+    }
+  }
+  for (const hit of legalCardHits(state, playerId)) {
+    const profile = profileForInstance(state, hit.cardInstanceId);
+    if (profile?.sequenceRole !== "starter") continue;
+    if (sequenceActionUsed(state, `face:${profile.faceCardId}`)) continue;
     return true;
   }
   return false;

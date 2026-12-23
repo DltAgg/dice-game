@@ -405,6 +405,19 @@ export interface CardDefinition {
    * it (graveyard). Not a separate lifecycle.
    */
   readonly afterResolveZone?: CardZone;
+  /**
+   * Combat traits used when this card is played as a hit or as a Technique
+   * input. A hit's Strike comes from strength: light 1, medium 2, heavy 4.
+   */
+  readonly hitStrength?: HitStrength;
+  readonly hitType?: HitType;
+  readonly sequenceRole?: SequenceRole;
+  /**
+   * Face identity this card carries for Technique primaries, grab, and
+   * secondary bonuses. The face catalogue still owns name, type, and
+   * secondary effects.
+   */
+  readonly faceCardId?: FaceCardId;
 }
 
 /** Spec `030`. One-shot discards after resolution. Persistent stays in play. */
@@ -445,6 +458,8 @@ export interface CardModifyIntent {
   readonly slotIndex: number | null;
   readonly faceCardId: FaceCardId | null;
   readonly techniqueId: string | null;
+  /** Hand card whose face identity is rewritten. */
+  readonly rewriteCardInstanceId?: CardInstanceId | null;
 }
 
 /**
@@ -472,4 +487,9 @@ export interface CardInstance {
    * `GameState.turn < this`. Spec `022`.
    */
   readonly silenceExpiresOnTurn?: number;
+  /**
+   * Face identity written onto this instance by Replace, Choose face, or
+   * Reforge. Omit to use the definition's `faceCardId`.
+   */
+  readonly combatFaceCardId?: FaceCardId;
 }

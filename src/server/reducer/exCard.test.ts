@@ -321,7 +321,7 @@ function powerBombWindow(meter = 8, cards: readonly CardId[] = [THROW.id]): Game
   const opened = actions();
   const magnus = fighter(opened, P1, MAGNUS);
   const ryu = fighter(opened, P1, RYU);
-  const shown = show(show(withActive(opened, P1, magnus), magnus, GRAB), ryu, RYU_FORWARD_RUSH);
+  const shown = show(show(withActive(opened, P1, magnus), magnus, HEAVY), ryu, asFaceCardId("face-projectile"));
   return { ...withHand(withMeter(shown, P1, meter), P1, cards), offensiveState: "combo" };
 }
 
@@ -333,12 +333,26 @@ function chaseWindow(cards: readonly CardId[]): GameState {
   const opened = actions();
   const vega = fighter(opened, P1, VEGA);
   const magnus = fighter(opened, P1, MAGNUS);
-  const shown = show(show(opened, vega, RUSH), magnus, HEAVY);
+  const shown = show(show(opened, vega, VEGA_FLASH_KICK), magnus, HEAVY);
   return { ...withHand(withMeter(shown, P1, 8), P1, cards), offensiveState: "combo" };
 }
 
 function declareChase(state: GameState): GameState {
   return useTechnique(state, fighter(state, P1, VEGA), CHASE_KICK, fighter(state, P1, MAGNUS));
+}
+
+/** Vega's heavy kick finisher, which Air Launcher can replace. Chase Kick is an extender. */
+function kickFinisherWindow(cards: readonly CardId[]): GameState {
+  const opened = actions();
+  const vega = fighter(opened, P1, VEGA);
+  const shown = show(withActive(opened, P1, vega), vega, RUSH);
+  return { ...withHand(withMeter(shown, P1, 8), P1, cards), offensiveState: "combo" };
+}
+
+function declareKickFinisher(state: GameState): GameState {
+  return expectOk(
+    advance(state, { type: "USE_FACE", playerId: P1, creatureId: fighter(state, P1, VEGA) }),
+  );
 }
 
 function resolvePlayed(played: GameState, slots: readonly number[]): GameState {
@@ -399,7 +413,7 @@ describe("spec 035 EX cards", () => {
     const declared = declarePowerBomb(powerBombWindow(0, []));
     const defender = defenderId(declared);
     const resolved = resolveOpenChain(declared);
-    expect(damage(resolved, defender)).toBe(8);
+    expect(damage(resolved, defender)).toBe(7);
     expect(meterDeltas(resolved, P1)).toContain(4);
     expect(meterOf(resolved, P2)).toBe(1);
   });
@@ -659,7 +673,7 @@ describe("spec 035 EX cards", () => {
     expect(face.state).toBe(jab);
 
     const ryu = fighter(jab, P1, RYU);
-    const techState = show(show(jab, magnus, GRAB), ryu, FOCUS);
+    const techState = show(show(jab, magnus, HEAVY), ryu, FOCUS);
     const technique = advance(techState, {
       type: "USE_TECHNIQUE",
       playerId: P1,
@@ -733,12 +747,12 @@ describe("spec 035 EX cards", () => {
   });
 
   it("replaces a kick finisher with Air Launcher and grants one extra actions phase", () => {
-    const ready = chaseWindow([LAUNCH.id]);
-    const declared = declareChase(ready);
+    const ready = kickFinisherWindow([LAUNCH.id]);
+    const declared = declareKickFinisher(ready);
     const n = declared.turn;
     const defender = defenderId(declared);
-    const alone = resolveOpenChain(declareChase(chaseWindow([])));
-    expect(damage(alone, defenderId(alone))).toBe(6);
+    const alone = resolveOpenChain(declareKickFinisher(kickFinisherWindow([])));
+    expect(damage(alone, defenderId(alone))).toBe(4);
 
     const played = expectOk(play(declared, P1));
     expect(meterOf(played, P1)).toBe(0);
@@ -876,7 +890,7 @@ describe("spec 035 EX cards", () => {
     expect(resolved.activePlayerId).toBe(P2);
     expect(resolved.creatures[fighter(resolved, P1, MAGNUS)]?.attackBannedOnTurn).toBe(3);
 
-    const chase = declareChase(chaseWindow([AIR_LAUNCHER]));
+    const chase = declareKickFinisher(kickFinisherWindow([AIR_LAUNCHER]));
     expect(hasLegalReactionOffer(chase, P1)).toBe(true);
     const launched = expectOk(play(chase, P1));
     const after = resolvePlayed(launched, [0, 1, 4]);
@@ -924,7 +938,7 @@ describe("spec 035 EX cards", () => {
     const ryu = fighter(opened, P1, RYU);
     const ready = {
       ...withHand(
-        withMeter(show(show(withActive(opened, P1, magnus), magnus, GRAB), vega, RUSH), P1, 8),
+        withMeter(show(show(withActive(opened, P1, magnus), magnus, HEAVY), vega, JAB), P1, 8),
         P1,
         [CRUSHING_THROW],
       ),
@@ -959,7 +973,7 @@ describe("spec 035 EX cards", () => {
     });
     expect(vegaHit.ok).toBe(true);
 
-    const step = show(show(tagged, vega, VEGA_FLASH_KICK), magnus, MAGNUS_BOOT_KICK);
+    const step = show(show(tagged, vega, asFaceCardId("face-dash")), magnus, MAGNUS_BOOT_KICK);
     const secondary = dieForCreature(step, magnus);
     if (secondary === undefined) throw new Error("magnus die");
     const technique = advance(step, {

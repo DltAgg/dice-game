@@ -29,7 +29,6 @@ const JAB = asFaceCardId("face-jab");
 const LARIAT = asFaceCardId("face-lariat");
 const PROJECTILE = asFaceCardId("face-projectile");
 const FOCUS = asFaceCardId("face-focus");
-const RUSH = asFaceCardId("face-forward-rush");
 const KICK = asFaceCardId("face-flash-kick");
 const SHIN = asFaceCardId("face-shin");
 const HAYMAKER = asFaceCardId("face-haymaker");
@@ -149,7 +148,7 @@ describe("Magnus passive", () => {
     const before = damageOf(combo, defender);
     const bomb = resolveOpenChain(
       expectOk(
-        advance(showFace(combo, ryu, RUSH), {
+        advance(showFace(showFace(combo, magnus, asFaceCardId("face-heavy")), ryu, asFaceCardId("face-projectile")), {
           type: "USE_TECHNIQUE",
           playerId: P1,
           creatureId: magnus,
@@ -158,7 +157,7 @@ describe("Magnus passive", () => {
         }),
       ),
     );
-    expect(damageOf(bomb, defender)).toBe(before + 8);
+    expect(damageOf(bomb, defender)).toBe(before + 7);
   });
 
   it("does not add 1 to a non-grab face hit he executes", () => {
@@ -257,7 +256,7 @@ describe("Magnus passive", () => {
     expect(whiff.offensiveState).toBe("open");
     const again = resolveOpenChain(
       expectOk(
-        advance(showFace(showFace(whiff, magnus, LARIAT), vega, KICK), {
+        advance(showFace(showFace(whiff, magnus, GRAB), vega, KICK), {
           type: "USE_TECHNIQUE",
           playerId: P2,
           creatureId: magnus,

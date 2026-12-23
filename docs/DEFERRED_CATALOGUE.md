@@ -14,4 +14,5 @@ The playable team is Vega, Magnus, and Ryu. Older lists are not a source.
 |---|---|
 | **Dodge** (the attack misses) | Not current play. No miss effect. |
 | **Change an Action's damage, sequence role, or whether it ends the sequence** | A Moveset card adds a new Technique. It does not rewrite a printed one. |
-| **A sixth distinct face on each die** | Not a current rule. The face deck is not current play. Each die has 6 slots. The current dice repeat names. |
+| **A sixth distinct face on each die** | Dice are not current play. Face identities now live on cards. |
+| **Dice, rolls, rerolls, showing faces, forge, and Overcharge** | Removed from current play. Cards supply hit traits and Technique inputs. |

@@ -18,6 +18,7 @@ export function priorScore(state: GameState, action: GameAction): number {
       return 1000;
     case "ATTACK":
     case "USE_FACE":
+    case "USE_CARD_HIT":
     case "USE_TECHNIQUE":
       return 800;
     case "ABSORB_SYMBOL":

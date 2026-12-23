@@ -1,5 +1,4 @@
 import { getCreatureDefinition } from "../content/creatures.js";
-import { PROTOTYPE_FACE_DECK } from "../content/loadouts/index.js";
 import type { CardInstance } from "../model/cards.js";
 import { DEFAULT_RULES_CONFIG, turnStartDrawCount, type GameRulesConfig } from "../model/config.js";
 import type { CreatureState } from "../model/creatures.js";
@@ -37,10 +36,10 @@ export interface PlayerSetup {
    */
   readonly faceDeck?: readonly FaceCardId[];
   /**
-   * Two constructed d6 layouts. Required for live matches. Engine tests
-   * supply their own layouts through `newMatch`.
+   * Retired. Dice are not part of the live match. Kept optional so older
+   * fixtures still type-check while they are rewritten.
    */
-  readonly startingDice: StartingDiceLayout;
+  readonly startingDice?: StartingDiceLayout;
 }
 
 export interface MatchSetup {
@@ -183,13 +182,13 @@ export function createMatch(setup: MatchSetup): GameState {
 
   for (const playerSetup of setup.players) {
     const deck = playerSetup.deck ?? [];
-    const faceDeck = playerSetup.faceDeck ?? PROTOTYPE_FACE_DECK;
+    const faceDeck = playerSetup.faceDeck ?? [];
     const loadoutCheck = validateLoadout(
       {
         squad: playerSetup.squad,
         deck,
         faceDeck,
-        startingDice: playerSetup.startingDice,
+        startingDice: playerSetup.startingDice ?? [],
       },
       config,
     );
@@ -200,20 +199,26 @@ export function createMatch(setup: MatchSetup): GameState {
     const squadCreatures = buildCreatures(playerSetup, config);
     for (const creature of squadCreatures) creatures[creature.id] = creature;
 
-    const playerDice = playerSetup.startingDice.map((faces, index) => {
-      const creature = squadCreatures[index];
-      if (creature === undefined) {
-        throw new Error(`createMatch: ${playerSetup.id} has no fighter for die ${String(index)}`);
-      }
-      const defined = getCreatureDefinition(creature.definitionId)?.baseDie;
-      const layout = defined ?? faces;
-      if (layout.length !== config.facesPerDie) {
-        throw new Error(
-          `createMatch: ${playerSetup.id} die ${String(index)} has ${String(layout.length)} faces, need ${String(config.facesPerDie)}`,
-        );
-      }
-      return buildDie(playerSetup.id, index, layout, creature.id);
-    });
+    const startingDice = playerSetup.startingDice ?? [];
+    const playerDice =
+      startingDice.length === 0
+        ? []
+        : startingDice.map((faces, index) => {
+            const creature = squadCreatures[index];
+            if (creature === undefined) {
+              throw new Error(
+                `createMatch: ${playerSetup.id} has no fighter for die ${String(index)}`,
+              );
+            }
+            const defined = getCreatureDefinition(creature.definitionId)?.baseDie;
+            const layout = defined ?? faces;
+            if (layout.length !== config.facesPerDie) {
+              throw new Error(
+                `createMatch: ${playerSetup.id} die ${String(index)} has ${String(layout.length)} faces, need ${String(config.facesPerDie)}`,
+              );
+            }
+            return buildDie(playerSetup.id, index, layout, creature.id);
+          });
     for (const die of playerDice) dice[die.id] = die;
 
     const { instances, hand } = buildCards(playerSetup.id, deck, config, setupRng);
@@ -223,7 +228,7 @@ export function createMatch(setup: MatchSetup): GameState {
       id: playerSetup.id,
       creatureIds: squadCreatures.map((creature) => creature.id),
       dieIds: playerDice.map((die) => die.id),
-      facePool: leftoverFacePool(faceDeck, playerSetup.startingDice),
+      facePool: startingDice.length === 0 ? [] : leftoverFacePool(faceDeck, startingDice),
       deck: instances.filter((instance) => instance.zone === "deck").map((instance) => instance.id),
       hand,
       graveyard: [],
@@ -239,12 +244,13 @@ export function createMatch(setup: MatchSetup): GameState {
   }
 
   const [first, second] = setup.players;
+  const openingPhase = Object.keys(dice).length === 0 ? "actions" : "roll";
 
   const opened: GameState = {
     matchId: asMatchId(setup.matchId),
     status: "in-progress",
     turn: 1,
-    phase: "roll",
+    phase: openingPhase,
     activePlayerId: first.id,
     playerOrder: [first.id, second.id],
     players,
@@ -280,7 +286,7 @@ export function createMatch(setup: MatchSetup): GameState {
     log: [
       { seq: 0, turn: 1, event: { type: "match-started", firstPlayerId: first.id } },
       { seq: 1, turn: 1, event: { type: "turn-started", turn: 1, playerId: first.id } },
-      { seq: 2, turn: 1, event: { type: "phase-entered", phase: "roll" } },
+      { seq: 2, turn: 1, event: { type: "phase-entered", phase: openingPhase } },
     ],
     rng: setupRng.snapshot(),
     config,

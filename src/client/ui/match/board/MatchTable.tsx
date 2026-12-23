@@ -3,6 +3,7 @@ import { MATCH_P1, MATCH_P2 } from "@client/store/matchStore";
 import { MatchSeatField } from "./MatchSeatField";
 import { PhaseBar } from "./PhaseBar";
 import { seatMayPressTag } from "./tagAssistLegality";
+import { CardCombatTray } from "./CardCombatTray";
 import { ShowingFaceTray } from "./ShowingFaceTray";
 import type { Intent } from "../intents/types";
 
@@ -23,6 +24,7 @@ export function MatchTable({
   onTag,
   onAssist,
   onUseFace,
+  onUseCardHit,
   onUseTechnique,
   onReroll,
   onGoToPhase,
@@ -44,7 +46,13 @@ export function MatchTable({
   onTag: (reserveCreatureId: CreatureId) => void;
   onAssist: (reserveCreatureId: CreatureId) => void;
   onUseFace: (creatureId: CreatureId) => void;
-  onUseTechnique: (creatureId: CreatureId, techniqueId: string, secondaryDieId: DieId) => void;
+  onUseCardHit: (cardInstanceId: CardInstanceId, sourceCreatureId: CreatureId) => void;
+  onUseTechnique: (
+    creatureId: CreatureId,
+    techniqueId: string,
+    primaryCardInstanceId: import("@server").CardInstanceId,
+    secondaryCardInstanceId: CardInstanceId,
+  ) => void;
   onReroll: (dieIds: readonly DieId[]) => void;
   onGoToPhase: (phase: TurnPhase) => void;
   onEndTurn: () => void;
@@ -70,18 +78,35 @@ export function MatchTable({
       onAssist={onAssist}
     />
   );
-  const faces = (playerId: typeof MATCH_P1 | typeof MATCH_P2, label: string) => (
-    <ShowingFaceTray
-      state={state}
-      playerId={playerId}
-      label={label}
-      actingPlayerId={actingId}
-      canAct={canAct}
-      onUseFace={onUseFace}
-      onUseTechnique={onUseTechnique}
-      onReroll={onReroll}
-    />
-  );
+  const faces = (playerId: typeof MATCH_P1 | typeof MATCH_P2, label: string) => {
+    const diceFree = (state.players[playerId]?.dieIds.length ?? 0) === 0;
+    if (diceFree) {
+      if (isOnline && localPlayerId !== playerId) return null;
+      return (
+        <CardCombatTray
+          state={state}
+          playerId={playerId}
+          label={label.replace(" faces", " cards")}
+          actingPlayerId={actingId}
+          canAct={canAct}
+          onUseCardHit={onUseCardHit}
+          onUseTechnique={onUseTechnique}
+        />
+      );
+    }
+    return (
+      <ShowingFaceTray
+        state={state}
+        playerId={playerId}
+        label={label}
+        actingPlayerId={actingId}
+        canAct={canAct}
+        onUseFace={onUseFace}
+        onUseTechnique={onUseTechnique}
+        onReroll={onReroll}
+      />
+    );
+  };
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,30%)] items-stretch gap-x-3 gap-y-4">

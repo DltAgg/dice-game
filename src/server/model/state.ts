@@ -88,6 +88,8 @@ export interface ChainLink {
   readonly modify?: CardModifyIntent;
   /** Face or technique id used for the once-per-sequence check. */
   readonly sequenceActionId?: string;
+  /** Face identity of the card that declared this hit or Technique primary. */
+  readonly faceCardId?: FaceCardId;
   /** This action ends the offensive sequence and returns play to Open. */
   readonly endsSequence?: boolean;
   /** This action passes initiative. Not implied by ending the sequence. */

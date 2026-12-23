@@ -51,15 +51,11 @@ export function createPlaytestMatch(
         id: P1,
         squad: p1.squad,
         deck: p1.deck,
-        faceDeck: p1.faceDeck,
-        startingDice: p1.startingDice,
       },
       {
         id: P2,
         squad: p2.squad,
         deck: p2.deck,
-        faceDeck: p2.faceDeck,
-        startingDice: p2.startingDice,
       },
     ],
   });

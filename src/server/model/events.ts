@@ -125,8 +125,10 @@ export type GameEvent =
       readonly playerId: PlayerId;
       readonly creatureId: CreatureId;
       readonly techniqueId: string;
-      readonly primaryDieId: DieId;
-      readonly secondaryDieId: DieId;
+      readonly primaryCardInstanceId?: CardInstanceId;
+      readonly secondaryCardInstanceId?: CardInstanceId;
+      readonly primaryDieId?: DieId;
+      readonly secondaryDieId?: DieId;
       readonly primaryFaceCardId: FaceCardId;
       readonly secondaryFaceCardId: FaceCardId;
     }
