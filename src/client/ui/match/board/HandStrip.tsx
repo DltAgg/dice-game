@@ -149,7 +149,7 @@ export function HandStrip({
       </div>
       <div
         ref={scrollerRef}
-        className="flex max-h-[9.25rem] flex-wrap gap-3 overflow-x-hidden overflow-y-auto overscroll-y-contain snap-y snap-mandatory"
+        className="flex max-h-[10.75rem] flex-wrap gap-3 overflow-x-hidden overflow-y-auto overscroll-y-contain snap-y snap-mandatory"
       >
         {hand.map((card) => {
           const def = getCard(card.cardId);
@@ -187,15 +187,18 @@ export function HandStrip({
               }}
               className={
                 isSelected
-                  ? "h-[9.25rem] w-60 shrink-0 snap-start snap-always rounded border border-[var(--accent)] bg-stone-900 p-3"
-                  : "h-[9.25rem] w-60 shrink-0 snap-start snap-always rounded border border-stone-700 bg-stone-950 p-3"
+                  ? "min-h-[10.75rem] w-60 shrink-0 snap-start snap-always rounded border border-[var(--accent)] bg-stone-900 p-3"
+                  : "min-h-[10.75rem] w-60 shrink-0 snap-start snap-always rounded border border-stone-700 bg-stone-950 p-3"
               }
               onMouseEnter={() => setHoveredId(card.id)}
               onMouseLeave={() => setHoveredId((current) => (current === card.id ? null : current))}
             >
               <p className="truncate text-sm font-medium text-stone-100">{def.name}</p>
               {combatLine !== null ? (
-                <p className="mt-1 text-[0.65rem] leading-tight text-amber-100/80" data-hand-combat-line>
+                <p
+                  className="mt-1 whitespace-normal break-words text-[0.65rem] leading-snug text-amber-100/80"
+                  data-hand-combat-line
+                >
                   {combatLine}
                 </p>
               ) : null}
@@ -248,7 +251,7 @@ export function HandStrip({
             >
               <p className="text-sm font-medium text-stone-100">{hoveredDef.name}</p>
               {hoveredCard !== undefined && formatHandCombatLine(state, hoveredCard.id) !== null ? (
-                <p className="mt-1 text-xs text-amber-100/80">
+                <p className="mt-1 whitespace-normal break-words text-xs text-amber-100/80">
                   {formatHandCombatLine(state, hoveredCard.id)}
                 </p>
               ) : null}
