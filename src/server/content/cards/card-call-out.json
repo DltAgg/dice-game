@@ -11,5 +11,7 @@
   "hitStrength": "medium",
   "hitType": "punch",
   "sequenceRole": "starter",
-  "faceCardId": "face-projectile"
+  "faceCardId": "face-projectile",
+  "combatRole": "attack",
+  "clashCost": 1
 }

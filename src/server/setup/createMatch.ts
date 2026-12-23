@@ -207,6 +207,8 @@ export function createMatch(setup: MatchSetup): GameState {
     pendingOffenseSettle: null,
     endSequenceAfterChain: false,
     extraActionPhases: 0,
+    clash: null,
+    stolenSequence: false,
     winner: null,
     log: [
       { seq: 0, turn: 1, event: { type: "match-started", firstPlayerId: first.id } },

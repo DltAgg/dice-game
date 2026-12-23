@@ -23,5 +23,7 @@
   "hitStrength": "heavy",
   "hitType": "kick",
   "sequenceRole": "finisher",
-  "faceCardId": "face-blitz-rush"
+  "faceCardId": "face-blitz-rush",
+  "combatRole": "defense",
+  "clashCost": 2
 }

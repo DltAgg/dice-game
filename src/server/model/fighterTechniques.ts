@@ -1,3 +1,4 @@
+import type { CombatRole } from "./combatRole.js";
 import type { FaceCardId } from "./ids.js";
 import type { EffectDefinition } from "./effects.js";
 import type { FaceType } from "./faceTypes.js";
@@ -49,6 +50,16 @@ export interface FighterTechniqueDefinition {
   /** Granted when the sequence link conducts, after `meterCost`. */
   readonly meterGain?: number;
   readonly rulesText?: string;
+  /**
+   * Clash role of this Technique. Power Grab Throw prints `throw`.
+   * Punch and kick Techniques print `attack` when they can clash.
+   */
+  readonly combatRole?: CombatRole;
+  /**
+   * Meter spent to complete or declare this Technique in a clash.
+   * Omit when the Technique cannot clash. Cost 0 is legal.
+   */
+  readonly clashCost?: number;
 }
 
 export function secondaryRequiresFaceId(

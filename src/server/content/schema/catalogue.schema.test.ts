@@ -186,6 +186,16 @@ describe("catalogue JSON schemas", () => {
     ).toBe(true);
   });
 
+  it("accepts combatRole and clashCost, and rejects an unknown role", () => {
+    const brace = readJson(join(CONTENT_DIR, "cards", "card-brace.json"));
+    expect(
+      validateCard({ ...brace, combatRole: "defense", clashCost: 0 }),
+      formatErrors(validateCard.errors),
+    ).toBe(true);
+    expect(validateCard(brace), formatErrors(validateCard.errors)).toBe(true);
+    expect(validateCard({ ...brace, combatRole: "guard" })).toBe(false);
+  });
+
   it("accepts AST mark with a token", () => {
     expect(
       validateCard({

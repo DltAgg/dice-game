@@ -227,7 +227,7 @@ export function hintFor(intent: Intent, state: GameState, isPendingChooser: bool
       return "No legal response — passing priority…";
     }
     return isPendingChooser
-      ? `Your reaction priority (${who}): Pass, or play a Reaction / activate a ready ritual-reaction.`
+      ? `Your reaction priority (${who}): Pass, clash, or play a Reaction / activate a ready ritual-reaction.`
       : `${who} holds reaction priority. Waiting.`;
   }
   if (state.status === "finished") {

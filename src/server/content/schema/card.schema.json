@@ -144,6 +144,12 @@
     "faceCardId": {
       "description": "Face identity this card carries when used as a hit or Technique input.",
       "$ref": "defs.schema.json#/$defs/faceId"
+    },
+    "combatRole": { "$ref": "defs.schema.json#/$defs/combatRole" },
+    "clashCost": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Meter spent to commit this card to a clash. Omit when the card cannot clash. Cost 0 is legal."
     }
   },
   "allOf": [

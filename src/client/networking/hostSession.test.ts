@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { advance, asPlayerId, type GameState } from "@server";
+import {
+  advance,
+  asCardId,
+  asCreatureDefinitionId,
+  asPlayerId,
+  createMatch,
+  TAG_FIGHTER_RULES,
+  type GameState,
+} from "@server";
 import {
   TEST_LEGAL_DECK,
   TEST_PLAYABLE,
@@ -88,6 +96,36 @@ describe("parseWireMessage", () => {
         loadout: { squad: [], deck: []},
       }),
     ).toBeNull();
+  });
+
+  it("accepts clash intents on submit-action", () => {
+    expect(
+      parseWireMessage({
+        v: 1,
+        type: "submit-action",
+        clientSeq: 3,
+        action: { type: "CLASH_COMMIT", playerId: "p2", cardInstanceId: "brace-1" },
+      }),
+    ).toMatchObject({
+      type: "submit-action",
+      action: { type: "CLASH_COMMIT", cardInstanceId: "brace-1" },
+    });
+    expect(
+      parseWireMessage({
+        v: 1,
+        type: "submit-action",
+        clientSeq: 4,
+        action: {
+          type: "CLASH_COMPLETE_TECHNIQUE",
+          playerId: "p1",
+          techniqueId: "technique-magnus-collar-tie",
+          secondaryCardInstanceId: "kick-1",
+        },
+      }),
+    ).toMatchObject({
+      type: "submit-action",
+      action: { type: "CLASH_COMPLETE_TECHNIQUE", techniqueId: "technique-magnus-collar-tie" },
+    });
   });
 });
 
@@ -953,6 +991,172 @@ describe("host/client reaction-priority (P2 guest)", () => {
     expect(hostBox.state?.pendingDecision?.type).not.toBe("reaction-priority");
     expect(guestBox.state?.pendingDecision?.type).not.toBe("reaction-priority");
     expect(guestBox.state?.chainStack).toEqual(hostBox.state?.chainStack);
+
+    hostSession.destroy();
+    clientSession.destroy();
+  });
+});
+
+describe("host/client clash intents (P2 guest)", () => {
+  const CALL_OUT = asCardId("card-call-out");
+  const BRACE = asCardId("card-brace");
+  const LOW_BLOW = asCardId("card-low-blow");
+  const AIR_LAUNCHER = asCardId("card-air-launcher");
+  const MAGNUS = asCreatureDefinitionId("creature-magnus");
+  const VEGA = asCreatureDefinitionId("creature-vega");
+  const RYU = asCreatureDefinitionId("creature-ryu");
+
+  function clashDeck() {
+    return [
+      CALL_OUT, CALL_OUT, CALL_OUT,
+      BRACE, BRACE, BRACE,
+      asCardId("card-counter"), asCardId("card-counter"), asCardId("card-counter"),
+      LOW_BLOW, LOW_BLOW, LOW_BLOW,
+      AIR_LAUNCHER, AIR_LAUNCHER,
+      asCardId("card-anchor"), asCardId("card-anchor"), asCardId("card-anchor"),
+      asCardId("card-reforge-grip"), asCardId("card-reforge-grip"), asCardId("card-reforge-grip"),
+      asCardId("card-open-palm"), asCardId("card-open-palm"), asCardId("card-open-palm"),
+      asCardId("card-vega-drill"), asCardId("card-vega-drill"), asCardId("card-vega-drill"),
+      asCardId("card-shift"), asCardId("card-shift"),
+      asCardId("card-parry"), asCardId("card-parry"),
+    ];
+  }
+
+  function readyClashBoard(): GameState {
+    const squad = [VEGA, MAGNUS, RYU] as const;
+    const state = createMatch({
+      matchId: "host-clash",
+      seed: 3,
+      config: { ...TAG_FIGHTER_RULES, deckOutEnabled: false },
+      players: [
+        { id: P1, squad, deck: clashDeck() },
+        { id: P2, squad, deck: clashDeck() },
+      ],
+    });
+    const magnus = state.players[P1]!.creatureIds.find(
+      (id) => state.creatures[id]?.definitionId === MAGNUS,
+    )!;
+    const vega = state.players[P2]!.creatureIds.find(
+      (id) => state.creatures[id]?.definitionId === VEGA,
+    )!;
+    return {
+      ...state,
+      players: {
+        ...state.players,
+        [P1]: { ...state.players[P1]!, activeCreatureId: magnus, meter: 4 },
+        [P2]: { ...state.players[P2]!, activeCreatureId: vega, meter: 4 },
+      },
+    };
+  }
+
+  function connectClash(roomCode: string, guestId: string, opened: GameState) {
+    const { host, guest } = openFakeLink(roomCode, guestId);
+    const hostBox: { state: GameState | null } = { state: null };
+    const guestBox: { state: GameState | null } = { state: null };
+    let lastError: string | null = null;
+    const hostSession = new HostSession({
+      roomCode,
+      transport: host,
+      hostClientId: HOST_CLIENT,
+      seed: 1,
+      initialState: jsonClone(opened),
+      restoredRoom: persistedSeats(HOST_CLIENT, P2_CLIENT),
+      onState: (state) => {
+        hostBox.state = state;
+      },
+      onError: (error) => {
+        lastError = error;
+      },
+    });
+    const clientSession = new ClientSession({
+      roomCode,
+      transport: guest,
+      hostPeerId: roomCode,
+      clientId: P2_CLIENT,
+      onState: (state) => {
+        guestBox.state = state;
+      },
+      onWelcome: () => undefined,
+      onError: (error) => {
+        lastError = error;
+      },
+    });
+    clientSession.greet();
+    return { hostSession, clientSession, hostBox, guestBox, lastError: () => lastError };
+  }
+
+  it("lets the guest commit Brace even if the intent claims P1", () => {
+    let ready = withHand(readyClashBoard(), P1, [CALL_OUT]);
+    ready = withHand(ready, P2, [BRACE]);
+    const source = ready.players[P1]!.creatureIds.find(
+      (id) => ready.creatures[id]?.definitionId === VEGA,
+    )!;
+    const declared = expectOk(
+      advance(ready, {
+        type: "USE_CARD_HIT",
+        playerId: P1,
+        cardInstanceId: handCardIdAt(ready, P1, 0),
+        sourceCreatureId: source,
+      }),
+    );
+    const opened = expectOk(advance(declared, { type: "PASS_PRIORITY", playerId: P1 }));
+    const braceId = handCardIdAt(opened, P2, 0);
+    const { hostSession, clientSession, hostBox, guestBox, lastError } = connectClash(
+      "CLASH1",
+      "g-clash-1",
+      opened,
+    );
+
+    const ok = clientSession.submitAction({
+      type: "CLASH_COMMIT",
+      playerId: P1,
+      cardInstanceId: braceId,
+    });
+    expect(ok).toBe(true);
+    expect(lastError()).toBeNull();
+    expect(hostBox.state?.players[P2]?.meter).toBe(3);
+    expect(guestBox.state).toEqual(hostBox.state);
+
+    hostSession.destroy();
+    clientSession.destroy();
+  });
+
+  it("lets the host complete Collar Tie after the guest commits Brace", () => {
+    let ready = withHand(readyClashBoard(), P1, [LOW_BLOW, AIR_LAUNCHER]);
+    ready = withHand(ready, P2, [BRACE]);
+    const magnus = ready.players[P1]!.activeCreatureId;
+    const declared = expectOk(
+      advance(ready, {
+        type: "USE_CARD_HIT",
+        playerId: P1,
+        cardInstanceId: handCardIdAt(ready, P1, 0),
+        sourceCreatureId: magnus,
+      }),
+    );
+    const defenderTurn = expectOk(advance(declared, { type: "PASS_PRIORITY", playerId: P1 }));
+    const braced = expectOk(
+      advance(defenderTurn, {
+        type: "CLASH_COMMIT",
+        playerId: P2,
+        cardInstanceId: handCardIdAt(defenderTurn, P2, 0),
+      }),
+    );
+    const kickId = handCardIdAt(braced, P1, 0);
+    const { hostSession, clientSession, hostBox, lastError } = connectClash(
+      "CLASH2",
+      "g-clash-2",
+      braced,
+    );
+
+    const ok = hostSession.submitLocalAction({
+      type: "CLASH_COMPLETE_TECHNIQUE",
+      playerId: P2,
+      techniqueId: "technique-magnus-collar-tie",
+      secondaryCardInstanceId: kickId,
+    });
+    expect(ok).toBe(true);
+    expect(lastError()).toBeNull();
+    expect(hostBox.state?.chainStack.some((link) => link.combatRole === "attack")).toBe(true);
 
     hostSession.destroy();
     clientSession.destroy();

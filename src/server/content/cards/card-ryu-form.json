@@ -19,6 +19,8 @@
       "hitType": "kick"
     },
     "sequenceRole": "starter",
+    "combatRole": "attack",
+    "clashCost": 1,
     "effects": [
       {
         "type": "damage",
@@ -33,5 +35,7 @@
   "hitStrength": "light",
   "hitType": "punch",
   "sequenceRole": "starter",
-  "faceCardId": "face-form"
+  "faceCardId": "face-form",
+  "combatRole": "attack",
+  "clashCost": 1
 }

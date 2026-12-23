@@ -1,3 +1,4 @@
+import type { CardCombatPrint } from "./cardCombatPrint.js";
 import type { EffectDefinition } from "./effects.js";
 import type { FighterTechniqueDefinition } from "./fighterTechniques.js";
 import type { HitStrength, HitType } from "./hitClass.js";
@@ -12,6 +13,9 @@ import type {
 } from "./ids.js";
 import type { SequenceRole } from "./offensive.js";
 import type { SymbolRequirement, SymbolType } from "./symbols.js";
+
+export type { CardCombatPrint } from "./cardCombatPrint.js";
+export type { CombatRole } from "./combatRole.js";
 
 /**
  * The card model, taken from the `Tactics card layout` template in the Card
@@ -298,7 +302,7 @@ export interface RitualRegion {
   readonly standingAbilities?: readonly StandingTrigger[];
 }
 
-export interface CardDefinition {
+export interface CardDefinition extends CardCombatPrint {
   readonly id: CardId;
   readonly name: string;
   /**
@@ -402,19 +406,6 @@ export interface CardDefinition {
    * it (graveyard). Not a separate lifecycle.
    */
   readonly afterResolveZone?: CardZone;
-  /**
-   * Combat traits used when this card is played as a hit or as a Technique
-   * input. A hit's Strike comes from strength: light 1, medium 2, heavy 4.
-   */
-  readonly hitStrength?: HitStrength;
-  readonly hitType?: HitType;
-  readonly sequenceRole?: SequenceRole;
-  /**
-   * Face identity this card carries for Technique primaries, grab, and
-   * secondary bonuses. The face catalogue still owns name, type, and
-   * secondary effects.
-   */
-  readonly faceCardId?: FaceCardId;
 }
 
 /** Spec `030`. One-shot discards after resolution. Persistent stays in play. */

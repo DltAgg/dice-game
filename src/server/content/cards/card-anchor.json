@@ -46,5 +46,7 @@
   "hitStrength": "light",
   "hitType": "punch",
   "sequenceRole": "starter",
-  "faceCardId": "face-jab"
+  "faceCardId": "face-jab",
+  "combatRole": "attack",
+  "clashCost": 1
 }

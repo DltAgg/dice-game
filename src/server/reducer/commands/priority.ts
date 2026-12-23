@@ -26,6 +26,7 @@ import {
   noteOffenseSeize,
 } from "../offensive.js";
 import { restartSequenceAfterOpponentEnd } from "../sequenceRestart.js";
+import { resolveOpenClash } from "../clash.js";
 import { applyCardModify } from "../cardModify.js";
 
 export function passPriority(draft: Draft, playerId: PlayerId, rng: RNG): GameError | null {
@@ -72,6 +73,7 @@ export function resumeAfterEffectPause(draft: Draft, rng: RNG = createRng(draft.
  * windows between links (ASSUMED in `008`).
  */
 function drainChain(draft: Draft, rng: RNG): GameError | null {
+  resolveOpenClash(draft);
   let endedBy: PlayerId | null = null;
   let stoppedSequenceActionId: string | undefined;
   while (draft.chainStack.length > 0) {
@@ -101,7 +103,12 @@ function drainChain(draft: Draft, rng: RNG): GameError | null {
   // A finisher in this same chain already passed the turn, or already spent
   // a queued extra actions phase inside that settle.
   if (draft.status === "finished" || draft.phase !== "actions") return null;
-  if (restartSequenceAfterOpponentEnd(draft, endedBy, stoppedSequenceActionId)) return null;
+  if (
+    !draft.stolenSequence &&
+    restartSequenceAfterOpponentEnd(draft, endedBy, stoppedSequenceActionId)
+  ) {
+    return null;
+  }
   handoffSequenceTurn(draft, draft.activePlayerId);
   return null;
 }

@@ -29,6 +29,8 @@
       "hitType": "punch",
       "secondary": { "sequenceRole": "extender" },
       "sequenceRole": "starter",
+      "combatRole": "attack",
+      "clashCost": 1,
       "rulesText": "Focus + Extender: [Strike 2].",
       "effects": [
         {
@@ -46,6 +48,8 @@
       "hitType": "punch",
       "secondary": { "hitType": "punch" },
       "sequenceRole": "extender",
+      "combatRole": "attack",
+      "clashCost": 1,
       "rulesText": "Projectile + Punch: [Strike 3].",
       "effects": [
         {
@@ -63,6 +67,8 @@
       "hitType": "punch",
       "secondary": { "hitType": "kick" },
       "sequenceRole": "finisher",
+      "combatRole": "attack",
+      "clashCost": 2,
       "rulesText": "Projectile + Kick: [Strike 4].",
       "effects": [
         {

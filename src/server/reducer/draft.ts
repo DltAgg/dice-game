@@ -1,5 +1,6 @@
 import type { RngState } from "../rng/rng.js";
 import type { CardInstance } from "../model/cards.js";
+import type { ClashState } from "../model/clash.js";
 import type { GameRulesConfig } from "../model/config.js";
 import type { CreatureState } from "../model/creatures.js";
 import type { GameEvent, LoggedEvent } from "../model/events.js";
@@ -58,6 +59,8 @@ export interface Draft {
   pendingOffenseSettle: PendingOffenseSettle | null;
   endSequenceAfterChain: boolean;
   extraActionPhases: number;
+  clash: ClashState | null;
+  stolenSequence: boolean;
   winner: PlayerId | null;
   log: LoggedEvent[];
   rng: RngState;

@@ -65,6 +65,8 @@ Playing a card spends its Meter cost when the play is legal, before anyone else 
 
 A sequence hit’s Meter is a different payment. It is spent when that hit resolves and is not negated, as the first paragraph says. An EX card spends its own Meter when you play it. The hit it replaces does not also spend or grant its sequence-hit Meter.
 
+A clash cost is a third Meter payment. It is the Meter printed on the card or Technique you commit to a clash. Missing clash cost means that card or Technique cannot clash. Cost 0 is legal. The player who commits the answer pays it. The original hit does not pay a clash cost just for being declared. Spent clash Meter stays spent.
+
 Crushing Throw and Air Launcher each cost 8 Meter, the whole pool, paid when you play them. Open Palm costs 2 Meter whenever you play it. You choose a card in your hand, then `[Choose face]` writes a face identity onto that card. Call Out spends 2 Meter. That is an exceptional cost. A later Parry or Counter does not give that Meter back. You cannot spend the same Meter twice.
 
 ## 7. The sequence
@@ -88,6 +90,8 @@ Grab hits Magnus executes, and Techniques Magnus executes, deal +1 damage. A Tec
 When Vega is your Active Fighter and an opponent’s effect would end your sequence, you start a new sequence if you can still declare a starter. The sequence is open and your combo is 0. You stay the active player. Hits and Techniques you already used stay spent, including the hit they stopped. That hit deals no damage. Meter you already gained stays. The next hit must be a starter. An extender or a finisher is illegal until that starter hits. A starter identity or Technique you already used is illegal. If no starter is left, the turn is handed over. This does not apply while Vega is Reserve, or after she is defeated. Your own finisher, and your choice to end the sequence, still hand the turn over.
 
 A finisher ends the sequence. You may also end the sequence yourself. Ending a sequence hands the turn to the opponent, unless an extra actions phase is waiting. Then the sequence still ends, and you take that extra actions phase instead of handing the turn over. Whether every other sequence end is a different operation from ending a turn is not decided. Until it is, every other end is that one handoff.
+
+A sequence steal is different. It happens only when a starter Attack wins a clash against a Throw. The turn passes to the thief. The turn number goes up. The thief does not draw. The thief is the Aggressor. The winning starter is the stolen sequence’s starter, and the thief continues with cards still in hand. When that stolen sequence ends, the ordinary turn pass runs, and the player who receives the turn draws up to 5. The thief does not draw at that second pass. A Brace win, or a starter that wins against an Attack, does not steal.
 
 You may replace a hit you just declared with an EX card, as section 13 describes. The replaced hit does not deal its own Strike. If it is not negated, it still counts as the sequence role it was declared as. A finisher still ends the sequence.
 
@@ -117,7 +121,17 @@ A card hit, a Technique, a hit Assist, Tag, a Response, and a Modify wait on the
 
 The player who added the object acts first. That player may add another legal object or pass. A pass gives priority to the opponent. Two passes in a row, with nothing added between them, resolve the Chain from the top down. No new window opens between objects.
 
-While the Chain is waiting, the player with priority may pass, play a Response, play a Modify that names what it changes, declare an Assist that is not a hit, or play an EX card when section 13 says that play is legal. A card hit, a Technique, ending the sequence, and Tag are not legal then.
+While the Chain is waiting, the player with priority may pass, play a Response, play a Modify that names what it changes, declare an Assist that is not a hit, or play an EX card when section 13 says that play is legal. A card hit, a Technique from two hand cards, ending the sequence, and Tag are not legal then. Clash uses this same window.
+
+A clash may open on a waiting sequence hit or Technique. The hit is face up. A punch or kick card hit is Attack unless the card prints otherwise. A plain grab hit, including Power Grab, is answered by Defense even when that hit’s combat role is Attack. A Technique uses its printed combat role. Parry and Brace are Defense when committed to a clash. Counter is not Defense. A card played for its effect declares no combat role.
+
+The defender may pass. Two passes resolve the hit as today, including Meter gain, combo, Ryu, Magnus, and Vega.
+
+The defender with priority may commit a matching hand card and pay that card’s clash cost. Defense answers Attack and answers a plain grab hit. A starter Attack answers Throw. The attacker may then answer once. That answer may be a matching card, or a second card played beside the hit already declared, so the two cards become a Technique. Completing a Technique is that player’s one clash answer. The waiting hit card stays the first Technique input even though it is already in the graveyard. The second card comes from hand and must match. The Active Fighter, the attack ban, an unused Technique, and a legal sequence role still apply. From open, the Technique must be a starter. From combo, it must be an extender or a finisher. Power Grab Throw is a finisher, so it cannot complete while the sequence is open. Collar Tie is a starter Attack, so Power Grab plus a kick can complete it while the sequence is open, and it does not beat Brace.
+
+Each player answers at most once in one clash. Defense beats Attack. A starter Attack beats Throw. Throw beats Defense. The loser deals no clash damage and grants no sequence Meter. A winning Brace stops the clash damage and does not end the sequence. A winning Parry ends the sequence the way Parry does today. A winning Throw conducts that Technique. Playing Parry or Brace as a Response is still legal when you are not using the clash commit.
+
+One clash may open on each hit. There is no once-per-sequence cap. Clash cost is the limit.
 
 A Response is legal only when an opponent’s object is on the Chain and is not already negated. `[Counter]` negates the top card. It does not negate a hit, and it does not end the sequence. It is also not legal when the top object is an EX card. `[Parry]` negates a hit that would damage your Fighter, including a hit an EX card replaced, and leaves you offensive. It ends the sequence, so the turn is handed to the opponent, unless an extra actions phase is waiting. When Vega is the Active Fighter of the sequence and she can still declare a starter, that handoff starts a new sequence instead, as section 7 describes. `[Block N]` uses the same target. Brace is `[Block 2]`. It lowers the next damage by N. It does not cancel the hit. Other Responses and Modifies are unchanged.
 

@@ -9,6 +9,8 @@ import { attack } from "./commands/attack.js";
 import { resolveReplaceKoActive } from "./commands/replaceKoActive.js";
 import { resolveTagOut } from "./commands/tagOut.js";
 import { tag } from "./commands/tag.js";
+import { clashCommit } from "./commands/clashCommit.js";
+import { clashCompleteTechnique } from "./commands/clashCompleteTechnique.js";
 import { playCard } from "./commands/playCard.js";
 import { passPriority } from "./commands/priority.js";
 import { activateRitual } from "./commands/ritual.js";
@@ -65,7 +67,9 @@ export function reduce(state: GameState, action: GameAction, rng: RNG): ReduceRe
       action.type === "PLAY_CARD" ||
       action.type === "ACTIVATE_RITUAL" ||
       action.type === "TAG" ||
-      action.type === "ASSIST";
+      action.type === "ASSIST" ||
+      action.type === "CLASH_COMMIT" ||
+      action.type === "CLASH_COMPLETE_TECHNIQUE";
     if (!allowed) return fail(state, "PENDING_DECISION");
   } else if (pending !== null && pending.type !== "reaction-priority") {
     if (!isMatchingPendingResolve(pending, action)) {
@@ -266,6 +270,15 @@ function applyAction(draft: Draft, action: GameAction, rng: RNG): GameError | nu
         action.accept,
         action.attackId,
         action.targetId,
+      );
+    case "CLASH_COMMIT":
+      return clashCommit(draft, action.playerId, action.cardInstanceId);
+    case "CLASH_COMPLETE_TECHNIQUE":
+      return clashCompleteTechnique(
+        draft,
+        action.playerId,
+        action.techniqueId,
+        action.secondaryCardInstanceId,
       );
     case "PASS_PRIORITY":
       return passPriority(draft, action.playerId, rng);

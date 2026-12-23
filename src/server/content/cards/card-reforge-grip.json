@@ -11,5 +11,7 @@
   "hitStrength": "heavy",
   "hitType": "kick",
   "sequenceRole": "finisher",
-  "faceCardId": "face-bull-rush"
+  "faceCardId": "face-bull-rush",
+  "combatRole": "attack",
+  "clashCost": 2
 }

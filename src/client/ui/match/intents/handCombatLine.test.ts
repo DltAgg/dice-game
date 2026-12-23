@@ -12,6 +12,8 @@ import { formatHandCombatLine } from "./handCombatLine.js";
 const P1 = asPlayerId("p1");
 const P2 = asPlayerId("p2");
 const CALL_OUT = asCardId("card-call-out");
+const BRACE = asCardId("card-brace");
+const COUNTER = asCardId("card-counter");
 
 function startedMatch(): GameState {
   return createMatch({
@@ -25,15 +27,18 @@ function startedMatch(): GameState {
   });
 }
 
-function withCallOutInHand(state: GameState): {
+function withCardInHand(
+  state: GameState,
+  cardId: typeof CALL_OUT,
+): {
   state: GameState;
   cardInstanceId: GameState["players"][string]["hand"][number];
 } {
   const player = state.players[P1]!;
-  const inHand = player.hand.find((id) => state.cards[id]?.cardId === CALL_OUT);
+  const inHand = player.hand.find((id) => state.cards[id]?.cardId === cardId);
   if (inHand !== undefined) return { state, cardInstanceId: inHand };
-  const fromDeck = player.deck.find((id) => state.cards[id]?.cardId === CALL_OUT);
-  if (fromDeck === undefined) throw new Error("Call Out missing from the Tag Skirmish deck");
+  const fromDeck = player.deck.find((id) => state.cards[id]?.cardId === cardId);
+  if (fromDeck === undefined) throw new Error(`${String(cardId)} missing from the Tag Skirmish deck`);
   return {
     cardInstanceId: fromDeck,
     state: {
@@ -55,10 +60,24 @@ function withCallOutInHand(state: GameState): {
 }
 
 describe("formatHandCombatLine", () => {
-  it("prints fighter, face, strength and strike, and role", () => {
-    const opened = withCallOutInHand(startedMatch());
+  it("prints fighter, face, strength and strike, sequence role, combat role, and clash cost", () => {
+    const opened = withCardInHand(startedMatch(), CALL_OUT);
     expect(formatHandCombatLine(opened.state, opened.cardInstanceId)).toBe(
-      "Ryu • Projectile • Medium Punch • Starter",
+      "Ryu • Projectile • Medium Punch • Starter • Attack • Clash 1",
+    );
+  });
+
+  it("prints Defense and clash cost on Brace", () => {
+    const opened = withCardInHand(startedMatch(), BRACE);
+    expect(formatHandCombatLine(opened.state, opened.cardInstanceId)).toBe(
+      "Vega • Crescent • Medium Kick • Finisher • Defense • Clash 1",
+    );
+  });
+
+  it("leaves Counter without a combat role or clash cost", () => {
+    const opened = withCardInHand(startedMatch(), COUNTER);
+    expect(formatHandCombatLine(opened.state, opened.cardInstanceId)).toBe(
+      "Vega • Forward Rush • Heavy Kick • Finisher",
     );
   });
 });

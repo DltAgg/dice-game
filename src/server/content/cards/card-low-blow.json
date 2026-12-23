@@ -19,6 +19,8 @@
       "hitStrength": "light"
     },
     "sequenceRole": "starter",
+    "combatRole": "attack",
+    "clashCost": 1,
     "effects": [
       {
         "type": "damage",
@@ -33,5 +35,7 @@
   "hitStrength": "medium",
   "hitType": "punch",
   "sequenceRole": "starter",
-  "faceCardId": "face-power-grab"
+  "faceCardId": "face-power-grab",
+  "combatRole": "attack",
+  "clashCost": 1
 }

@@ -41,10 +41,21 @@ export function enterPhase(draft: Draft, phase: TurnPhase): GameError | null {
 
 export function endTurn(draft: Draft, playerId: PlayerId): GameError | null {
   const nextPlayerId = opponentOf(draft, playerId);
-  return finishTurn(draft, playerId, nextPlayerId);
+  return finishTurn(draft, playerId, nextPlayerId, true);
 }
 
-function finishTurn(draft: Draft, playerId: PlayerId, nextPlayerId: PlayerId): GameError | null {
+/** Steal pass: the same turn switch, without the incoming draw. */
+export function endTurnWithoutDraw(draft: Draft, playerId: PlayerId): GameError | null {
+  const nextPlayerId = opponentOf(draft, playerId);
+  return finishTurn(draft, playerId, nextPlayerId, false);
+}
+
+function finishTurn(
+  draft: Draft,
+  playerId: PlayerId,
+  nextPlayerId: PlayerId,
+  draw: boolean,
+): GameError | null {
   expireTurnSymbols(draft);
   resetCombatCounters(draft);
   expireUnusedAttackPrevent(draft);
@@ -80,10 +91,12 @@ function finishTurn(draft: Draft, playerId: PlayerId, nextPlayerId: PlayerId): G
   // Same draw as turn 1. Setup deals the opening hand, then this draw.
   // A card played on the opponent's turn has already left the hand. Up-to
   // then sees a full hand and draws nothing, so that card is not replaced.
-  const nextHand = draft.players[nextPlayerId]?.hand.length ?? 0;
-  const normal = turnStartDrawCount(draft.config, nextHand);
-  const playedOffTurn = cardsPlayedOnPreviousTurn(draft, nextPlayerId);
-  drawCards(draft, nextPlayerId, Math.max(normal, playedOffTurn));
+  if (draw) {
+    const nextHand = draft.players[nextPlayerId]?.hand.length ?? 0;
+    const normal = turnStartDrawCount(draft.config, nextHand);
+    const playedOffTurn = cardsPlayedOnPreviousTurn(draft, nextPlayerId);
+    drawCards(draft, nextPlayerId, Math.max(normal, playedOffTurn));
+  }
 
   checkVictory(draft);
   return enterPhase(draft, "actions");

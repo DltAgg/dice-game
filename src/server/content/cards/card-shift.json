@@ -12,5 +12,7 @@
   "hitStrength": "heavy",
   "hitType": "punch",
   "sequenceRole": "extender",
-  "faceCardId": "face-lariat"
+  "faceCardId": "face-lariat",
+  "combatRole": "attack",
+  "clashCost": 2
 }

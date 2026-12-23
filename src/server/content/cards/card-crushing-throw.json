@@ -24,5 +24,7 @@
   "hitStrength": "heavy",
   "hitType": "punch",
   "sequenceRole": "finisher",
-  "faceCardId": "face-heavy"
+  "faceCardId": "face-heavy",
+  "combatRole": "attack",
+  "clashCost": 2
 }

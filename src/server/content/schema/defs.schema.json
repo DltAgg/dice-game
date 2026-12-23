@@ -1243,6 +1243,12 @@
       "type": "string",
       "enum": ["light", "medium", "heavy"]
     },
+    "combatRole": {
+      "title": "CombatRole",
+      "description": "Printed clash role. Attack, Defense, or Throw. Not a card type and not a bracket.",
+      "type": "string",
+      "enum": ["attack", "defense", "throw"]
+    },
     "hitType": {
       "title": "HitType",
       "description": "Kick or punch. Paired with hitStrength. Not faceType.",
@@ -1325,7 +1331,13 @@
         "sequenceRole": { "$ref": "#/$defs/sequenceRole" },
         "meterCost": { "type": "integer", "minimum": 0 },
         "meterGain": { "type": "integer", "minimum": 0 },
-        "rulesText": { "type": "string" }
+        "rulesText": { "type": "string" },
+        "combatRole": { "$ref": "#/$defs/combatRole" },
+        "clashCost": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Meter spent to clash with this Technique. Omit when it cannot clash. Cost 0 is legal."
+        }
       }
     },
     "faceStayPolicy": {

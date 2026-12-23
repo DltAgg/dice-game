@@ -11,5 +11,7 @@
   "hitStrength": "light",
   "hitType": "punch",
   "sequenceRole": "extender",
-  "faceCardId": "face-focus"
+  "faceCardId": "face-focus",
+  "combatRole": "attack",
+  "clashCost": 1
 }

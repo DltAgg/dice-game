@@ -30,6 +30,7 @@ import { AttackArrowOverlay } from "./board/AttackArrowOverlay";
 import { MatchTable } from "./board/MatchTable";
 import { isTagSkirmishMatch } from "./board/tagAssistLegality";
 import { ErrorSnackbar } from "./board/ErrorSnackbar";
+import { ClashOfferBar } from "./board/ClashOfferBar";
 import { HandStrip } from "./board/HandStrip";
 import { ModifyPlayPrompt } from "./board/ModifyPlayPrompt";
 import { MatchNotReady } from "./board/MatchNotReady";
@@ -37,6 +38,7 @@ import { SpectatorSeatDock } from "./board/SpectatorSeatDock";
 import { SymbolPool } from "./board/SymbolPool";
 import { ZoneDocks } from "./board/ZoneDocks";
 import { collectAttackArrows, creatureHasArmedAttack } from "./intents/attack";
+import { clashCommitAction, clashCompleteTechniqueAction } from "./intents/clashOffers";
 import { hintFor } from "./intents/hintFor";
 import { immediateMovesetChoice, playActionFromModifyChoice } from "./intents/modifyPlay";
 import { selectedHandCardId, type Intent } from "./intents/types";
@@ -1163,6 +1165,26 @@ export function MatchBoard() {
                 Pass priority
               </button>
             </div>
+          )}
+
+          {reactionPriorityLive && (
+            <ClashOfferBar
+              state={state}
+              playerId={pending.priorityPlayerId}
+              canAct={canAct}
+              onCommit={(cardInstanceId) =>
+                tryDispatch(clashCommitAction(pending.priorityPlayerId, cardInstanceId))
+              }
+              onComplete={(techniqueId, secondaryCardInstanceId) =>
+                tryDispatch(
+                  clashCompleteTechniqueAction(
+                    pending.priorityPlayerId,
+                    techniqueId,
+                    secondaryCardInstanceId,
+                  ),
+                )
+              }
+            />
           )}
 
           {modifyDef?.modifySubject !== undefined && modifyChoices.length > 0 && (
