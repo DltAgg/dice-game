@@ -27,6 +27,8 @@ import {
   formatCostDetail,
   formatPlayCostHover,
 } from "../intents/format";
+import { formatHandCombatLine } from "../intents/handCombatLine";
+import { CARD_DRAG_MIME } from "../intents/stagedCombat";
 import {
   btnClass,
   btnHand,
@@ -66,6 +68,7 @@ export function HandStrip({
   const actionsPhase = phase === "actions";
   const actionsLive = actionsPhase && canAct && !reactionWindow;
   const reactionsLive = reactionWindow && canAct;
+  const canStageHit = canAct && actionsPhase && !reactionWindow;
   const [hoveredId, setHoveredId] = useState<CardInstanceId | null>(null);
   const [pairPos, setPairPos] = useState<AnchoredTooltipPairPos | null>(null);
   const cardRefs = useRef<Map<CardInstanceId, HTMLDivElement>>(new Map());
@@ -146,7 +149,7 @@ export function HandStrip({
       </div>
       <div
         ref={scrollerRef}
-        className="flex max-h-[7.25rem] flex-wrap gap-3 overflow-x-hidden overflow-y-auto overscroll-y-contain snap-y snap-mandatory"
+        className="flex max-h-[9.25rem] flex-wrap gap-3 overflow-x-hidden overflow-y-auto overscroll-y-contain snap-y snap-mandatory"
       >
         {hand.map((card) => {
           const def = getCard(card.cardId);
@@ -163,6 +166,7 @@ export function HandStrip({
                 ? modifyOffers.length > 0
                 : actionsLive && canResolvePlayEffects(state, playerId, def)));
           const canRespond = reactionsLive && isEnabledHandReaction(state, playerId, def);
+          const combatLine = formatHandCombatLine(state, card.id);
 
           return (
             <div
@@ -171,15 +175,30 @@ export function HandStrip({
                 if (node === null) cardRefs.current.delete(card.id);
                 else cardRefs.current.set(card.id, node);
               }}
+              draggable={canStageHit}
+              onDragStart={(event) => {
+                if (!canStageHit) {
+                  event.preventDefault();
+                  return;
+                }
+                event.dataTransfer.setData(CARD_DRAG_MIME, card.id);
+                event.dataTransfer.setData("text/plain", card.id);
+                event.dataTransfer.effectAllowed = "move";
+              }}
               className={
                 isSelected
-                  ? "h-[7.25rem] w-52 shrink-0 snap-start snap-always rounded border border-[var(--accent)] bg-stone-900 p-3"
-                  : "h-[7.25rem] w-52 shrink-0 snap-start snap-always rounded border border-stone-700 bg-stone-950 p-3"
+                  ? "h-[9.25rem] w-60 shrink-0 snap-start snap-always rounded border border-[var(--accent)] bg-stone-900 p-3"
+                  : "h-[9.25rem] w-60 shrink-0 snap-start snap-always rounded border border-stone-700 bg-stone-950 p-3"
               }
               onMouseEnter={() => setHoveredId(card.id)}
               onMouseLeave={() => setHoveredId((current) => (current === card.id ? null : current))}
             >
               <p className="truncate text-sm font-medium text-stone-100">{def.name}</p>
+              {combatLine !== null ? (
+                <p className="mt-1 text-[0.65rem] leading-tight text-amber-100/80" data-hand-combat-line>
+                  {combatLine}
+                </p>
+              ) : null}
               <p className="mt-1 text-xs text-stone-500">
                 {formatCostDetail(def, def.subtypes.join("/"))}
               </p>
@@ -228,6 +247,11 @@ export function HandStrip({
               role="tooltip"
             >
               <p className="text-sm font-medium text-stone-100">{hoveredDef.name}</p>
+              {hoveredCard !== undefined && formatHandCombatLine(state, hoveredCard.id) !== null ? (
+                <p className="mt-1 text-xs text-amber-100/80">
+                  {formatHandCombatLine(state, hoveredCard.id)}
+                </p>
+              ) : null}
               <p className="mt-1 text-xs text-stone-400">
                 {formatPlayCostHover(hoveredDef)}
               </p>
