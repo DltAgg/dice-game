@@ -11,14 +11,8 @@ import type { CardInstanceId, CreatureId, FaceCardId, PlayerId } from "../model/
 import type { GameState } from "../model/state.js";
 import { requirementTotal } from "../model/symbols.js";
 import { isCreatureSilenced } from "./silence.js";
-import { whileShowingTotals } from "./whileShowing.js";
 
-/**
- * Reading helpers for the card zones, and the one rule forging has to enforce
- * that installing a single face does not: a card may forge several faces at
- * once, so the §9.1 attribute cap has to be checked against the whole batch
- * rather than one slot at a time.
- */
+/** Reading helpers for the card zones. */
 
 export const handOf = (state: GameState, playerId: PlayerId): readonly CardInstance[] =>
   zoneOf(state, playerId, "hand");
@@ -92,7 +86,6 @@ export const findCardInstance = (
 /**
  * A card is playable from hand when it has a resolvable effect region, a
  * board attachment region (equipment, overload, ritual), or a Modify subject.
- * Cards that only forge stay forge-only.
  */
 export const hasPlayableEffect = (definition: CardDefinition): boolean =>
   definition.effect !== undefined ||
@@ -146,27 +139,13 @@ export function canAffordPlay(
   return true;
 }
 
-/** True until this player successfully synthetic-`FORGE_CARD`s this turn. */
-export function isFirstSyntheticForgeThisTurn(
-  state: GameState,
-  playerId: PlayerId,
-): boolean {
-  return state.syntheticForgedThisTurn[playerId] !== true;
-}
-
-/**
- * Whether the player can pay the header pile cost to forge this card (mirrors
- * `payForgeCost`: natural is free; the first synthetic `FORGE_CARD` each turn
- * is free; later synthetics use forgeDiscountThisTurn plus While showing
- * `[Discount N] forge` — not play-cost discounts). Free / empty cost → true.
- * Does not mutate state.
- */
+/** Forge is not part of this match. */
 export function canAffordForge(
   _state: GameState,
   _playerId: PlayerId,
   _definition: CardDefinition,
 ): boolean {
-  return true;
+  return false;
 }
 
 /**
@@ -263,7 +242,7 @@ export function attackDamageBonus(
   const creature = state.creatures[creatureId];
   if (creature === undefined) return 0;
 
-  let bonus = whileShowingTotals(state, creature.ownerId).empower;
+  let bonus = 0;
   const addFromAbilities = (
     abilities: readonly { type: string; amount?: number; attackKinds?: readonly ("basic" | "special")[]; bearerRelation?: "self" | "left-ally" }[],
     bearerId: CreatureId,

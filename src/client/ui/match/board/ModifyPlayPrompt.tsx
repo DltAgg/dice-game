@@ -1,13 +1,9 @@
 import type { GameState, ModifyPlayChoice } from "@server";
-import { ChooseShowingFaceModal } from "../modals/ChooseShowingFaceModal";
-import { isShowingFaceChoice } from "../modals/chooseShowingFace";
-import { ReplaceDieFaceModal } from "../modals/ReplaceDieFaceModal";
-import { isDieSlotReplacement } from "../modals/replaceDieFacePrompt";
 import { ModifyPlayBar } from "./ModifyPlayBar";
 
-/** Inline choices for most Modifies. A showing-face play asks for the die, then the face. */
+/** Inline choices for a Modify. Face rewrites choose a hand card, not a die. */
 export function ModifyPlayPrompt({
-  state,
+  state: _state,
   cardName,
   choices,
   onChoose,
@@ -19,28 +15,6 @@ export function ModifyPlayPrompt({
   onChoose: (choice: ModifyPlayChoice) => void;
   onCancel: () => void;
 }) {
-  if (isShowingFaceChoice(choices)) {
-    return (
-      <ChooseShowingFaceModal
-        state={state}
-        cardName={cardName}
-        choices={choices}
-        onChoose={onChoose}
-        onCancel={onCancel}
-      />
-    );
-  }
-  if (isDieSlotReplacement(choices)) {
-    return (
-      <ReplaceDieFaceModal
-        state={state}
-        cardName={cardName}
-        choices={choices}
-        onChoose={onChoose}
-        onCancel={onCancel}
-      />
-    );
-  }
   return (
     <ModifyPlayBar cardName={cardName} choices={choices} onChoose={onChoose} onCancel={onCancel} />
   );

@@ -1,7 +1,7 @@
 import { ATTRIBUTES, type Attribute } from "../../model/attributes.js";
 import type { CardDefinition } from "../../model/cards.js";
 import type { CreatureDefinition } from "../../model/creatures.js";
-import type { FaceCardDefinition, StartingDiceLayout } from "../../model/dice.js";
+import type { FaceCardDefinition } from "../../model/faceCards.js";
 import type { CardId, CreatureDefinitionId, FaceCardId } from "../../model/ids.js";
 import {
   asTestAttackId,
@@ -50,17 +50,6 @@ export const TEST_FACE_DECK: readonly FaceCardId[] = [
   TEST_SYNTHETIC_LUMINAR_C,
 ];
 
-const openingDie = (): StartingDiceLayout[number] => [
-  testNaturalFaceId("mechanical"),
-  testNaturalFaceId("mechanical"),
-  testNaturalFaceId("luminar"),
-  testNaturalFaceId("luminar"),
-  testNaturalFaceId("martial"),
-  TEST_SHIELD_FACE_ID,
-];
-
-export const TEST_STARTING_DICE: StartingDiceLayout = [openingDie(), openingDie()];
-
 const DECK_FILLER_COUNT = 14;
 
 export const TEST_DECK_FILLER_IDS: readonly CardId[] = Array.from(
@@ -75,16 +64,14 @@ function identityNatural(attribute: Attribute): FaceCardDefinition {
     id: testNaturalFaceId(attribute),
     name: attribute,
     rulesText: "",
-    pips: { [attribute]: 1 },
   });
 }
 
-function namedSynthetic(id: FaceCardId, symbol: Attribute, name: string): FaceCardDefinition {
+function namedSynthetic(id: FaceCardId, _symbol: Attribute, name: string): FaceCardDefinition {
   return testFace({
     id,
     name,
     rulesText: name,
-    pips: { [symbol]: 1 },
   });
 }
 
@@ -95,6 +82,10 @@ function fillerCard(id: CardId, index: number): CardDefinition {
     playCost: { mechanical: 2 },
     type: "modify",
     effect: { effects: [{ type: "draw-cards", amount: 1 }] },
+    hitStrength: "light",
+    hitType: "punch",
+    sequenceRole: "starter",
+    faceCardId: testNaturalFaceId("mechanical"),
   });
 }
 

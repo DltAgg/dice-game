@@ -4,10 +4,7 @@ import {
   CREATURES,
   FACE_CARDS,
   PROTOTYPE_DECK,
-  PROTOTYPE_FACE_DECK,
   PROTOTYPE_SQUAD,
-  PROTOTYPE_STARTING_DICE,
-  advance,
   asPlayerId,
   createMatch,
   rulesConfigForLoadout,
@@ -28,27 +25,22 @@ function buildSampleTurn(): GameState {
   const start = createMatch({
     matchId: "browser-smoke",
     seed: Date.now() % 100_000,
-    config: rulesConfigForLoadout(PROTOTYPE_STARTING_DICE.length),
+    config: rulesConfigForLoadout(),
     players: [
       {
         id: P1,
         squad: PROTOTYPE_SQUAD,
         deck: PROTOTYPE_DECK,
-        faceDeck: PROTOTYPE_FACE_DECK,
-        startingDice: PROTOTYPE_STARTING_DICE,
       },
       {
         id: P2,
         squad: PROTOTYPE_SQUAD,
         deck: PROTOTYPE_DECK,
-        faceDeck: PROTOTYPE_FACE_DECK,
-        startingDice: PROTOTYPE_STARTING_DICE,
       },
     ],
   });
 
-  const rolled = advance(start, { type: "ROLL_DICE", playerId: P1 });
-  return rolled.ok ? rolled.state : start;
+  return start;
 }
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -77,7 +69,7 @@ export function EngineStatus() {
         </p>
         <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[var(--ink-muted)]">
           Headless engine plus the English creature and tactic card layouts from Figma.
-          Absorb or resolve — forge or play. The match board arrives later.
+          Play a card for its effect, or use a card as a hit or Technique input. The match board arrives later.
         </p>
       </header>
 
@@ -87,7 +79,6 @@ export function EngineStatus() {
         </h2>
         <div className="mt-2">
           <Row label="Face card definitions" value={String(Object.keys(FACE_CARDS).length)} />
-          <Row label="Face pool (p1)" value={String(state.players[P1]?.facePool.length ?? 0)} />
           <Row label="Creature definitions" value={String(Object.keys(CREATURES).length)} />
           <Row label="Tactic card definitions" value={String(Object.keys(CARDS).length)} />
         </div>
@@ -100,7 +91,7 @@ export function EngineStatus() {
         <div className="mt-2">
           <Row label="Phase" value={state.phase} />
           <Row label="Turn" value={String(state.turn)} />
-          <Row label="Symbols rolled" value={rolledSymbols || "none"} />
+          <Row label="Pool symbols" value={rolledSymbols || "none"} />
           <Row label="Hand size (p1)" value={String(handSize)} />
           <Row
             label="Squad p1"

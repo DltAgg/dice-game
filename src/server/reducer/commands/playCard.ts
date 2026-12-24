@@ -12,7 +12,7 @@ import type {
 import { isReactionCard, lifecycleOf } from "../../rules/cards.js";
 import { behaviorPlayError } from "../../rules/cardBehavior.js";
 import { cardRestrictionError } from "../../rules/fighters.js";
-import { playEffectsRefusal } from "../../rules/reforge.js";
+import { playEffectsRefusal } from "../../rules/effectMode.js";
 import {
   chainAttackTargetId,
   buildEffectLink,
@@ -34,8 +34,8 @@ import { moveCard, overloadFitsFace } from "../zones.js";
 
 /**
  * The effect region — Instant resolve, Equipment / Overload attach, or Ritual
- * place. A card with none of those modelled regions can still be forged, so
- * refusing it here is what stops an unimplemented subtype resolving to nothing.
+ * place. A card with none of those modelled regions and no Modify subject is
+ * refused, so an unimplemented subtype does not resolve to nothing.
  */
 export function playCard(
   draft: Draft,
@@ -48,6 +48,7 @@ export function playCard(
     readonly dieId?: DieId | null;
     readonly slotIndex?: number | null;
     readonly techniqueId?: string | null;
+    readonly rewriteCardInstanceId?: CardInstanceId | null;
   } = {},
 ): GameError | null {
   const inReactionWindow = draft.pendingDecision?.type === "reaction-priority";
@@ -73,6 +74,7 @@ export function playCard(
     faceCardId: declaredFaceCardId,
     techniqueId: options.techniqueId ?? null,
     targetCreatureId: declaredTargetCreatureId,
+    rewriteCardInstanceId: options.rewriteCardInstanceId ?? null,
   });
   if (behaviorError !== null) return behaviorError;
 
@@ -214,6 +216,7 @@ export function playCard(
             slotIndex: options.slotIndex ?? null,
             faceCardId: declaredFaceCardId,
             techniqueId: options.techniqueId ?? null,
+            rewriteCardInstanceId: options.rewriteCardInstanceId ?? null,
           },
         }
       : baseLink,

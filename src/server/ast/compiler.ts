@@ -232,14 +232,6 @@ export class AstCompiler {
         };
       case "look-top-deck":
         return { op: "look-top-deck", amount: amount(effect.amount) };
-      case "optional-reroll-die":
-        return {
-          op: "optional-reroll-die",
-          ...(effect.oncePerTurn === true ? { oncePerTurn: true } : {}),
-          ...(effect.sameFaceAllyDamage !== undefined
-            ? { sameFaceAllyDamage: effect.sameFaceAllyDamage }
-            : {}),
-        };
       case "remove-toxin-deal-damage":
         return {
           op: "remove-toxin-deal-damage",
@@ -270,8 +262,6 @@ export class AstCompiler {
           kind: "has-other-symbol",
           ...(when.symbol !== undefined ? { symbol: when.symbol } : {}),
         };
-      case "this-die-attribute-count":
-        return { kind: "this-die-attribute-count", atLeast: when.atLeast };
       default:
         return { kind: when.type };
     }

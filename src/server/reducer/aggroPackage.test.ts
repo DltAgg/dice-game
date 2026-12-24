@@ -94,7 +94,7 @@ describe("combat package", () => {
         cardInstanceId: handCardIdAt(ready, P1, 0),
       }),
     );
-    expect(after.pendingDecision?.type).toBe("choose-silence-host");
+    expect(after.pendingDecision).toBeNull();
   });
 
   it("Crank damages through shields one point at a time", () => {

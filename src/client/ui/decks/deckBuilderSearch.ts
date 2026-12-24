@@ -1,15 +1,16 @@
-import type {
-  CardDefinition,
-  CardId,
-  CardType,
-  FaceCardDefinition,
-  FaceCardId,
-} from "@server";
+import type { CardDefinition, CardType, CombatRole } from "@server";
 
-/** Main hand-deck kinds from `CardType`, plus Faces (separate catalogue). */
+/** Main hand-deck kinds from `CardType`. */
 export const CARD_TYPE_FILTERS = ["modify", "response"] as const satisfies readonly CardType[];
 
-export type CatalogueFilter = "all" | CardType | "faces";
+/** Printed clash roles used as catalogue filters. */
+export const COMBAT_ROLE_FILTERS = [
+  "attack",
+  "defense",
+  "throw",
+] as const satisfies readonly CombatRole[];
+
+export type CatalogueFilter = "all" | CardType | CombatRole;
 
 export const CATALOGUE_FILTERS: readonly {
   readonly id: CatalogueFilter;
@@ -20,15 +21,25 @@ export const CATALOGUE_FILTERS: readonly {
     id,
     label: id.charAt(0).toUpperCase() + id.slice(1),
   })),
-  { id: "faces", label: "Faces" },
+  ...COMBAT_ROLE_FILTERS.map((id) => ({
+    id,
+    label: id.charAt(0).toUpperCase() + id.slice(1),
+  })),
 ];
-
-export type PreviewTarget =
-  | { readonly kind: "tactic"; readonly id: CardId }
-  | { readonly kind: "face"; readonly id: FaceCardId };
 
 export function normalizeQuery(raw: string): string {
   return raw.trim().toLowerCase();
+}
+
+function isCombatRoleFilter(filter: CatalogueFilter): filter is CombatRole {
+  return filter === "attack" || filter === "defense" || filter === "throw";
+}
+
+/** Hand-deck cards for the active catalogue tab. */
+export function matchesCatalogueFilter(card: CardDefinition, filter: CatalogueFilter): boolean {
+  if (filter === "all") return true;
+  if (isCombatRoleFilter(filter)) return card.combatRole === filter;
+  return card.type === filter;
 }
 
 /** Full-text match over hand-deck catalogue fields. */
@@ -38,6 +49,7 @@ export function matchesCardQuery(card: CardDefinition, query: string): boolean {
     card.name,
     card.id,
     card.type,
+    card.combatRole ?? "",
     ...card.subtypes,
     card.rulesText,
   ]
@@ -46,22 +58,11 @@ export function matchesCardQuery(card: CardDefinition, query: string): boolean {
   return haystack.includes(query);
 }
 
-/** Full-text match over face catalogue fields. */
-export function matchesFaceQuery(face: FaceCardDefinition, query: string): boolean {
-  if (query.length === 0) return true;
-  const haystack = [
-    face.name,
-    face.id,
-    face.rulesText,
-  ]
-    .join(" ")
-    .toLowerCase();
-  return haystack.includes(query);
-}
-
 export function catalogueSearchLabel(filter: CatalogueFilter): string {
   if (filter === "all") return "Search all cards…";
-  if (filter === "faces") return "Search faces…";
   if (filter === "modify") return "Search modifies…";
-  return "Search responses…";
+  if (filter === "response") return "Search responses…";
+  if (filter === "attack") return "Search attacks…";
+  if (filter === "defense") return "Search defenses…";
+  return "Search throws…";
 }

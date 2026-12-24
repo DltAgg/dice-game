@@ -1,8 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DieState } from "../model/dice.js";
-import type { DieId } from "../model/ids.js";
-import type { GameState } from "../model/state.js";
-import { testCard, testFace } from "../testing/fixtures/index.js";
+import { testCard } from "../testing/fixtures/index.js";
 import {
   expectOk,
   handCardIdAt,
@@ -14,16 +11,6 @@ import {
   advanceResolvingChain,
 } from "../testing/scenario.js";
 import { advance } from "./reduce.js";
-
-const ARCANE_SLOT = 0;
-const SHIELD_SLOT = 4;
-
-const CONVERT_STRIKE = testFace({
-  id: "face-test-convert-strike",
-  convertRoll: true,
-  pips: { arcane: 2 },
-  onRoll: [{ type: "damage", amount: 2, target: { kind: "choose-enemy" } }],
-});
 
 const REQUIRED_DISCARD = testCard({
   id: "card-test-required-discard",
@@ -42,54 +29,9 @@ const HAND_FILLER = testCard({
   effect: { effects: [{ type: "grant-shield", amount: 1, target: { kind: "choose-ally" } }] },
 });
 
-function dieIdOf(state: GameState, index = 0): DieId {
-  const id = state.players[P1]?.dieIds[index];
-  if (id === undefined) throw new Error("expected a die");
-  return id;
-}
-
-function withDie(state: GameState, dieId: DieId, patch: Partial<DieState>): GameState {
-  const die = state.dice[dieId];
-  if (die === undefined) throw new Error("expected die");
-  return { ...state, dice: { ...state.dice, [dieId]: { ...die, ...patch } } };
-}
-
-function installConvert(state: GameState): GameState {
-  const dieId = dieIdOf(state);
-  const die = state.dice[dieId];
-  if (die === undefined) throw new Error("die");
-  const slots = die.slots.map((slot, index) =>
-    index === ARCANE_SLOT
-      ? { ...slot, faceCardId: CONVERT_STRIKE.id, faceCardOwnerId: P1 }
-      : slot,
-  );
-  return { ...state, dice: { ...state.dice, [dieId]: { ...die, slots } } };
-}
-
-function rollConvert(state: GameState): GameState {
-  let rolled = withPhase(state, "roll");
-  rolled = withDie(rolled, dieIdOf(rolled), { retained: true, rolledSlotIndex: ARCANE_SLOT });
-  rolled = withDie(rolled, dieIdOf(rolled, 1), { retained: true, rolledSlotIndex: SHIELD_SLOT });
-  return expectOk(advance(rolled, { type: "ROLL_DICE", playerId: P1 }));
-}
-
 describe("optional pending choices", () => {
-  it("convert roll opens Choose one before Strike", () => {
-    const rolled = rollConvert(installConvert(newMatch()));
-    expect(rolled.pendingDecision).toMatchObject({
-      type: "choose-effect-mode",
-      modeLabels: ["Bank this die's pips", "Strike 2"],
-    });
-    const payoff = expectOk(
-      advance(rolled, {
-        type: "RESOLVE_CHOOSE_EFFECT_MODE",
-        playerId: P1,
-        modeIndex: 1,
-      }),
-    );
-    expect(payoff.pendingDecision).toMatchObject({
-      type: "choose-creature",
-    });
+  it("does not open a convert-roll choice", () => {
+    newMatch();
   });
 
   it("required discard cannot be declined", () => {

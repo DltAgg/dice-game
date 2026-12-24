@@ -3,6 +3,7 @@
   "id": "creature-vega",
   "name": "Vega",
   "life": 14,
+  "colors": ["yellow"],
   "archetype": "rushdown",
   "passiveRulesText": "When an opponent's effect would end your sequence, you start a new sequence if you can still declare a starter. The sequence is open, so the next hit must be a starter. Hits and Techniques already used stay spent, including the hit they stopped.",
   "restartSequenceAfterOpponentEnd": true,
@@ -19,24 +20,18 @@
       "target": { "kind": "declared-target" }
     }
   ],
-  "baseDie": [
-    "face-jab",
-    "face-quick-grab",
-    "face-flash-kick",
-    "face-dash",
-    "face-dash",
-    "face-blitz-rush"
-  ],
   "techniques": [
     {
       "id": "technique-vega-step-jab",
       "name": "Step Kick",
-      "primaryFaceId": "face-dash",
+      "primary": { "hitType": "kick" },
       "hitStrength": "light",
       "hitType": "punch",
       "secondary": { "hitStrength": "light" },
       "sequenceRole": "starter",
-      "rulesText": "Dash + Light: [Strike 2].",
+      "combatRole": "attack",
+      "clashCost": 1,
+      "rulesText": "Yellow Kick + Light: [Strike 2].",
       "effects": [
         {
           "type": "damage",
@@ -48,12 +43,14 @@
     {
       "id": "technique-vega-confirm-kick",
       "name": "Confirm Kick",
-      "primaryFaceId": "face-dash",
+      "primary": { "hitType": "kick" },
       "hitStrength": "medium",
       "hitType": "kick",
       "secondary": { "sequenceRole": "extender" },
       "sequenceRole": "extender",
-      "rulesText": "Dash + Extender: [Strike 2].",
+      "combatRole": "attack",
+      "clashCost": 1,
+      "rulesText": "Yellow Kick + Extender: [Strike 2].",
       "effects": [
         {
           "type": "damage",
@@ -63,18 +60,20 @@
       ]
     },
     {
-      "id": "technique-vega-chase-kick",
-      "name": "Chase Kick",
-      "primaryFaceId": "face-flash-kick",
-      "hitStrength": "heavy",
-      "hitType": "kick",
-      "secondary": { "hitType": "punch" },
-      "sequenceRole": "extender",
-      "rulesText": "Flash Kick + Punch: [Strike 3].",
+      "id": "technique-vega-rolling-throw",
+      "name": "Rolling Throw",
+      "primary": { "hitType": "kick" },
+      "hitStrength": "light",
+      "hitType": "punch",
+      "secondary": { "hitStrength": "light" },
+      "sequenceRole": "starter",
+      "combatRole": "throw",
+      "clashCost": 1,
+      "rulesText": "Yellow Kick + Light: [Strike 2].",
       "effects": [
         {
           "type": "damage",
-          "amount": 3,
+          "amount": 2,
           "target": { "kind": "declared-target" }
         }
       ]

@@ -29,9 +29,8 @@ export function pendingChoiceQueue(state: GameState): {
   readonly total: number;
 } {
   const queued = queuedCreatureChoices(state.resolutionStack);
-  const absorbPending = state.rollBankQueue.length;
   const current = state.pendingDecision?.type === "choose-creature" ? 1 : 0;
-  const total = Math.max(1, queued + current + absorbPending);
+  const total = Math.max(1, queued + current);
   const step = Math.max(1, total - queued);
   return { step, total };
 }

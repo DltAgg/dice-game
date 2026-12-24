@@ -2,14 +2,14 @@ import { getCard } from "../content/cards.js";
 import type { CardDefinition, ExGate } from "../model/cards.js";
 import type { CreatureState } from "../model/creatures.js";
 import type { GameError } from "../model/errors.js";
-import type { CreatureDefinitionId, DieId, PlayerId } from "../model/ids.js";
+import type { CreatureDefinitionId, PlayerId } from "../model/ids.js";
 import type { ChainLink } from "../model/state.js";
 import type { RNG } from "../rng/rng.js";
 import { combatStrikeBonus } from "../rules/fighterStrikeBonus.js";
-import { dieForCreature, fighterAttackBanned } from "../rules/fighters.js";
+import { fighterAttackBanned } from "../rules/fighters.js";
 import { patchCreature, type Draft } from "./draft.js";
 import { drainResolution, pushEffect } from "./resolution.js";
-import { rollOneDie } from "./commands/rollDice.js";
+import { drawCards } from "./zones.js";
 
 /** An EX card is a Modify whose subtypes include `ex`. Spec `035`. */
 export function isExCard(definition: CardDefinition): boolean {
@@ -93,7 +93,7 @@ export function linkIsExCard(draft: Draft, link: ChainLink): boolean {
  * EX body. The replaced combat-action is still on the chain. A missing or
  * negated attack does nothing: Meter already spent stays spent.
  */
-export function conductEx(draft: Draft, link: ChainLink, rng: RNG): void {
+export function conductEx(draft: Draft, link: ChainLink, _rng: RNG): void {
   if (link.cardInstanceId === null) return;
   const card = draft.cards[link.cardInstanceId];
   if (card === undefined) return;
@@ -120,8 +120,8 @@ export function conductEx(draft: Draft, link: ChainLink, rng: RNG): void {
   if (strike > 0) dealChainStrike(draft, attack, link.controllerId, withBonus(strike));
   if (draft.pendingDecision !== null) return;
 
-  const bonusHits = rollExDice(draft, link.controllerId, definition, rng);
-  const per = definition.exReroll?.strikePer ?? 0;
+  const bonusHits = drawExCards(draft, link.controllerId, definition);
+  const per = definition.exDrawStrike?.amount ?? 0;
   if (per > 0) {
     for (let hit = 0; hit < bonusHits; hit += 1) {
       dealChainStrike(draft, attack, link.controllerId, withBonus(per));
@@ -171,45 +171,21 @@ function dealChainStrike(
   drainResolution(draft);
 }
 
-/**
- * Returns how many reroll results matched `strikePerFaceId`. A stunned die
- * contributes nothing and keeps its showing face. `times` is sequential.
- */
-function rollExDice(
-  draft: Draft,
-  playerId: PlayerId,
-  definition: CardDefinition,
-  rng: RNG,
-): number {
-  const reroll = definition.exReroll;
-  if (reroll === undefined || reroll.times <= 0) return 0;
-  const ids = diceToReroll(draft, playerId, definition);
+/** Draw cards for an EX body. Returns how many newly drawn cards print Grab. */
+function drawExCards(draft: Draft, playerId: PlayerId, definition: CardDefinition): number {
+  const draws = definition.exDraw ?? 0;
+  if (draws <= 0) return 0;
+  const before = new Set(draft.players[playerId]?.hand ?? []);
+  drawCards(draft, playerId, draws);
+  const strike = definition.exDrawStrike;
+  if (strike === undefined || strike.grab !== true) return 0;
   let hits = 0;
-  for (let time = 0; time < reroll.times; time += 1) {
-    for (const dieId of ids) {
-      const die = draft.dice[dieId];
-      if (die === undefined) continue;
-      const entry = rollOneDie(draft, die, rng, true);
-      if (
-        reroll.strikePerFaceId !== undefined &&
-        entry !== undefined &&
-        entry.faceCardId === reroll.strikePerFaceId
-      ) {
-        hits += 1;
-      }
-    }
+  for (const cardInstanceId of draft.players[playerId]?.hand ?? []) {
+    if (before.has(cardInstanceId)) continue;
+    const card = draft.cards[cardInstanceId];
+    if (card !== undefined && getCard(card.cardId)?.grab === true) hits += 1;
   }
   return hits;
-}
-
-function diceToReroll(draft: Draft, playerId: PlayerId, definition: CardDefinition): readonly DieId[] {
-  const reroll = definition.exReroll;
-  if (reroll === undefined) return [];
-  if (reroll.scope === "controller") return draft.players[playerId]?.dieIds ?? [];
-  const living = squadCreature(draft, playerId, definition.fighterRestriction, true);
-  if (living === undefined) return [];
-  const die = dieForCreature(draft, living.id);
-  return die === undefined ? [] : [die.id];
 }
 
 function squadCreature(

@@ -18,8 +18,6 @@ const turn = (over: Partial<TurnRecord>): TurnRecord => ({
   attacksDeclared: 0,
   cardsPlayed: 0,
   cardsDrawn: 1,
-  forges: 0,
-  cardsForged: 0,
   absorbs: 0,
   ritualActivations: 0,
   creaturesDefeated: 0,

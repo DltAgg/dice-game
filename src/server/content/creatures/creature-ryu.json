@@ -3,6 +3,7 @@
   "id": "creature-ryu",
   "name": "Ryu",
   "life": 12,
+  "colors": ["blue"],
   "archetype": "zoner",
   "passiveRulesText": "· Starter attacks deal half damage to Ryu.\n· Grappler fighters need to use 2 starters, the 1st Starter attack does not hit, to enter combo against Ryu.",
   "halveStarterDamage": true,
@@ -20,24 +21,18 @@
       "target": { "kind": "declared-target" }
     }
   ],
-  "baseDie": [
-    "face-projectile",
-    "face-projectile",
-    "face-focus",
-    "face-focus",
-    "face-crescent",
-    "face-forward-rush"
-  ],
   "techniques": [
     {
       "id": "technique-ryu-check-fire",
       "name": "Check Focus",
-      "primaryFaceId": "face-focus",
+      "primary": { "hitType": "punch" },
       "hitStrength": "light",
       "hitType": "punch",
       "secondary": { "sequenceRole": "extender" },
       "sequenceRole": "starter",
-      "rulesText": "Focus + Extender: [Strike 2].",
+      "combatRole": "attack",
+      "clashCost": 1,
+      "rulesText": "Blue Punch + Extender: [Strike 2].",
       "effects": [
         {
           "type": "damage",
@@ -47,35 +42,39 @@
       ]
     },
     {
-      "id": "technique-ryu-focused-shot",
-      "name": "Focused Shot",
-      "primaryFaceId": "face-projectile",
-      "hitStrength": "medium",
+      "id": "technique-ryu-charged-shot",
+      "name": "Charged Shot",
+      "primary": { "hitType": "punch" },
+      "hitStrength": "heavy",
       "hitType": "punch",
-      "secondary": { "hitType": "punch" },
-      "sequenceRole": "extender",
-      "rulesText": "Projectile + Punch: [Strike 3].",
+      "secondary": { "hitType": "kick" },
+      "sequenceRole": "finisher",
+      "combatRole": "attack",
+      "clashCost": 2,
+      "rulesText": "Blue Punch + Kick: [Strike 4].",
       "effects": [
         {
           "type": "damage",
-          "amount": 3,
+          "amount": 4,
           "target": { "kind": "declared-target" }
         }
       ]
     },
     {
-      "id": "technique-ryu-charged-shot",
-      "name": "Charged Shot",
-      "primaryFaceId": "face-projectile",
-      "hitStrength": "heavy",
+      "id": "technique-ryu-close-throw",
+      "name": "Close Throw",
+      "primary": { "hitType": "punch" },
+      "hitStrength": "light",
       "hitType": "punch",
-      "secondary": { "hitType": "kick" },
-      "sequenceRole": "finisher",
-      "rulesText": "Projectile + Kick: [Strike 4].",
+      "secondary": { "hitStrength": "light" },
+      "sequenceRole": "starter",
+      "combatRole": "throw",
+      "clashCost": 1,
+      "rulesText": "Blue Punch + Light: [Strike 2].",
       "effects": [
         {
           "type": "damage",
-          "amount": 4,
+          "amount": 2,
           "target": { "kind": "declared-target" }
         }
       ]

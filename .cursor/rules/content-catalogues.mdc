@@ -35,7 +35,7 @@ Rules:
   `face-<move>` only. No `natural`, `synthetic`, or `untyped` token. No
   Fighter name in the id or filename. The player-facing `name` stays the
   move name and also does not include the Fighter. No Shield resource. No
-  deckbuilding dice. `baseDie` on the Fighter is the die a match starts from.
+  deckbuilding with dice. Face identity is card data, not a rolled die.
 - `fighterRestriction` is a play check, not a deck ban. One deck and one hand
   per player. Tag is an operation. Assist is Fighter-owned.
 - Lifecycle is `one-shot` or `persistent`. Meter is exceptional

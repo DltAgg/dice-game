@@ -6,7 +6,6 @@ import type {
   AttackId,
   CardInstanceId,
   CreatureId,
-  DieId,
   FaceCardId,
   PlayerId,
   SymbolInstanceId,
@@ -15,18 +14,13 @@ import type { DualKindAttribute } from "../../model/attributes.js";
 import type { SymbolRequirement, SymbolType } from "../../model/symbols.js";
 import type { RNG } from "../../rng/rng.js";
 import { replayableGraveyardTactics, searchableInGraveyard } from "../../rules/cards.js";
-import { livingCreaturesOf, opponentOf } from "../../rules/creatures.js";
-import { diceOf } from "../../rules/dice.js";
-import { eligibleFacesForForge, slotCannotBeReplacedByForge } from "../../rules/faces.js";
-import { creatureMatchesFilter, legalDiceForFilter, legalDieSlotsForFilter } from "../../rules/targets.js";
+import { livingCreaturesOf } from "../../rules/creatures.js";
+import { creatureMatchesFilter } from "../../rules/targets.js";
 import { attack } from "../commands/attack.js";
-import { installFacesOnDie } from "../commands/forge.js";
 import { resumeAfterEffectPause } from "../commands/priority.js";
 import { emit, patchPlayer, type Draft } from "../draft.js";
 import {
   applyDeferredEffect,
-  applyDieSlotChoice,
-  applyOptionalOverchargeAccept,
   applyPoolSymbolWildcard,
   createSymbol,
   dealDamage,
@@ -34,7 +28,6 @@ import {
 } from "../resolution.js";
 import {
   destroyEquipment,
-  destroyOverload,
   discardSpecificCards,
   moveCard,
   searchableDeckCards,
@@ -319,87 +312,6 @@ export function resolveChooseAttributeTokens(
   return resumeAfterEffectPause(draft);
 }
 
-/**
- * Completes a pending forge-from-effect. The controller names one legal die,
- * the pending number of slots, and one eligible face card.
- */
-export function resolveForgeFaces(
-  draft: Draft,
-  playerId: PlayerId,
-  dieId: DieId,
-  slotIndexes: readonly number[],
-  faceCardId: FaceCardId,
-): GameError | null {
-  const pending = draft.pendingDecision;
-  if (pending === null || pending.type !== "forge-faces") return "INVALID_PHASE";
-  if (pending.controllerId !== playerId) return "PENDING_DECISION";
-
-  const unique = new Set(slotIndexes);
-  if (unique.size !== slotIndexes.length || slotIndexes.length !== pending.faces) {
-    return "WRONG_FACE_COUNT";
-  }
-
-  const die = draft.dice[dieId];
-  if (die === undefined) return "UNKNOWN_ENTITY";
-
-  const ownerId = pending.target === "own-die" ? playerId : opponentOf(draft, playerId);
-  if (die.ownerId !== ownerId) return "INVALID_TARGET";
-  if (slotIndexes.some((index) => die.slots[index] === undefined)) return "INVALID_FACE";
-  if (
-    slotIndexes.some((index) => {
-      const slot = die.slots[index];
-      return slot !== undefined && slotCannotBeReplacedByForge(slot);
-    })
-  ) {
-    return "INVALID_FACE";
-  }
-
-  const eligible = eligibleFacesForForge(draft, playerId);
-  if (!eligible.includes(faceCardId)) return "FACE_NOT_AVAILABLE";
-
-  const installed = installFacesOnDie(draft, playerId, dieId, slotIndexes, faceCardId, null);
-  if (installed !== null) return installed;
-
-  draft.pendingDecision = null;
-  emit(draft, {
-    type: "forge-faces-resolved",
-    playerId,
-    dieId,
-    slotIndexes: [...slotIndexes],
-    faceCardId,
-  });
-  return resumeAfterEffectPause(draft);
-}
-
-/**
- * Completes a pending replace-synthetic-face (Reforge / Cross forge).
- */
-export { resolveReplaceSyntheticFace } from "./replaceSyntheticFace.js";
-
-export function resolveChooseDie(
-  draft: Draft,
-  playerId: PlayerId,
-  dieId: DieId | null,
-): GameError | null {
-  const pending = draft.pendingDecision;
-  if (pending === null || pending.type !== "choose-die") return "INVALID_PHASE";
-  if (pending.controllerId !== playerId) return "PENDING_DECISION";
-
-  if (dieId === null) {
-    if (pending.optional !== true) return "INVALID_CHOICE";
-    draft.pendingDecision = null;
-    return resumeAfterEffectPause(draft);
-  }
-
-  if (!legalDiceForFilter(draft, playerId, pending.filter).includes(dieId)) {
-    return "INVALID_CHOICE";
-  }
-
-  draft.pendingDecision = null;
-  applyDeferredEffect(draft, { ...pending.deferred, sourceDieId: dieId });
-  return resumeAfterEffectPause(draft);
-}
-
 export function resolveConvertSymbols(
   draft: Draft,
   playerId: PlayerId,
@@ -548,83 +460,13 @@ export function resolveDarkPact(
 }
 
 export function resolveMindControl(
-  draft: Draft,
-  playerId: PlayerId,
-  mode: "strip-one-face" | "strip-one-each",
-  faceCardIds: readonly FaceCardId[],
-  overloadInstanceIds: readonly CardInstanceId[] | undefined,
+  _draft: Draft,
+  _playerId: PlayerId,
+  _mode: "strip-one-face" | "strip-one-each",
+  _faceCardIds: readonly FaceCardId[],
+  _overloadInstanceIds: readonly CardInstanceId[] | undefined,
 ): GameError | null {
-  const pending = draft.pendingDecision;
-  if (pending === null || pending.type !== "mind-control") return "INVALID_PHASE";
-  if (pending.controllerId !== playerId) return "PENDING_DECISION";
-
-  const unique = [...new Set(faceCardIds)];
-  const legal = opposingOverloadedFaceIds(draft, playerId);
-  for (const faceCardId of unique) {
-    if (!legal.includes(faceCardId)) return "INVALID_CHOICE";
-  }
-
-  if (mode === "strip-one-face") {
-    // Print: remove every Overload from 1 opposing face — no extra pick.
-    if (unique.length !== 1) return "INVALID_CHOICE";
-    const faceCardId = unique[0];
-    if (faceCardId === undefined) return "INVALID_CHOICE";
-    for (const overloadId of overloadsAttachedToFace(draft, faceCardId)) {
-      destroyOverload(draft, overloadId);
-    }
-  } else {
-    if (unique.length < 1 || unique.length > 2) return "INVALID_CHOICE";
-    const named = overloadInstanceIds;
-    if (named !== undefined) {
-      if (named.length !== unique.length) return "INVALID_CHOICE";
-      if (new Set(named).size !== named.length) return "INVALID_CHOICE";
-    }
-    const chosen: CardInstanceId[] = [];
-    for (const faceCardId of unique) {
-      const attached = overloadsAttachedToFace(draft, faceCardId);
-      if (attached.length === 0) return "INVALID_CHOICE";
-      let pick: CardInstanceId | undefined;
-      if (named !== undefined) {
-        pick = named.find((id) => attached.includes(id));
-        if (pick === undefined) return "INVALID_CHOICE";
-      } else if (attached.length === 1) {
-        pick = attached[0];
-      } else {
-        // Face has 2+ overloads: controller must name which instance.
-        return "INVALID_CHOICE";
-      }
-      if (pick === undefined) return "INVALID_CHOICE";
-      chosen.push(pick);
-    }
-    if (named !== undefined) {
-      for (const id of named) {
-        if (!chosen.includes(id)) return "INVALID_CHOICE";
-      }
-    }
-    for (const overloadId of chosen) {
-      destroyOverload(draft, overloadId);
-    }
-  }
-
-  draft.pendingDecision = null;
-  return resumeAfterEffectPause(draft);
-}
-
-function opposingOverloadedFaceIds(draft: Draft, controllerId: PlayerId): readonly FaceCardId[] {
-  const opponentId = opponentOf(draft, controllerId);
-  const ids = new Set<FaceCardId>();
-  for (const die of diceOf(draft, opponentId)) {
-    for (const slot of die.slots) {
-      if (overloadsAttachedToFace(draft, slot.faceCardId).length > 0) ids.add(slot.faceCardId);
-    }
-  }
-  return [...ids];
-}
-
-function overloadsAttachedToFace(draft: Draft, faceCardId: FaceCardId): readonly CardInstanceId[] {
-  return Object.values(draft.cards)
-    .filter((card) => card.zone === "overload" && card.attachedToFaceCardId === faceCardId)
-    .map((card) => card.id);
+  return "INVALID_PHASE";
 }
 
 export function resolveSplitDamage(
@@ -691,39 +533,6 @@ function isLegalSplitTarget(
   return true;
 }
 
-export function resolveChooseDieSlot(
-  draft: Draft,
-  playerId: PlayerId,
-  dieId: DieId | null,
-  slotIndex: number | null,
-): GameError | null {
-  const pending = draft.pendingDecision;
-  if (pending === null || pending.type !== "choose-die-slot") return "INVALID_PHASE";
-  if (pending.controllerId !== playerId) return "PENDING_DECISION";
-
-  if (dieId === null || slotIndex === null) {
-    if (pending.optional !== true) return "INVALID_CHOICE";
-    draft.pendingDecision = null;
-    return resumeAfterEffectPause(draft);
-  }
-
-  const legal = legalDieSlotsForFilter(draft, playerId, pending.filter, {
-    ...(pending.contextDieId !== undefined ? { contextDieId: pending.contextDieId } : {}),
-    ...(pending.excludedSlotIndex !== undefined
-      ? { excludedSlotIndex: pending.excludedSlotIndex }
-      : {}),
-  });
-  if (!legal.some((entry) => entry.dieId === dieId && entry.slotIndex === slotIndex)) {
-    return "INVALID_CHOICE";
-  }
-
-  const deferred = pending.deferred;
-  draft.pendingDecision = null;
-  const openedAnother = applyDieSlotChoice(draft, deferred, dieId, slotIndex);
-  if (openedAnother) return null;
-  return resumeAfterEffectPause(draft);
-}
-
 export function resolveChoosePoolSymbol(
   draft: Draft,
   playerId: PlayerId,
@@ -736,29 +545,6 @@ export function resolveChoosePoolSymbol(
 
   draft.pendingDecision = null;
   applyPoolSymbolWildcard(draft, playerId, symbolId);
-  return resumeAfterEffectPause(draft);
-}
-
-export function resolveOptionalOvercharge(
-  draft: Draft,
-  playerId: PlayerId,
-  accept: boolean,
-): GameError | null {
-  const pending = draft.pendingDecision;
-  if (pending === null || pending.type !== "optional-overcharge") return "INVALID_PHASE";
-  if (pending.controllerId !== playerId) return "PENDING_DECISION";
-
-  draft.pendingDecision = null;
-  if (accept) {
-    applyOptionalOverchargeAccept(
-      draft,
-      playerId,
-      pending.symbol,
-      pending.amount,
-      pending.dieId,
-      pending.slotIndex,
-    );
-  }
   return resumeAfterEffectPause(draft);
 }
 

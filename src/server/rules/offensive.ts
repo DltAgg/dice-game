@@ -9,9 +9,6 @@ import { canSpendMeter } from "./meter.js";
 /** Once-per-turn key set when Tag is declared. Combo reads this name. */
 export const TAG_TURN_KEY = "tag-this-turn";
 
-/** Once-per-turn key for the opening reroll (spec `030`). */
-export const TURN_REROLL_KEY = "turn-reroll";
-
 /**
  * No sequence (`open`) accepts a starter. A sequence in progress (`combo`)
  * accepts an extender or a finisher. `finished` accepts nothing. Those same
@@ -21,32 +18,6 @@ export function sequenceRoleFits(state: OffensiveStateName, role: SequenceRole):
   if (state === "open") return role === "starter";
   if (state === "combo") return role === "extender" || role === "finisher";
   return false;
-}
-
-/**
- * The one reroll is available in `roll` after the opening roll, until it is
- * spent. A pending decision closes it for that choice (spec `030`).
- */
-export function canRerollDice(state: GameState, playerId: PlayerId): boolean {
-  if (state.phase !== "roll") return false;
-  if (state.pendingDecision !== null) return false;
-  if (state.activePlayerId !== playerId) return false;
-  if (!state.rerollAvailable) return false;
-  const player = state.players[playerId];
-  if (player === undefined) return false;
-  return !player.spentOncePerTurnKeys.includes(TURN_REROLL_KEY);
-}
-
-/**
- * True once this roll phase's opening `ROLL_DICE` has happened.
- * `rerollAvailable` is that signal. The spent `turn-reroll` key covers the
- * same fact if a later action cleared the flag.
- */
-export function openingRollDone(state: GameState): boolean {
-  if (state.rerollAvailable) return true;
-  const player = state.players[state.activePlayerId];
-  if (player === undefined) return false;
-  return player.spentOncePerTurnKeys.includes(TURN_REROLL_KEY);
 }
 
 /** True when this sequence action was already declared or has resolved. */
@@ -75,8 +46,7 @@ export function tagInLocked(
 
 /**
  * Opening: your turn, no Chain, before any face, technique, assist, card,
- * attack, or sequence end. The opening roll and the one reroll leave
- * `actEngaged` false, so they do not close it.
+ * attack, or sequence end.
  * Closing: you are stopping a sequence you could still continue (`combo`,
  * and you are the Aggressor). Not the rest of the actions phase.
  * A Chain, a second Tag, or a Finisher already resolved this turn closes both.
@@ -121,7 +91,10 @@ function resolvedFinisherThisTurn(state: GameState, playerId: PlayerId): boolean
 }
 
 function isFinisherDeclaration(state: GameState, playerId: PlayerId, event: GameEvent): boolean {
-  if (event.type === "face-used" && event.playerId === playerId) {
+  if (
+    (event.type === "card-hit-used" || event.type === "face-used") &&
+    event.playerId === playerId
+  ) {
     return getFaceCard(event.faceCardId)?.sequenceRole === "finisher";
   }
   if (event.type === "technique-used" && event.playerId === playerId) {

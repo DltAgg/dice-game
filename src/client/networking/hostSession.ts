@@ -172,21 +172,17 @@ export class HostSession {
       this.state = createMatch({
         matchId: `online-${this.roomCode}`,
         seed: this.seed,
-        config: rulesConfigForLoadout(this.p1.loadout.startingDice.length),
+        config: rulesConfigForLoadout(),
         players: [
           {
             id: P1,
             squad: this.p1.loadout.squad,
             deck: this.p1.loadout.deck,
-            faceDeck: this.p1.loadout.faceDeck,
-            startingDice: this.p1.loadout.startingDice,
           },
           {
             id: P2,
             squad: this.p2.loadout.squad,
             deck: this.p2.loadout.deck,
-            faceDeck: this.p2.loadout.faceDeck,
-            startingDice: this.p2.loadout.startingDice,
           },
         ],
       });
@@ -381,7 +377,7 @@ export class HostSession {
 
     const check = validateLoadout(
       loadout,
-      rulesConfigForLoadout(loadout.startingDice.length),
+      rulesConfigForLoadout(),
     );
     if (!check.ok) {
       return fail(check.reason);

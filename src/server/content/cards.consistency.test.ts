@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardSubtype, CardType } from "../model/cards.js";
-import { meterPlayCost, playCostTotal } from "../rules/cards.js";
-import { ALL_CARDS } from "./cards.js";
+import { meterPlayCost } from "../rules/cards.js";
+import { ALL_CARDS, COVER, GUARD, getCard } from "./cards.js";
 
 /**
  * A card is Modify or Response. Equipment, overload, and ritual are regions
@@ -24,9 +24,8 @@ describe("card type ↔ region consistency", () => {
     expect(regions.length, `${card.name} has more than one play region`).toBeLessThanOrEqual(1);
   });
 
-  it.each(ALL_CARDS)("$name: forge names faces and a die", (card) => {
-    expect(card.forge.faces).toBeGreaterThan(0);
-    expect(card.forge.target === "own-die" || card.forge.target === "opponent-die").toBe(true);
+  it.each(ALL_CARDS)("$name: has no forge region", (card) => {
+    expect(card.forge).toBeUndefined();
   });
 
   it("lists every CardSubtype so new ones cannot be forgotten", () => {
@@ -62,13 +61,11 @@ describe("card type ↔ region consistency", () => {
     expect(card.rulesText).not.toMatch(/costs?\s+\d+\s+meter/i);
   });
 
-  it.each(ALL_CARDS)("$name: header forge faces follow the playCost curve", (card) => {
-    const cost = playCostTotal(card);
-    const expected =
-      cost >= 5 ? 4 : cost === 4 ? 3 : cost === 3 ? 2 : card.forge.faces;
-    expect(
-      card.forge.faces,
-      `${card.name} costs ${String(cost)} so forge.faces should be ${String(expected)}`,
-    ).toBe(expected);
+  it("prints Defense on Guard and Cover, and has no Counter card", () => {
+    expect(getCard(GUARD)?.combatRole).toBe("defense");
+    expect(getCard(COVER)?.combatRole).toBe("defense");
+    expect(ALL_CARDS.some((card) => card.id === "card-counter")).toBe(false);
+    expect(ALL_CARDS.some((card) => card.rulesText.includes("[Counter]"))).toBe(false);
   });
+
 });

@@ -1,12 +1,6 @@
-import {
-  openingRollDone,
-  TURN_PHASE_ORDER,
-  type GameState,
-  type TurnPhase,
-} from "@server";
+import { TURN_PHASE_ORDER, type GameState, type TurnPhase } from "@server";
 
 export const PHASE_LABELS: Record<TurnPhase, string> = {
-  roll: "Roll",
   actions: "Actions",
 };
 
@@ -25,19 +19,18 @@ export function PhaseBar({
   onEndTurn: () => void;
   onEndSequence: () => void;
 }) {
-  const currentIndex = TURN_PHASE_ORDER.indexOf(state.phase);
+  const phases = TURN_PHASE_ORDER;
+  const currentIndex = phases.indexOf(state.phase);
   const controlsLocked =
     !canAct || state.status === "finished" || state.pendingDecision !== null;
 
   return (
     <div className="flex flex-wrap items-center justify-center gap-3 rounded-lg border border-[var(--accent)]/30 bg-gradient-to-r from-stone-950 via-stone-900 to-stone-950 px-4 py-3 text-sm">
       <div className="flex flex-wrap items-center justify-center gap-1">
-        {TURN_PHASE_ORDER.map((phase, index) => {
+        {phases.map((phase, index) => {
           const isCurrent = index === currentIndex;
           const isPast = index < currentIndex;
-          const canLeaveRoll = state.phase === "roll" && openingRollDone(state);
-          const canJump =
-            !controlsLocked && !isPast && !isCurrent && (state.phase !== "roll" || canLeaveRoll);
+          const canJump = !controlsLocked && !isPast && !isCurrent;
           return (
             <button
               key={phase}
@@ -46,13 +39,9 @@ export function PhaseBar({
               aria-current={isCurrent ? "step" : undefined}
               title={
                 isCurrent
-                  ? phase === "roll"
-                    ? "Current phase: Roll — both players’ dice"
-                    : `Current phase: ${PHASE_LABELS[phase]}`
+                  ? `Current phase: ${PHASE_LABELS[phase]}`
                   : canJump
-                    ? state.phase === "roll"
-                      ? "Continue to actions"
-                      : `Skip to ${PHASE_LABELS[phase]}`
+                    ? `Skip to ${PHASE_LABELS[phase]}`
                     : PHASE_LABELS[phase]
               }
               className={

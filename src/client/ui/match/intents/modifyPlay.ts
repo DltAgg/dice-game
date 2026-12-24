@@ -37,5 +37,8 @@ export function playActionFromModifyChoice(
     ...(choice.targetCreatureId !== null
       ? { declaredTargetCreatureId: choice.targetCreatureId }
       : {}),
+    ...(choice.rewriteCardInstanceId !== null
+      ? { rewriteCardInstanceId: choice.rewriteCardInstanceId }
+      : {}),
   };
 }

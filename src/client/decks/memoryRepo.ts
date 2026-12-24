@@ -1,10 +1,6 @@
 import { nanoid } from "nanoid";
-import type { StartingDiceLayout } from "@server";
 import type { DeckRepository } from "./repository.js";
-import {
-  isBuiltinDeckId,
-  withBuiltinDecks,
-} from "./prototype.js";
+import { isBuiltinDeckId, withBuiltinDecks } from "./prototype.js";
 import { DECK_SCHEMA_VERSION, type SavedDeck } from "./types.js";
 
 /**
@@ -31,8 +27,6 @@ export function createMemoryDeckRepository(
         name: draft.name.trim() || "Untitled deck",
         squad: [...draft.squad],
         deck: [...draft.deck],
-        faceDeck: [...draft.faceDeck],
-        startingDice: draft.startingDice.map((die) => [...die]) as unknown as StartingDiceLayout,
         updatedAt: new Date().toISOString(),
       };
       decks = withBuiltinDecks([

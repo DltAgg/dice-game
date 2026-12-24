@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { advance, type GameAction } from "@server";
-import { TEST_PLAYABLE, TEST_SYNTHETIC_MECHANICAL_A } from "@server/testing/fixtures/index.js";
+import { TEST_PLAYABLE } from "@server/testing/fixtures/index.js";
 import {
   handCardIdAt,
   newMatch,
@@ -45,7 +45,7 @@ describe("applyObservation", () => {
     expect(recording.actions[0]?.reconstructed).toBe(true);
   });
 
-  it("records think time and action type on ROLL_DICE", () => {
+  it("records think time and action type on END_TURN", () => {
     const start = newMatch({ seed: 7 });
     let { recording } = applyObservation(
       null,
@@ -53,15 +53,15 @@ describe("applyObservation", () => {
       ctx(1_000),
     );
 
-    const action: GameAction = { type: "ROLL_DICE", playerId: P1 };
-    const rolled = advance(start, action);
-    expect(rolled.ok).toBe(true);
+    const action: GameAction = { type: "END_TURN", playerId: P1 };
+    const ended = advance(start, action);
+    expect(ended.ok).toBe(true);
 
     recording = applyObservation(
       recording,
       {
         prevState: start,
-        state: rolled.state,
+        state: ended.state,
         action,
         accepted: true,
         error: null,
@@ -70,12 +70,12 @@ describe("applyObservation", () => {
     ).recording;
 
     const sample = recording.actions[1];
-    expect(sample?.actionType).toBe("ROLL_DICE");
+    expect(sample?.actionType).toBe("END_TURN");
     expect(sample?.accepted).toBe(true);
     expect(sample?.deltaMs).toBe(3_500);
     expect(sample?.reconstructed).toBe(false);
     expect(recording.acceptedActions).toBe(1);
-    expect(recording.eventCounts["die-rolled"]).toBeGreaterThan(0);
+    expect(recording.eventCounts["turn-started"]).toBeGreaterThan(1);
   });
 
   it("closes a turn on END_TURN and starts the opponent turn", () => {
@@ -86,21 +86,12 @@ describe("applyObservation", () => {
       ctx(1_000),
     );
 
-    const roll: GameAction = { type: "ROLL_DICE", playerId: P1 };
-    const rolled = advance(start, roll);
-    expect(rolled.ok).toBe(true);
-    recording = applyObservation(
-      recording,
-      { prevState: start, state: rolled.state, action: roll, accepted: true, error: null },
-      ctx(2_000),
-    ).recording;
-
     const end: GameAction = { type: "END_TURN", playerId: P1 };
-    const ended = advance(rolled.state, end);
+    const ended = advance(start, end);
     expect(ended.ok).toBe(true);
     recording = applyObservation(
       recording,
-      { prevState: rolled.state, state: ended.state, action: end, accepted: true, error: null },
+      { prevState: start, state: ended.state, action: end, accepted: true, error: null },
       ctx(8_000),
     ).recording;
 
@@ -120,7 +111,7 @@ describe("applyObservation", () => {
     );
     const eventsBefore = { ...recording.eventCounts };
 
-    const illegal: GameAction = { type: "ROLL_DICE", playerId: P2 };
+    const illegal: GameAction = { type: "END_TURN", playerId: P2 };
     const result = advance(start, illegal);
     expect(result.ok).toBe(false);
 
@@ -164,7 +155,7 @@ describe("applyObservation", () => {
     expect(next.recording.status).toBe("in-progress");
   });
 
-  it("treats an opening tick (and auto-roll only) as unplayed", () => {
+  it("treats an opening tick as unplayed until a real action", () => {
     const start = newMatch({ seed: 7 });
     const opened = applyObservation(
       null,
@@ -173,28 +164,18 @@ describe("applyObservation", () => {
     ).recording;
     expect(isUnplayedRecording(opened)).toBe(true);
 
-    const action: GameAction = { type: "ROLL_DICE", playerId: P1 };
-    const rolled = advance(start, action);
-    expect(rolled.ok).toBe(true);
-    const afterRoll = applyObservation(
-      opened,
-      { prevState: start, state: rolled.state, action, accepted: true, error: null },
-      ctx(2_000),
-    ).recording;
-    expect(isUnplayedRecording(afterRoll)).toBe(true);
-
     const end: GameAction = { type: "END_TURN", playerId: P1 };
-    const ended = advance(rolled.state, end);
+    const ended = advance(start, end);
     expect(ended.ok).toBe(true);
     const afterEnd = applyObservation(
-      afterRoll,
-      { prevState: rolled.state, state: ended.state, action: end, accepted: true, error: null },
+      opened,
+      { prevState: start, state: ended.state, action: end, accepted: true, error: null },
       ctx(3_000),
     ).recording;
     expect(isUnplayedRecording(afterEnd)).toBe(false);
   });
 
-  it("counts PLAY_CARD toward effect plays, not forge", () => {
+  it("counts PLAY_CARD toward effect plays", () => {
     const start = withPile(withHand(withPhase(newMatch(), "actions"), P1, [TEST_PLAYABLE]), P1, 10);
     let { recording } = applyObservation(
       null,
@@ -217,50 +198,10 @@ describe("applyObservation", () => {
     ).recording;
 
     expect(recording.totalCardsPlayed).toBe(1);
-    expect(recording.totalCardsForged).toBe(0);
     expect(recording.cardPlayCounts["Test Playable (card-test-playable)"]).toBe(1);
-    expect(recording.cardForgeCounts).toEqual({});
-    expect(recording.turns.some((turn) => turn.cardsPlayed === 1 && turn.cardsForged === 0)).toBe(
-      true,
-    );
+    expect(recording.turns.some((turn) => turn.cardsPlayed === 1)).toBe(true);
   });
 
-  it("counts a forged tactic once even when it installs two faces", () => {
-    const start = withPile(
-      withHand(withPhase(newMatch(), "actions"), P1, [TEST_PLAYABLE]),
-      P1,
-      10,
-    );
-    const dieId = start.players[P1]?.dieIds[0];
-    if (dieId === undefined) throw new Error("test: no die");
-
-    let { recording } = applyObservation(
-      null,
-      { prevState: null, state: start, action: null, accepted: true, error: null },
-      ctx(1_000),
-    );
-
-    const forgeAction: GameAction = {
-      type: "FORGE_CARD",
-      playerId: P1,
-      cardInstanceId: handCardIdAt(start, P1, 0),
-      dieId,
-      slotIndexes: [4],
-      faceCardId: TEST_SYNTHETIC_MECHANICAL_A,
-    };
-    const forged = advance(start, forgeAction);
-    expect(forged.ok).toBe(true);
-    if (!forged.ok) return;
-
-    recording = applyObservation(
-      recording,
-      { prevState: start, state: forged.state, action: forgeAction, accepted: true, error: null },
-      ctx(2_000),
-    ).recording;
-
-    expect(recording.totalCardsForged).toBe(1);
-    expect(recording.cardForgeCounts["Test Playable (card-test-playable)"]).toBe(1);
-  });
 
   it("counts an ended sequence and a rejected action on the tag-fighter sample", () => {
     const start = newMatch({ seed: 7 });

@@ -7,17 +7,20 @@
   "meterCost": 1,
   "hitStrength": "heavy",
   "hitType": "punch",
-  "rulesText": "Heavy Punch · Finisher. Spend 1 Meter. Primary: [Strike 4]. Secondary: +1 damage.",
-  "onRoll": [],
-  "onAbsorb": [],
+  "rulesText": "Heavy Punch \u00b7 Finisher. Spend 1 Meter. Primary: [Strike 4]. Secondary: +1 damage.",
   "primaryEffects": [
     {
       "type": "damage",
       "amount": 4,
-      "target": { "kind": "declared-target" }
+      "target": {
+        "kind": "declared-target"
+      }
     }
   ],
-  "secondaryEffects": [{ "type": "next-attack-bonus", "amount": 1 }],
-  "maxOverloads": 0,
-  "forgeRestriction": null
+  "secondaryEffects": [
+    {
+      "type": "next-attack-bonus",
+      "amount": 1
+    }
+  ]
 }

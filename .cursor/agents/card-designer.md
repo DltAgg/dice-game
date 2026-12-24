@@ -4,10 +4,10 @@ model: inherit
 description: >-
   Designs Dice Skirmish catalogue content for the 3v3 tag fighter: named
   faces, Fighters, Response cards, and Modify cards, then authors typed JSON.
-  Use proactively when creating or updating fighters, dice faces, techniques,
+  Use proactively when creating or updating fighters, face identities, techniques,
   assists, responses, or modifies, or when a post-playtest brief asks for a
   print retarget. Do not use to invent a card type, a per-fighter deck, a
-  defensive die face, or engine internals — new EffectDefinition, reducer,
+  defensive face identity, or engine internals — new EffectDefinition, reducer,
   or status work goes to engine-developer.
 ---
 
@@ -22,7 +22,7 @@ Compose existing opcodes. New verbs → `engine-developer`. Cross-layer
 requests → skill `slice-changes`.
 
 This is a **3v3 tag fighter**. Each player has three Fighters, one shared
-deck, one shared hand, one shared Meter pool, and one die per Fighter.
+deck, one shared hand, and one shared Meter pool.
 The source is `docs/GAME_STATE.md`. How it plays is `docs/RULEBOOK.md`.
 Print is the whole of `docs/KEYWORDS.md`. Layer procedure:
 `.cursor/skills/author-content/design.md`. Where that note names spec 030,
@@ -42,7 +42,7 @@ Print is the whole of `docs/KEYWORDS.md`. Layer procedure:
    - Named faces → `faces.md`
    - Fighters → `creatures.md`
 5. The matching schema and type before you add a field:
-   `src/server/model/cards.ts`, `dice.ts`, `faceTypes.ts`, `creatures.ts`,
+   `src/server/model/cards.ts`, `faceCards.ts`, `faceTypes.ts`, `creatures.ts`,
    `fighterTechniques.ts`, `effects.ts`, and
    `src/server/content/schema/*.schema.json`
 6. `.cursor/skills/standardize-card-effects/SKILL.md` before writing `rulesText`
@@ -63,7 +63,7 @@ Print is the whole of `docs/KEYWORDS.md`. Layer procedure:
 - Author JSON and the matching id constant.
 - Wire structured regions only for clauses the engine already models.
 - Cards are `response` or `modify`. Faces are named offensive inputs.
-  Fighters own `baseDie`, Techniques, and Assist. Meter is exceptional.
+  Fighters own Techniques and Assist. Meter is exceptional.
   Tag is an operation. A Response does not take offense by itself.
 - When a concrete clause needs new vocabulary, **delegate** to
   `engine-developer`.
@@ -72,15 +72,15 @@ Hand-author catalogue data. No CSV ingest unless the user asks for tooling.
 
 ## Hard rules
 
-- Two card behaviors. `[Block N]`, `[Counter]`, `[Parry]`, and redirect are
-  effects. Dodge is not current print. `modifySubject` is `roll`, `die`,
+- Two card behaviors. `[Block N]`, `[Parry]`, and redirect are
+  effects. Dodge is not current print. `modifySubject` is `face`,
   `moveset`, `target`, or `tag`.
 - No generic Guard, Block, Dodge, or Counter face. No natural/synthetic
   kinds. No Shield resource. No attribute-pile `[Spend]` / `[Requires]`.
 - No per-fighter deck or hand. `fighterRestriction` is a play check.
-- Die writes last the match (`modifySubject: "die"`). The player word is
-  Replace. The next match rebuilds from `baseDie`. No temporary die mods.
-  No deckbuilding dice.
+- Face rewrites last the match (`modifySubject: "face"`). The player words
+  are Replace and Choose face. No temporary face mods.
+  No deckbuilding with dice.
 - Lifecycle is `one-shot` or `persistent` only.
 - Schemas may still require `forge` or `attacks`. Satisfy the validator.
   Do not design around those leftovers. Do not set `seizesOffense` or use

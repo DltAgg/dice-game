@@ -1,0 +1,28 @@
+{
+  "$schema": "../schema/card.schema.json",
+  "id": "card-cover",
+  "name": "Cover",
+  "type": "response",
+  "subtypes": [
+    "combat"
+  ],
+  "lifecycle": "one-shot",
+  "rulesText": "[Block 3].",
+  "effect": {
+    "effects": [
+      {
+        "type": "reduce-damage",
+        "amount": 3,
+        "target": {
+          "kind": "chain-attack-target"
+        }
+      }
+    ]
+  },
+  "hitStrength": "heavy",
+  "hitType": "punch",
+  "sequenceRole": "finisher",
+  "faceCardId": "face-heavy",
+  "combatRole": "defense",
+  "clashCost": 2
+}

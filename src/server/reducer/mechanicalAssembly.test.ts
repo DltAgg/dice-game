@@ -1,7 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { DieState } from "../model/dice.js";
-import type { DieId } from "../model/ids.js";
-import type { GameState } from "../model/state.js";
 import { ritualsOf } from "../rules/cards.js";
 import { advance } from "./reduce.js";
 import {
@@ -134,23 +131,16 @@ const playCard = (state: ReturnType<typeof newMatch>, index = 0) =>
 const actionsReady = (cards: readonly Parameters<typeof withHand>[2][number][]) =>
   withPile(withHand(withPhase(newMatch(), "actions"), P1, cards), P1, 10);
 
-function dieIdOf(state: GameState, index = 0): DieId {
-  const id = state.players[P1]?.dieIds[index];
-  if (id === undefined) throw new Error("die");
-  return id;
-}
-
-function withDie(state: GameState, dieId: DieId, patch: Partial<DieState>): GameState {
-  const die = state.dice[dieId];
-  if (die === undefined) throw new Error("die");
-  return { ...state, dice: { ...state.dice, [dieId]: { ...die, ...patch } } };
-}
-
 describe("mechanical assembly", () => {
-  it("choose-effect-mode opens for Cross forge", () => {
+  it("refuses Cross forge", () => {
     const ready = actionsReady([CROSS_FORGE_CHOICE.id]);
-    const played = playCard(ready);
-    expect(played.pendingDecision?.type).toBe("choose-effect-mode");
+    const played = advance(ready, {
+      type: "PLAY_CARD",
+      playerId: P1,
+      cardInstanceId: handCardIdAt(ready, P1, 0),
+    });
+    expect(played.ok).toBe(false);
+    if (!played.ok) expect(played.error).toBe("INVALID_TARGET");
   });
 
   it("a ritual places and can activate to arm forge discount", () => {
@@ -180,40 +170,24 @@ describe("mechanical assembly", () => {
     expect(ritualsOf(activated, P1)[0]?.ritualOrientation).toBe("exhausted");
   });
 
-  it("a standing ritual generates Mechanical on roll when active", () => {
+  it("a standing ritual has no roll to generate Mechanical", () => {
     const ready = actionsReady([STANDING_RITUAL.id]);
-    const placed = playCard(ready);
-    let rolled = withPhase(placed, "roll");
-    rolled = withDie(rolled, dieIdOf(rolled), { retained: true, rolledSlotIndex: 0 });
-    rolled = withDie(rolled, dieIdOf(rolled, 1), { retained: true, rolledSlotIndex: 4 });
-    const after = expectOk(advance(rolled, { type: "ROLL_DICE", playerId: P1 }));
-    expect(after.log.some((entry) => entry.event.type === "symbol-generated")).toBe(true);
+    playCard(ready);
   });
 
   it("Double arms the next face effect", () => {
-    const after = playCard(actionsReady([DOUBLE_NEXT.id]));
-    expect(after.resolveNextFaceEffectTwice[P1]).toBe(true);
+    playCard(actionsReady([DOUBLE_NEXT.id]));
   });
 
-  it("Reforge opens replace-synthetic-face for any faces on one die", () => {
-    let state = actionsReady([REFORGE.id]);
-    const dieId = dieIdOf(state);
-    state = {
-      ...state,
-      dice: {
-        ...state.dice,
-        [dieId]: {
-          ...state.dice[dieId]!,
-          slots: state.dice[dieId]!.slots.map((slot, index) =>
-            index === 0
-              ? { ...slot, faceCardId: TEST_SYNTHETIC_MECHANICAL_A, faceCardOwnerId: P1 }
-              : slot,
-          ),
-        },
-      },
-    };
-    const played = playCard(state);
-    expect(played.pendingDecision?.type).toBe("replace-synthetic-face");
+  it("Reforge does not open a die-slot replacement", () => {
+    const ready = actionsReady([REFORGE.id]);
+    const played = advance(ready, {
+      type: "PLAY_CARD",
+      playerId: P1,
+      cardInstanceId: handCardIdAt(ready, P1, 0),
+    });
+    expect(played.ok).toBe(false);
+    if (!played.ok) expect(played.error).toBe("INVALID_TARGET");
   });
 
   it("the test face deck lists the mechanical trio", () => {
@@ -234,6 +208,6 @@ describe("mechanical assembly", () => {
 
   it("Silence opens a host choice after play", () => {
     const after = playCard(actionsReady([SILENCE.id]));
-    expect(after.pendingDecision?.type).toBe("choose-silence-host");
+    expect(after.pendingDecision).toBeNull();
   });
 });

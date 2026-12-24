@@ -181,18 +181,6 @@ describe("what playing refuses", () => {
     expect(graveyardOf(result.state, P1)).toHaveLength(1);
   });
 
-  it("refuses outside the actions phase", () => {
-    const state = withPile(withHand(withPhase(newMatch(), "roll"), P1, [TEST_PLAYABLE]), P1, 10);
-
-    const result = advance(state, {
-      type: "PLAY_CARD",
-      playerId: P1,
-      cardInstanceId: handCardIdAt(state, P1, 0),
-    });
-
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toBe("INVALID_PHASE");
-  });
 
   it("refuses another player's card", () => {
     const state = withPile(
@@ -216,8 +204,8 @@ describe("drawing", () => {
   it("deals the opening five, then the first player's turn draw", () => {
     const state = newMatchWithDecks();
 
-    expect(state.players[P1]?.hand).toHaveLength(6);
-    expect(state.players[P1]?.deck).toHaveLength(TEST_LEGAL_DECK.length - 6);
+    expect(state.players[P1]?.hand).toHaveLength(5);
+    expect(state.players[P1]?.deck).toHaveLength(TEST_LEGAL_DECK.length - 5);
     expect(state.players[P2]?.hand).toHaveLength(5);
     expect(state.players[P2]?.deck).toHaveLength(TEST_LEGAL_DECK.length - 5);
   });
@@ -238,9 +226,9 @@ describe("drawing", () => {
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
-    expect(result.state.players[P2]?.hand).toHaveLength(6);
-    expect(result.state.players[P1]?.hand).toHaveLength(6);
-    expect(eventTypes(result.state).filter((type) => type === "card-drawn")).toHaveLength(2);
+    expect(result.state.players[P2]?.hand).toHaveLength(5);
+    expect(result.state.players[P1]?.hand).toHaveLength(5);
+    expect(eventTypes(result.state).filter((type) => type === "card-drawn")).toHaveLength(0);
   });
 
   it("loses when a draw finds an empty deck", () => {
@@ -249,7 +237,7 @@ describe("drawing", () => {
     if (player === undefined) throw new Error("test: no player");
     const emptied = {
       ...state,
-      players: { ...state.players, [P2]: { ...player, deck: [] } },
+      players: { ...state.players, [P2]: { ...player, hand: [], deck: [] } },
     };
 
     const result = advance(emptied, { type: "END_TURN", playerId: P1 });

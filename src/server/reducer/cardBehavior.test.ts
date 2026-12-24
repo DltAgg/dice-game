@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_RULES_CONFIG } from "../model/config.js";
-import type { DieFaceLayout } from "../model/dice.js";
-import type { CreatureDefinitionId, DieId } from "../model/ids.js";
+import type { CreatureDefinitionId } from "../model/ids.js";
 import { asCreatureId } from "../model/ids.js";
 import type { GameState } from "../model/state.js";
 import { matchingTechniques } from "../rules/faceActions.js";
+import { declareFaceHit, showFaceCard, techniqueAction } from "../testing/cardHits.js";
 import { advance } from "./reduce.js";
 import {
   asTestCreatureId,
@@ -61,7 +61,7 @@ const ROLL_MOD = testCard({
   type: "modify",
   subtypes: [],
   playCost: { martial: 2 },
-  modifySubject: "roll",
+  modifySubject: "face",
   exceptionalMeterCost: 2,
   rulesText: "Change the roll.",
 });
@@ -72,17 +72,18 @@ const DIE_MOD = testCard({
   type: "modify",
   subtypes: [],
   playCost: { martial: 2 },
-  modifySubject: "die",
+  modifySubject: "face",
   rulesText: "Change the die.",
 });
 
 const ADDED = {
   id: "technique-beh-added",
   name: "Added",
-  primaryFaceId: LARIAT,
+  primary: { hitType: "punch" as const },
   hitStrength: "heavy" as const,
   hitType: "punch" as const,
   secondary: { faceId: GUARD },
+  sequenceRole: "starter" as const,
   effects: [{ type: "damage" as const, amount: 1, target: { kind: "declared-target" as const } }],
 };
 
@@ -108,10 +109,11 @@ const TAG_OUT_MOD = testCard({
   addedTechnique: {
     id: "technique-beh-tag-out",
     name: "Tag Out",
-    primaryFaceId: JAB,
+    primary: { hitType: "punch" },
     hitStrength: "heavy",
     hitType: "punch",
     secondary: { faceId: LARIAT },
+    sequenceRole: "starter",
     effects: [{ type: "tag-out", target: { kind: "enemy-frontline" } }],
   },
 });
@@ -127,10 +129,11 @@ const LOCK_TAG_OUT = testCard({
   addedTechnique: {
     id: "technique-beh-tag-out-lock",
     name: "Tag Out Lock",
-    primaryFaceId: JAB,
+    primary: { hitType: "punch" },
     hitStrength: "heavy",
     hitType: "punch",
     secondary: { faceId: LARIAT },
+    sequenceRole: "starter",
     effects: [
       { type: "tag-out", target: { kind: "enemy-frontline" }, preventTagIn: true },
     ],
@@ -149,10 +152,11 @@ const REPLACE_MOD = testCard({
   addedTechnique: {
     id: "technique-beh-replaced",
     name: "Replaced",
-    primaryFaceId: GUARD,
+    primary: { hitType: "punch" },
     hitStrength: "medium",
     hitType: "punch",
     secondary: { faceId: JAB },
+    sequenceRole: "starter",
     effects: [{ type: "damage", amount: 1, target: { kind: "declared-target" } }],
   },
 });
@@ -188,7 +192,6 @@ const TAG_MOD = testCard({
   rulesText: "Tag outside the action.",
 });
 
-const LAYOUT: DieFaceLayout = [JAB, LARIAT, FINISH, GRAB, GUARD, JAB];
 const SQUAD: readonly CreatureDefinitionId[] = [FIGHTER, FIGHTER, TEST_LEGEND];
 const ASSIST_SQUAD: readonly CreatureDefinitionId[] = [ASSIST_FIGHTER, ASSIST_FIGHTER, TEST_LEGEND];
 
@@ -198,29 +201,42 @@ function install(): void {
     name: "Jab",
     faceType: "attack",
     sequenceRole: "starter",
+    hitStrength: "light",
+    hitType: "punch",
     primaryEffects: [{ type: "damage", amount: 2, target: { kind: "declared-target" } }],
   });
   testFace({
     id: LARIAT,
     name: "Lariat",
     faceType: "attack",
-    sequenceRole: "starter",
+    sequenceRole: "extender",
+    hitStrength: "heavy",
+    hitType: "punch",
     primaryEffects: [{ type: "damage", amount: 1, target: { kind: "declared-target" } }],
   });
   testFace({
     id: FINISH,
     name: "Finish",
     faceType: "attack",
+    sequenceRole: "finisher",
+    hitStrength: "heavy",
+    hitType: "punch",
   });
   testFace({
     id: GRAB,
     name: "Grab",
     faceType: "grab",
+    sequenceRole: "starter",
+    hitStrength: "medium",
+    hitType: "punch",
   });
   testFace({
     id: GUARD,
     name: "Guard",
     faceType: "guard",
+    sequenceRole: "starter",
+    hitStrength: "light",
+    hitType: "punch",
   });
   testFace({
     id: ASSIST_FACE,
@@ -241,10 +257,11 @@ function install(): void {
       {
         id: "technique-beh-lariat-grab",
         name: "Lariat Grab",
-        primaryFaceId: LARIAT,
+        primary: { hitType: "punch" },
         hitStrength: "heavy",
         hitType: "punch",
         secondary: { faceType: "grab" },
+        sequenceRole: "starter",
         effects: [{ type: "damage", amount: 3, target: { kind: "declared-target" } }],
       },
     ],
@@ -266,34 +283,23 @@ function matchWith(squad: readonly CreatureDefinitionId[] = SQUAD): GameState {
       ...DEFAULT_RULES_CONFIG,
       deckMinCards: 0,
       deckOutEnabled: false,
-      consumeDiceOnFaceActions: false,
-      maxFacesOfSameAttributePerDie: 6,
-      startingMaxOnRollFacesPerDie: 6,
-      faceDeckMaxCards: 24,
-      faceDeckMaxPerAttribute: 12,
     },
     players: [
       {
         id: P1,
         squad,
         deck: [],
-        faceDeck: [JAB, LARIAT, FINISH, GRAB, GUARD, ASSIST_FACE, TAG_FACE, JAB],
-        startingDice: [LAYOUT, LAYOUT],
       },
       {
         id: P2,
         squad,
         deck: [],
-        faceDeck: [JAB, LARIAT, FINISH, GRAB, GUARD, ASSIST_FACE, TAG_FACE, JAB],
-        startingDice: [LAYOUT, LAYOUT],
       },
     ],
   });
 }
 
-function dieIdAt(state: GameState, playerId: typeof P1 | typeof P2, index: number): DieId {
-  return state.players[playerId]!.dieIds[index] as DieId;
-}
+const LAYOUT = [JAB, LARIAT, FINISH, GRAB, GUARD, JAB] as const;
 
 function creatureAt(state: GameState, playerId: typeof P1 | typeof P2, index: number) {
   const id = state.players[playerId]?.creatureIds[index];
@@ -307,14 +313,9 @@ function show(
   dieIndex: number,
   slotIndex: number,
 ): GameState {
-  const id = dieIdAt(state, playerId, dieIndex);
-  const die = state.dice[id];
-  if (die === undefined) throw new Error("missing die");
-  return {
-    ...state,
-    phase: "actions",
-    dice: { ...state.dice, [id]: { ...die, rolledSlotIndex: slotIndex } },
-  };
+  const faceId = LAYOUT[slotIndex];
+  if (faceId === undefined) throw new Error("slot");
+  return showFaceCard(state, creatureAt(state, playerId, dieIndex), faceId);
 }
 
 function withMeter(state: GameState, playerId: typeof P1 | typeof P2, meter: number): GameState {
@@ -328,13 +329,17 @@ function ready(): GameState {
 }
 
 function declare(state: GameState): GameState {
-  return expectOk(
-    advance(state, {
-      type: "USE_FACE",
-      playerId: P1,
-      creatureId: creatureAt(state, P1, 0),
-    }),
-  );
+  return expectOk(declareFaceHit(state, P1, creatureAt(state, P1, 0)));
+}
+
+function stock(state: GameState, playerId: typeof P1 | typeof P2, faceId = JAB): GameState {
+  return showFaceCard(state, creatureAt(state, playerId, 0), faceId);
+}
+
+function lastHand(state: GameState, playerId: typeof P1 | typeof P2) {
+  const id = state.players[playerId]?.hand.at(-1);
+  if (id === undefined) throw new Error("hand");
+  return id;
 }
 
 function pass(state: GameState, playerId: typeof P1 | typeof P2): GameState {
@@ -404,84 +409,74 @@ describe("030 card behavior", () => {
     expect(state.players[P1]?.meter).toBe(2);
   });
 
-  it("lets either player Modify a legal roll and rejects a missing roll", () => {
-    const opened = declare(ready());
-    const dieId = dieIdAt(opened, P1, 0);
-    const before = opened.dice[dieId]!.slots.map((slot) => slot.faceCardId);
+  it("lets either player rewrite a hand card and rejects a missing card", () => {
+    const opened = stock(stock(declare(ready()), P1), P2);
+    const p1Card = lastHand(opened, P1);
+    const p2Card = lastHand(opened, P2);
     const handed = withHand(withHand(opened, P1, [ROLL_MOD.id]), P2, [ROLL_MOD.id]);
+    const p1Target = stock(handed, P1);
+    const rewriteP1 = lastHand(p1Target, P1);
     const first = expectOk(
-      advance(handed, {
+      advance(p1Target, {
         type: "PLAY_CARD",
         playerId: P1,
-        cardInstanceId: handCardIdAt(handed, P1, 0),
-        dieId,
-        slotIndex: 1,
+        cardInstanceId: handCardIdAt(p1Target, P1, 0),
+        rewriteCardInstanceId: rewriteP1,
+        declaredFaceCardId: LARIAT,
       }),
     );
     expect(first.chainStack).toHaveLength(2);
     const toOpponent = pass(first, P1);
-    const p2Die = dieIdAt(toOpponent, P2, 0);
+    const p2Target = stock(toOpponent, P2);
+    const rewriteP2 = lastHand(p2Target, P2);
     const second = expectOk(
-      advance(toOpponent, {
+      advance(p2Target, {
         type: "PLAY_CARD",
         playerId: P2,
-        cardInstanceId: handCardIdAt(toOpponent, P2, 0),
-        dieId: p2Die,
-        slotIndex: 2,
+        cardInstanceId: handCardIdAt(p2Target, P2, 0),
+        rewriteCardInstanceId: rewriteP2,
+        declaredFaceCardId: GUARD,
       }),
     );
     const resolved = resolveOpenChain(pass(second, P2));
-    expect(resolved.dice[dieId]?.rolledSlotIndex).toBe(1);
-    expect(resolved.dice[dieId]?.slots.map((slot) => slot.faceCardId)).toEqual(before);
-    expect(resolved.dice[p2Die]?.rolledSlotIndex).toBe(2);
+    expect(resolved.cards[rewriteP1]?.combatFaceCardId).toBe(LARIAT);
+    expect(resolved.cards[rewriteP2]?.combatFaceCardId).toBe(GUARD);
+    expect(p1Card).not.toBe(rewriteP1);
+    expect(p2Card).not.toBe(rewriteP2);
 
-    const fresh = declare(ready());
-    const other = dieIdAt(fresh, P1, 1);
-    const cleared = {
-      ...fresh,
-      dice: {
-        ...fresh.dice,
-        [other]: { ...fresh.dice[other]!, rolledSlotIndex: null },
-      },
-    };
-    const bad = withHand(cleared, P1, [ROLL_MOD.id]);
+    const bad = withHand(declare(ready()), P1, [ROLL_MOD.id]);
     const rejected = advance(bad, {
       type: "PLAY_CARD",
       playerId: P1,
       cardInstanceId: handCardIdAt(bad, P1, 0),
-      dieId: other,
-      slotIndex: 1,
     });
     expect(rejected.ok).toBe(false);
     if (!rejected.ok) expect(rejected.error).toBe("INVALID_TARGET");
   });
 
-  it("writes a die slot permanently and leaves the roll alone", () => {
-    const opened = withHand(declare(ready()), P1, [DIE_MOD.id]);
-    const dieId = dieIdAt(opened, P1, 0);
-    const showing = opened.dice[dieId]?.rolledSlotIndex;
+  it("writes a hand card permanently", () => {
+    const opened = stock(withHand(declare(ready()), P1, [DIE_MOD.id]), P1);
+    const target = lastHand(opened, P1);
     const played = expectOk(
       advance(opened, {
         type: "PLAY_CARD",
         playerId: P1,
         cardInstanceId: handCardIdAt(opened, P1, 0),
-        dieId,
-        slotIndex: 2,
+        rewriteCardInstanceId: target,
         declaredFaceCardId: GUARD,
       }),
     );
     const resolved = resolveOpenChain(played);
-    expect(resolved.dice[dieId]?.rolledSlotIndex).toBe(showing);
-    expect(resolved.dice[dieId]?.slots[2]?.faceCardId).toBe(GUARD);
+    expect(resolved.cards[target]?.combatFaceCardId).toBe(GUARD);
     const ended = expectOk(advance(resolved, { type: "END_TURN", playerId: P1 }));
-    expect(ended.dice[dieId]?.slots[2]?.faceCardId).toBe(GUARD);
+    expect(ended.cards[target]?.combatFaceCardId).toBe(GUARD);
   });
 
   it("adds a technique that matches its faces, and leaves a printed one unmatched", () => {
     const shown = show(show(matchWith(), P1, 0, 1), P1, 1, 4);
     const fighter = creatureAt(shown, P1, 0);
     expect(matchingTechniques(shown, P1, fighter)).toEqual([]);
-    const opened = withHand(declare(shown), P1, [MOVESET_MOD.id]);
+    const opened = withHand(shown, P1, [MOVESET_MOD.id]);
     const played = expectOk(
       advance(opened, {
         type: "PLAY_CARD",
@@ -490,7 +485,7 @@ describe("030 card behavior", () => {
         declaredTargetCreatureId: fighter,
       }),
     );
-    const resolved = resolveOpenChain(played);
+    const resolved = show(show(resolveOpenChain(played), P1, 0, 1), P1, 1, 4);
     const matches = matchingTechniques(resolved, P1, fighter).map((row) => row.techniqueId);
     expect(matches).toContain(ADDED.id);
     expect(matches).not.toContain("technique-beh-lariat-grab");
@@ -548,9 +543,8 @@ describe("030 card behavior", () => {
   });
 
   it("tags out the opponent's Active Fighter into a living Reserve", () => {
-    const shown = show(show(matchWith(), P1, 0, 0), P1, 1, 1);
-    const fighter = creatureAt(shown, P1, 0);
-    const opened = withHand(shown, P1, [TAG_OUT_MOD.id]);
+    const fighter = creatureAt(matchWith(), P1, 0);
+    const opened = withHand(matchWith(), P1, [TAG_OUT_MOD.id]);
     const played = resolveOpenChain(
       expectOk(
         advance(opened, {
@@ -561,14 +555,9 @@ describe("030 card behavior", () => {
         }),
       ),
     );
-    const used = expectOk(
-      advance(played, {
-        type: "USE_TECHNIQUE",
-        playerId: P1,
-        creatureId: fighter,
-        techniqueId: "technique-beh-tag-out",
-        secondaryDieId: dieIdAt(played, P1, 1),
-      }),
+    const stocked = show(show(played, P1, 0, 0), P1, 1, 1);
+    const used = resolveOpenChain(
+      expectOk(advance(stocked, techniqueAction(stocked, P1, fighter, "technique-beh-tag-out"))),
     );
     expect(used.pendingDecision?.type).toBe("tag-out-active");
     const outgoing = creatureAt(used, P2, 0);
@@ -583,9 +572,8 @@ describe("030 card behavior", () => {
   });
 
   it("stops the tagged-out Fighter from Tagging in until the end of its next turn", () => {
-    const shown = show(show(matchWith(), P1, 0, 0), P1, 1, 1);
-    const fighter = creatureAt(shown, P1, 0);
-    const opened = withHand(shown, P1, [LOCK_TAG_OUT.id]);
+    const fighter = creatureAt(matchWith(), P1, 0);
+    const opened = withHand(matchWith(), P1, [LOCK_TAG_OUT.id]);
     const played = resolveOpenChain(
       expectOk(
         advance(opened, {
@@ -596,14 +584,9 @@ describe("030 card behavior", () => {
         }),
       ),
     );
-    const used = expectOk(
-      advance(played, {
-        type: "USE_TECHNIQUE",
-        playerId: P1,
-        creatureId: fighter,
-        techniqueId: "technique-beh-tag-out-lock",
-        secondaryDieId: dieIdAt(played, P1, 1),
-      }),
+    const stocked = show(show(played, P1, 0, 0), P1, 1, 1);
+    const used = resolveOpenChain(
+      expectOk(advance(stocked, techniqueAction(stocked, P1, fighter, "technique-beh-tag-out-lock"))),
     );
     const outgoing = creatureAt(used, P2, 0);
     const incoming = creatureAt(used, P2, 1);
@@ -614,17 +597,7 @@ describe("030 card behavior", () => {
     expect(switched.creatures[outgoing]?.tagInLockedUntilTurn).toBe(switched.turn + 2);
     expect(switched.players[P2]?.activeCreatureId).toBe(incoming);
 
-    const victimTurn = expectOk(
-      advance(
-        expectOk(
-          advance(
-            expectOk(advance(switched, { type: "END_TURN", playerId: P1 })),
-            { type: "ROLL_DICE", playerId: P2 },
-          ),
-        ),
-        { type: "ADVANCE_PHASE", playerId: P2 },
-      ),
-    );
+    const victimTurn = expectOk(advance(switched, { type: "END_TURN", playerId: P1  }));
     expect(victimTurn.turn).toBeLessThan(victimTurn.creatures[outgoing]?.tagInLockedUntilTurn ?? 0);
     const blocked = advance(victimTurn, {
       type: "TAG",
@@ -641,17 +614,7 @@ describe("030 card behavior", () => {
 
     const afterVictim = expectOk(advance(otherIn, { type: "END_TURN", playerId: P2 }));
     expect(afterVictim.creatures[outgoing]?.tagInLockedUntilTurn).toBe(afterVictim.turn);
-    const nextVictim = expectOk(
-      advance(
-        expectOk(
-          advance(
-            expectOk(advance(afterVictim, { type: "END_TURN", playerId: P1 })),
-            { type: "ROLL_DICE", playerId: P2 },
-          ),
-        ),
-        { type: "ADVANCE_PHASE", playerId: P2 },
-      ),
-    );
+    const nextVictim = expectOk(advance(afterVictim, { type: "END_TURN", playerId: P1  }));
     const freed = resolveOpenChain(
       expectOk(
         advance(nextVictim, { type: "TAG", playerId: P2, reserveCreatureId: outgoing }),
@@ -660,11 +623,10 @@ describe("030 card behavior", () => {
     expect(freed.players[P2]?.activeCreatureId).toBe(outgoing);
   });
 
-  it("writes the named face when a moveset card replaces a slot", () => {
-    const shown = show(matchWith(), P1, 0, 0);
-    const fighter = creatureAt(shown, P1, 0);
-    const dieId = dieIdAt(shown, P1, 0);
-    const opened = withHand(shown, P1, [REPLACE_MOD.id]);
+  it("writes the named face onto a hand card when a moveset card replaces", () => {
+    const fighter = creatureAt(matchWith(), P1, 0);
+    const opened = stock(withHand(matchWith(), P1, [REPLACE_MOD.id]), P1);
+    const target = lastHand(opened, P1);
     const resolved = resolveOpenChain(
       expectOk(
         advance(opened, {
@@ -672,14 +634,12 @@ describe("030 card behavior", () => {
           playerId: P1,
           cardInstanceId: handCardIdAt(opened, P1, 0),
           declaredTargetCreatureId: fighter,
-          dieId,
-          slotIndex: 2,
+          rewriteCardInstanceId: target,
           declaredFaceCardId: GUARD,
         }),
       ),
     );
-    expect(resolved.dice[dieId]?.slots[2]?.faceCardId).toBe(GUARD);
-    expect(resolved.dice[dieId]?.rolledSlotIndex).toBe(0);
+    expect(resolved.cards[target]?.combatFaceCardId).toBe(GUARD);
     expect(resolved.creatures[fighter]?.addedTechniques?.map((technique) => technique.id)).toContain(
       "technique-beh-replaced",
     );
@@ -698,7 +658,7 @@ describe("030 card behavior", () => {
     );
     const resolved = resolveOpenChain(played);
     expect(resolved.creatures[creatureAt(resolved, P2, 0)]?.damage).toBe(0);
-    expect(resolved.creatures[reserve]?.damage).toBe(2);
+    expect(resolved.creatures[reserve]?.damage).toBe(1);
 
     const missing = withHand(declare(ready()), P1, [TARGET_MOD.id]);
     const rejected = advance(missing, {
@@ -732,7 +692,7 @@ describe("030 card behavior", () => {
       }),
     );
     const resolved = resolveOpenChain(answered);
-    expect(resolved.creatures[hisFighter]?.damage).toBe(2);
+    expect(resolved.creatures[hisFighter]?.damage).toBe(1);
     expect(resolved.creatures[myFighter]?.damage).toBe(0);
     expect(resolved.creatures[creatureAt(resolved, P2, 0)]?.damage).toBe(0);
   });
@@ -766,7 +726,7 @@ describe("030 card behavior", () => {
       }),
     );
     const resolved = resolveOpenChain(countered);
-    expect(resolved.creatures[myFighter]?.damage).toBe(2);
+    expect(resolved.creatures[myFighter]?.damage).toBe(1);
     expect(resolved.creatures[hisFighter]?.damage).toBe(0);
   });
 
@@ -779,27 +739,12 @@ describe("030 card behavior", () => {
     expect(tagged.players[P1]?.activeCreatureId).toBe(reserve);
     expect(tagged.log.some((entry) => entry.event.type === "card-played")).toBe(false);
 
-    const free = show(matchWith(), P1, 0, 0);
-    const tagDie = dieIdAt(free, P1, 0);
-    const showing = {
-      ...free,
-      dice: {
-        ...free.dice,
-        [tagDie]: {
-          ...free.dice[tagDie]!,
-          rolledSlotIndex: 0,
-          slots: free.dice[tagDie]!.slots.map((slot, index) =>
-            index === 0 ? { ...slot, faceCardId: TAG_FACE } : slot,
-          ),
-        },
-      },
-    };
     const freeTag = resolveOpenChain(
       expectOk(
-        advance(showing, {
+        advance(matchWith(), {
           type: "TAG",
           playerId: P1,
-          reserveCreatureId: creatureAt(showing, P1, 1),
+          reserveCreatureId: creatureAt(matchWith(), P1, 1),
         }),
       ),
     );
@@ -844,21 +789,7 @@ describe("030 card behavior", () => {
     );
     expect(paid.players[P1]?.meter).toBe(0);
 
-    const assistDie = dieIdAt(base, P1, 1);
-    const showing = {
-      ...base,
-      dice: {
-        ...base.dice,
-        [assistDie]: {
-          ...base.dice[assistDie]!,
-          rolledSlotIndex: 0,
-          slots: base.dice[assistDie]!.slots.map((slot, index) =>
-            index === 0 ? { ...slot, faceCardId: ASSIST_FACE } : slot,
-          ),
-        },
-      },
-    };
-    const stillCharged = advance(showing, {
+    const stillCharged = advance(base, {
       type: "ASSIST",
       playerId: P1,
       reserveCreatureId: reserve,
@@ -868,60 +799,61 @@ describe("030 card behavior", () => {
   });
 
   it("spends Meter only for the exceptional mode", () => {
-    const opened = withMeter(withHand(declare(ready()), P1, [ROLL_MOD.id]), P1, 5);
-    const dieId = dieIdAt(opened, P1, 0);
+    const opened = stock(withMeter(withHand(declare(ready()), P1, [ROLL_MOD.id]), P1, 5), P1);
+    const target = lastHand(opened, P1);
     const normal = expectOk(
       advance(opened, {
         type: "PLAY_CARD",
         playerId: P1,
         cardInstanceId: handCardIdAt(opened, P1, 0),
-        dieId,
-        slotIndex: 1,
+        rewriteCardInstanceId: target,
+        declaredFaceCardId: LARIAT,
       }),
     );
     expect(normal.players[P1]?.meter).toBe(5);
 
-    const outside = withMeter(withHand(show(matchWith(), P1, 0, 0), P1, [ROLL_MOD.id]), P1, 2);
+    const outside = withMeter(stock(withHand(matchWith(), P1, [ROLL_MOD.id]), P1), P1, 2);
     const blocked = advance(outside, {
       type: "PLAY_CARD",
       playerId: P1,
       cardInstanceId: handCardIdAt(outside, P1, 0),
-      dieId: dieIdAt(outside, P1, 0),
-      slotIndex: 1,
+      rewriteCardInstanceId: lastHand(outside, P1),
+      declaredFaceCardId: LARIAT,
     });
     expect(blocked.ok).toBe(false);
     if (!blocked.ok) expect(blocked.error).toBe("INVALID_PHASE");
 
-    const short = withMeter(withHand(show(matchWith(), P1, 0, 0), P1, [ROLL_MOD.id]), P1, 1);
+    const short = withMeter(stock(withHand(matchWith(), P1, [ROLL_MOD.id]), P1), P1, 1);
     const broke = advance(short, {
       type: "PLAY_CARD",
       playerId: P1,
       cardInstanceId: handCardIdAt(short, P1, 0),
-      dieId: dieIdAt(short, P1, 0),
-      slotIndex: 1,
+      rewriteCardInstanceId: lastHand(short, P1),
+      declaredFaceCardId: LARIAT,
       mode: "exceptional",
     });
     expect(broke.ok).toBe(false);
     if (!broke.ok) expect(broke.error).toBe("INSUFFICIENT_METER");
     expect(short.players[P1]?.meter).toBe(1);
 
+    const paidState = withMeter(short, P1, 2);
     const paid = expectOk(
-      advance(withMeter(short, P1, 2), {
+      advance(paidState, {
         type: "PLAY_CARD",
         playerId: P1,
-        cardInstanceId: handCardIdAt(short, P1, 0),
-        dieId: dieIdAt(short, P1, 0),
-        slotIndex: 1,
+        cardInstanceId: handCardIdAt(paidState, P1, 0),
+        rewriteCardInstanceId: lastHand(paidState, P1),
+        declaredFaceCardId: LARIAT,
         mode: "exceptional",
       }),
     );
     expect(paid.players[P1]?.meter).toBe(0);
     const resolved = resolveOpenChain(paid);
-    expect(resolved.dice[dieIdAt(short, P1, 0)]?.rolledSlotIndex).toBe(1);
+    expect(resolved.cards[lastHand(paidState, P1)]?.combatFaceCardId).toBe(LARIAT);
   });
 
   it("yields Priority on Pass, resets it when someone plays, and does not put Pass on the Chain", () => {
-    const opened = withHand(declare(ready()), P1, [ROLL_MOD.id]);
+    const opened = stock(withHand(declare(ready()), P1, [ROLL_MOD.id]), P1);
     const links = opened.chainStack.length;
     const yielded = pass(opened, P1);
     expect(yielded.chainStack).toHaveLength(links);
@@ -929,14 +861,14 @@ describe("030 card behavior", () => {
       priorityPlayerId: P2,
       consecutivePasses: 1,
     });
-    const withP2 = withHand(yielded, P2, [ROLL_MOD.id]);
+    const withP2 = stock(withHand(yielded, P2, [ROLL_MOD.id]), P2);
     const played = expectOk(
       advance(withP2, {
         type: "PLAY_CARD",
         playerId: P2,
         cardInstanceId: handCardIdAt(withP2, P2, 0),
-        dieId: dieIdAt(withP2, P2, 0),
-        slotIndex: 1,
+        rewriteCardInstanceId: lastHand(withP2, P2),
+        declaredFaceCardId: GUARD,
       }),
     );
     expect(played.pendingDecision).toMatchObject({
@@ -949,6 +881,6 @@ describe("030 card behavior", () => {
     expect(once.creatures[creatureAt(once, P2, 0)]?.damage).toBe(0);
     const resolved = pass(once, P1);
     expect(resolved.pendingDecision).toBeNull();
-    expect(resolved.creatures[creatureAt(resolved, P2, 0)]?.damage).toBe(2);
+    expect(resolved.creatures[creatureAt(resolved, P2, 0)]?.damage).toBe(1);
   });
 });

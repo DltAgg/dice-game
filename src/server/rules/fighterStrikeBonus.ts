@@ -1,13 +1,12 @@
 import { getCreatureDefinition } from "../content/creatures.js";
-import { getFaceCard } from "../content/faces.js";
 import type { EffectDefinition } from "../model/effects.js";
 import type { HitStrength, HitType } from "../model/hitClass.js";
-import { asFaceCardId, type CreatureId, type PlayerId } from "../model/ids.js";
+import type { CreatureId, PlayerId } from "../model/ids.js";
 import type { SequenceRole } from "../model/offensive.js";
 import type { ChainLink, GameState } from "../model/state.js";
+import { instancePrintsGrab } from "./cardCombat.js";
 import { opponentOf } from "./creatures.js";
 
-const FACE_PREFIX = "face:";
 const TECHNIQUE_PREFIX = "technique:";
 
 /**
@@ -82,9 +81,8 @@ function grabOrTechniqueBonus(state: GameState, link: ChainLink): number {
   if (amount <= 0) return 0;
   const actionId = link.sequenceActionId ?? "";
   if (actionId.startsWith(TECHNIQUE_PREFIX)) return amount;
-  if (!actionId.startsWith(FACE_PREFIX)) return 0;
-  const face = getFaceCard(asFaceCardId(actionId.slice(FACE_PREFIX.length)));
-  return face?.faceType === "grab" ? amount : 0;
+  if (link.cardInstanceId === null) return 0;
+  return instancePrintsGrab(state, link.cardInstanceId) ? amount : 0;
 }
 
 function punishBonus(state: GameState, link: ChainLink): number {

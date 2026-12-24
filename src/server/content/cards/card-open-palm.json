@@ -1,11 +1,18 @@
 {
+  "$schema": "../schema/card.schema.json",
   "id": "card-open-palm",
   "name": "Open Palm",
   "type": "modify",
   "subtypes": [],
   "lifecycle": "one-shot",
-  "modifySubject": "roll",
+  "modifySubject": "face",
   "meterCost": 2,
-  "rulesText": "[Choose face] of selected die.",
-  "forge": { "faces": 1, "target": "own-die" }
+  "rulesText": "[Choose face] of a card in your hand.",
+  "colors": ["blue"],
+  "hitStrength": "light",
+  "hitType": "punch",
+  "sequenceRole": "extender",
+  "faceCardId": "face-focus",
+  "combatRole": "attack",
+  "clashCost": 1
 }

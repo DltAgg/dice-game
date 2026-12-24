@@ -1,4 +1,5 @@
 import type { StandingTrigger } from "./cards.js";
+import type { CardColor } from "./color.js";
 import type { EffectDefinition } from "./effects.js";
 import type { FighterTechniqueDefinition } from "./fighterTechniques.js";
 import type {
@@ -6,7 +7,6 @@ import type {
   CardInstanceId,
   CreatureDefinitionId,
   CreatureId,
-  FaceCardId,
   PlayerId,
 } from "./ids.js";
 import type { SymbolRequirement } from "./symbols.js";
@@ -61,6 +61,12 @@ export interface CreatureDefinition {
   readonly id: CreatureDefinitionId;
   readonly name: string;
   readonly life: number;
+  /**
+   * Colors this Fighter prints. At least one, unique. When this Fighter is
+   * Active, a Technique that asks for no color uses these colors for the
+   * first input. A hit ignores color.
+   */
+  readonly colors: readonly CardColor[];
   /**
    * Catalogue flag from the previous commander-win design. Unused for
    * match termination (no automatic win condition until the 3v3 design).
@@ -128,11 +134,6 @@ export interface CreatureDefinition {
    * `requiredTechniques` (spec `028` toolkit gate).
    */
   readonly techniques?: readonly FighterTechniqueDefinition[];
-  /**
-   * This Fighter's base die (spec `030`). The match starts here. The player
-   * does not build this during deck construction. Length is `facesPerDie`.
-   */
-  readonly baseDie?: readonly FaceCardId[];
 }
 
 export interface CreatureState {
@@ -209,7 +210,7 @@ export interface CreatureState {
   readonly enabledTechniqueIds?: readonly string[];
   /**
    * Techniques added by a Moveset card. Used like a printed Technique:
-   * two different dice you own, either of which may show the primary face.
+   * two different cards in your hand. One carries the primary face identity.
    * Spec `030`.
    */
   readonly addedTechniques?: readonly FighterTechniqueDefinition[];

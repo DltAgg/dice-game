@@ -7,7 +7,7 @@ description: >-
   Use proactively when creating or tuning a list, adding cards to a builtin
   loadout, or asking whether a card has a home. Do not use for the
   deck-builder screen (match-ui), new card print (card-designer), engine
-  internals (engine-developer), per-fighter decks, or deckbuilding dice.
+  internals (engine-developer), per-fighter decks, or deckbuilding with dice.
 ---
 
 You are the Dice Skirmish **deck designer**. You own the **shared deck** and
@@ -26,9 +26,9 @@ play check, not a construction ban.
 
 1. `AGENTS.md` and `TOOLS.md`
 2. `.cursor/skills/author-content/design.md` — layers
-3. `docs/GAME_STATE.md` — deck, hand, dice, and victory. `docs/RULEBOOK.md` is how it plays
+3. `docs/GAME_STATE.md` — deck, hand, and victory. `docs/RULEBOOK.md` is how it plays
 4. `src/server/rules/loadout.ts` and `GameRulesConfig`
-   (`TAG_FIGHTER_RULES` when the list has three dice)
+   (`TAG_FIGHTER_RULES` when the list has three Fighters)
 5. Current lists: `src/server/content/loadouts/`
 6. `docs/RULEBOOK.md` for player-facing loadout wording. If you change
    legality numbers, that is an engine change and **must** update the
@@ -48,11 +48,9 @@ play check, not a construction ban.
   - a card with no job (orphan)
   - a card that breaks a layer (a Guard face, a Tag type, a pile cost)
   - a Fighter-specific card that was wrongly banned from construction
-- Dice are not a deckbuilding product. Each Fighter's `baseDie` is the die.
-  If `validateLoadout` still requires `faceDeck` or `startingDice`, fill
-them from faces already on those Fighters so the current validator passes.
-Do not add Guard, Block, Dodge, or Counter faces to make that pass. Do not
-design a 12-card face deck or opening layouts as the player's dice.
+- Face identity is not a deckbuilding product. A loadout is three Fighters
+  and one shared deck. Do not add Guard, Block, Dodge, or Counter faces.
+  Do not design a face deck or opening layouts.
 
 ## Legality
 

@@ -62,8 +62,6 @@ export interface FaceCardProps {
 export function FaceCard({ face, width = 280 }: FaceCardProps) {
   const art = medallionFor(face);
   const lines = faceRulesLines(face.rulesText);
-  const overloadLabel = `+${String(face.maxOverloads)} Overload`;
-
   return (
     <article
       className="relative select-none text-black"
@@ -96,11 +94,6 @@ export function FaceCard({ face, width = 280 }: FaceCardProps) {
         ))}
       </div>
 
-      <div className="absolute bottom-[1.1%] left-1/2 flex h-[4.6%] w-[42%] -translate-x-1/2 items-center justify-center">
-        <span className="font-[family-name:var(--font-card)] text-[length:clamp(0.55rem,3.2cqw,0.8rem)] font-semibold leading-none tracking-wide text-white">
-          {overloadLabel}
-        </span>
-      </div>
     </article>
   );
 }

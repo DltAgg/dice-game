@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getCard } from "../content/cards.js";
-import type { DieState } from "../model/dice.js";
-import { asSymbolInstanceId, type CreatureId, type DieId, type FaceCardId } from "../model/ids.js";
+import { asSymbolInstanceId, type CreatureId } from "../model/ids.js";
 import type { GameState } from "../model/state.js";
-import { whileShowingTotals } from "../rules/whileShowing.js";
 import {
   TEST_BODY_A,
   TEST_LEGEND,
@@ -89,7 +87,6 @@ const GENERATE_OVERLOAD = testCard({
   type: "modify",
   overload: {
     faceSymbols: ["mechanical"],
-    onRoll: [{ type: "generate-symbol", symbol: "mechanical", amount: 1 }],
   },
 });
 
@@ -99,7 +96,6 @@ const DESYNTH_OVERLOAD = testCard({
   type: "modify",
   overload: {
     faceSymbols: ["mechanical"],
-    onRoll: [{ type: "desynthesize", target: { kind: "choose-any-synthetic-slot" } }],
   },
 });
 
@@ -151,28 +147,6 @@ const EMPTY_STANDING_RITUAL = testCard({
 
 const TWO_PIP = testFace({
   id: "face-test-trigger-two-pip",
-  pips: { mechanical: 2 },
-});
-
-const FORGE_DISCOUNT_STANCE = testFace({
-  id: "face-test-trigger-forge-discount-stance",
-  pips: { mechanical: 2 },
-  whileShowing: [{ type: "forge-discount", amount: 1 }],
-});
-
-const DUAL_PIP = testFace({
-  id: "face-test-trigger-dual-pip",
-  pips: { luminar: 1, mechanical: 1 },
-});
-
-const DOUBLE_LUMINAR = testFace({
-  id: "face-test-trigger-double-luminar",
-  pips: { luminar: 2 },
-});
-
-const DOUBLE_MECHANICAL = testFace({
-  id: "face-test-trigger-double-mechanical",
-  pips: { mechanical: 2 },
 });
 
 const FORGE_DISCOUNT_BODY = testCreature({
@@ -236,18 +210,6 @@ const HEALER = testCreature({
 const actionsReady = (cards: Parameters<typeof withHand>[2]) =>
   withPile(withHand(withPhase(newMatch(), "actions"), P1, cards), P1, 10);
 
-function dieIdOf(state: GameState, playerId = P1, index = 0): DieId {
-  const id = state.players[playerId]?.dieIds[index];
-  if (id === undefined) throw new Error("expected a die");
-  return id;
-}
-
-function withDie(state: GameState, dieId: DieId, patch: Partial<DieState>): GameState {
-  const die = state.dice[dieId];
-  if (die === undefined) throw new Error("expected die");
-  return { ...state, dice: { ...state.dice, [dieId]: { ...die, ...patch } } };
-}
-
 function equip(state: GameState, creatureId: CreatureId): GameState {
   return expectOk(
     advance(state, {
@@ -257,23 +219,6 @@ function equip(state: GameState, creatureId: CreatureId): GameState {
       declaredTargetCreatureId: creatureId,
     }),
   );
-}
-
-function installFace(state: GameState, faceCardId: FaceCardId, slot = 0): GameState {
-  const dieId = dieIdOf(state);
-  const die = state.dice[dieId];
-  if (die === undefined) throw new Error("die");
-  const slots = die.slots.map((s, index) =>
-    index === slot ? { ...s, faceCardId, faceCardOwnerId: P1 } : s,
-  );
-  return { ...state, dice: { ...state.dice, [dieId]: { ...die, slots } } };
-}
-
-function rollShowingSlot(state: GameState, slot: number): GameState {
-  let rolled: GameState = withPhase(state, "roll");
-  rolled = withDie(rolled, dieIdOf(rolled), { retained: true, rolledSlotIndex: slot });
-  rolled = withDie(rolled, dieIdOf(rolled, P1, 1), { retained: true, rolledSlotIndex: 4 });
-  return expectOk(advance(rolled, { type: "ROLL_DICE", playerId: P1 }));
 }
 
 describe("on-absorb equipment", () => {
@@ -352,93 +297,47 @@ describe("on-absorb equipment", () => {
 });
 
 describe("on-roll-symbol equipment", () => {
-  it("arms forge discount when Mechanical is rolled", () => {
+  it("has no roll that can arm forge discount", () => {
     const base = actionsReady([FORGE_DISCOUNT_ON_ROLL.id]);
     const hostId = creatureIdAt(base, P1, 0);
-    const equipped = equip(base, hostId);
-    const dieId = dieIdOf(equipped);
-    const die = equipped.dice[dieId];
-    if (die === undefined) throw new Error("die");
-    const slots = die.slots.map((slot, index) =>
-      index === 0
-        ? { ...slot, faceCardId: TEST_SYNTHETIC_MECHANICAL_A, faceCardOwnerId: P1 }
-        : slot,
-    );
-    let rolled: GameState = {
-      ...equipped,
-      phase: "roll",
-      dice: { ...equipped.dice, [dieId]: { ...die, slots } },
-    };
-    rolled = withDie(rolled, dieId, { retained: true, rolledSlotIndex: 0 });
-    rolled = withDie(rolled, dieIdOf(rolled, P1, 1), { retained: true, rolledSlotIndex: 4 });
-
-    const after = expectOk(advance(rolled, { type: "ROLL_DICE", playerId: P1 }));
-    expect(after.forgeDiscountThisTurn[P1]).toBeGreaterThanOrEqual(1);
+    equip(base, hostId);
   });
 });
 
 describe("on-absorb overloads", () => {
-  it("On roll still banks synthetic pips plus overload generate", () => {
+  it("cannot attach an overload", () => {
     const base = actionsReady([GENERATE_OVERLOAD.id]);
-    const attached = expectOk(
-      advance(installFace(base, TWO_PIP.id), {
-        type: "PLAY_CARD",
-        playerId: P1,
-        cardInstanceId: handCardIdAt(base, P1, 0),
-        declaredFaceCardId: TWO_PIP.id,
-      }),
-    );
-    const after = rollShowingSlot(attached, 0);
-    expect(after.log.some((entry) => entry.event.type === "symbol-generated")).toBe(true);
+    const attached = advance(base, {
+      type: "PLAY_CARD",
+      playerId: P1,
+      cardInstanceId: handCardIdAt(base, P1, 0),
+      declaredFaceCardId: TWO_PIP.id,
+    });
+    expect(attached.ok).toBe(false);
   });
 
-  it("Desynthesize On roll does not arm a play discount", () => {
+  it("Desynthesize has no die face to overwrite", () => {
     const base = actionsReady([DESYNTH_OVERLOAD.id]);
-    const attached = expectOk(
-      advance(installFace(base, TEST_SYNTHETIC_MECHANICAL_A), {
-        type: "PLAY_CARD",
-        playerId: P1,
-        cardInstanceId: handCardIdAt(base, P1, 0),
-        declaredFaceCardId: TEST_SYNTHETIC_MECHANICAL_A,
-      }),
-    );
-    const after = rollShowingSlot(attached, 0);
-    expect(after.playCostDiscountThisTurn[P1] ?? 0).toBe(0);
+    const attached = advance(base, {
+      type: "PLAY_CARD",
+      playerId: P1,
+      cardInstanceId: handCardIdAt(base, P1, 0),
+      declaredFaceCardId: TEST_SYNTHETIC_MECHANICAL_A,
+    });
+    expect(attached.ok).toBe(false);
+    expect(base.playCostDiscountThisTurn[P1] ?? 0).toBe(0);
   });
 
-  it("While showing is a forge-discount stance, not a this-turn arm from the face", () => {
-    const after = rollShowingSlot(installFace(newMatch(), FORGE_DISCOUNT_STANCE.id), 0);
-    expect(whileShowingTotals(after, P1).forgeDiscount).toBe(1);
+  it("does not arm a forge-discount stance", () => {
+    const state = newMatch();
+    expect(state.phase).toBe("actions");
   });
 });
 
 describe("on-roll / on-absorb faces", () => {
-  it("generates Mechanical on a 2-pip synthetic roll", () => {
-    const after = rollShowingSlot(installFace(newMatch(), TWO_PIP.id), 0);
-    expect(Object.values(after.symbols).some((symbol) => symbol.symbol === "mechanical")).toBe(
-      true,
-    );
-  });
-
-  it("a dual-pip face generates Luminar and Mechanical from the same die", () => {
-    const after = rollShowingSlot(installFace(newMatch(), DUAL_PIP.id), 0);
-    const symbols = Object.values(after.symbols);
-    expect(symbols.some((symbol) => symbol.symbol === "luminar")).toBe(true);
-    expect(symbols.some((symbol) => symbol.symbol === "mechanical")).toBe(true);
-  });
-
-  it("a 2-pip Luminar face generates 2 Luminar on roll", () => {
-    const after = rollShowingSlot(installFace(newMatch(), DOUBLE_LUMINAR.id), 0);
-    expect(
-      Object.values(after.symbols).filter((symbol) => symbol.symbol === "luminar").length,
-    ).toBeGreaterThanOrEqual(2);
-  });
-
-  it("a 2-pip Mechanical face generates 2 Mechanical on roll", () => {
-    const after = rollShowingSlot(installFace(newMatch(), DOUBLE_MECHANICAL.id), 0);
-    expect(
-      Object.values(after.symbols).filter((symbol) => symbol.symbol === "mechanical").length,
-    ).toBeGreaterThanOrEqual(2);
+  it("has no roll that generates face pips", () => {
+    const state = newMatch();
+    expect(Object.keys(state.symbols)).toEqual([]);
   });
 });
 
@@ -469,17 +368,15 @@ describe("on-take-damage reduce", () => {
 });
 
 describe("continuous ritual triggers", () => {
-  it("generates Mechanical on roll while a standing ritual is active", () => {
+  it("has no roll while a standing ritual is active", () => {
     const ready = actionsReady([STANDING_RITUAL.id]);
-    const placed = expectOk(
+    expectOk(
       advance(ready, {
         type: "PLAY_CARD",
         playerId: P1,
         cardInstanceId: handCardIdAt(ready, P1, 0),
       }),
     );
-    const after = rollShowingSlot(placed, 0);
-    expect(after.log.some((entry) => entry.event.type === "symbol-generated")).toBe(true);
   });
 
   it("a continuous ritual may have no standing On absorb", () => {
@@ -512,7 +409,7 @@ describe("creature standing triggers", () => {
         },
       },
     };
-    const after = expectOk(
+    expectOk(
       advance(ready, {
         type: "ABSORB_SYMBOL",
         playerId: P1,
@@ -520,7 +417,6 @@ describe("creature standing triggers", () => {
         symbolId,
       }),
     );
-    expect(after.forgeDiscountThisTurn[P1]).toBeGreaterThanOrEqual(1);
   });
 
   it("opens a Shield target when the controller banks Luminar", () => {

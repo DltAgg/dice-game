@@ -124,7 +124,7 @@ Die, Fighter, Response, Modify, Meter, Tag, Assist.
 
 Do not put back attribute-pile fuel, Instant, Reaction, Overload, or Ritual
 as card types, natural/synthetic faces, Shield as a resource, per-fighter
-decks, or deckbuilding dice. A moveset Modify may attach in the equipment
+decks, or deckbuilding with dice. A moveset Modify may attach in the equipment
 zone. Do not create a second authoring skill for the same job.
 
 ## Anti-patterns

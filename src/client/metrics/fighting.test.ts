@@ -19,8 +19,6 @@ const turn = (): TurnRecord => ({
   attacksDeclared: 0,
   cardsPlayed: 0,
   cardsDrawn: 0,
-  forges: 0,
-  cardsForged: 0,
   absorbs: 0,
   ritualActivations: 0,
   creaturesDefeated: 0,
@@ -51,10 +49,10 @@ describe("tag-fighter metrics", () => {
     const jab = noteFightingEvent(
       turn(),
       {
-        type: "face-used",
+        type: "card-hit-used",
         playerId: "p1",
         creatureId: "ryu",
-        dieId: "die",
+        cardInstanceId: "hit",
         faceCardId: "face-jab",
       } as GameEvent,
       state,
@@ -98,8 +96,8 @@ describe("tag-fighter metrics", () => {
         playerId: "p1",
         creatureId: "ryu",
         techniqueId: "technique-ryu-check-fire",
-        primaryDieId: "d1",
-        secondaryDieId: "d2",
+        primaryCardInstanceId: "c1",
+        secondaryCardInstanceId: "c2",
         primaryFaceCardId: "face-focus",
         secondaryFaceCardId: "face-dash",
       } as GameEvent,
@@ -125,7 +123,7 @@ describe("tag-fighter metrics", () => {
     });
   });
 
-  it("counts Meter, a skipped reroll, an ended sequence, and a starter whiff", () => {
+  it("counts Meter, an ended sequence, and a starter whiff", () => {
     const gained = noteFightingEvent(
       turn(),
       { type: "meter-changed", playerId: "p1", delta: 4, meter: 4 } as GameEvent,
@@ -149,13 +147,6 @@ describe("tag-fighter metrics", () => {
       "actions",
     );
     expect(ended?.delta.endSequences).toBe(1);
-
-    const skipped = noteFightingAction(
-      turn(),
-      { type: "ADVANCE_PHASE", playerId: "p1" } as GameAction,
-      "roll",
-    );
-    expect(skipped?.delta.rerollsSkipped).toBe(1);
 
     const next = {
       ...state,

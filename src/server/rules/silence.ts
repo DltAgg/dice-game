@@ -1,7 +1,6 @@
-import type { CardInstanceId, CreatureId, DieId, PlayerId } from "../model/ids.js";
+import type { CardInstanceId, CreatureId, PlayerId } from "../model/ids.js";
 import type { GameState } from "../model/state.js";
 import type { SilenceHost, SilenceHostChoice } from "../model/targeting.js";
-import { FACE_SLOTS_PER_DIE } from "../model/dice.js";
 import { livingCreaturesOf, opponentOf } from "./creatures.js";
 
 const HOST_ORDER: readonly SilenceHost[] = ["creature", "ritual", "face"];
@@ -38,12 +37,6 @@ export function isRitualSilenced(state: GameState, cardInstanceId: CardInstanceI
   return isActive(card.silenceExpiresOnTurn, state.turn);
 }
 
-export function isSlotSilenced(state: GameState, dieId: DieId, slotIndex: number): boolean {
-  const slot = state.dice[dieId]?.slots[slotIndex];
-  if (slot === undefined) return false;
-  return isActive(slot.silenceExpiresOnTurn, state.turn);
-}
-
 export type SilenceLegalHost = SilenceHostChoice;
 
 export function collectLegalSilenceHosts(
@@ -70,18 +63,6 @@ export function collectLegalSilenceHosts(
     }
   }
 
-  if (allowed.includes("face")) {
-    const enemy = state.players[enemyId];
-    for (const dieId of enemy?.dieIds ?? []) {
-      const die = state.dice[dieId];
-      if (die === undefined) continue;
-      for (let slotIndex = 0; slotIndex < FACE_SLOTS_PER_DIE; slotIndex += 1) {
-        if (die.slots[slotIndex] === undefined) continue;
-        legal.push({ host: "face", dieId, slotIndex });
-      }
-    }
-  }
-
   return legal;
 }
 
@@ -96,9 +77,6 @@ function sameSilenceHost(a: SilenceLegalHost, b: SilenceHostChoice): boolean {
   if (a.host !== b.host) return false;
   if (a.host === "creature" && b.host === "creature") return a.creatureId === b.creatureId;
   if (a.host === "ritual" && b.host === "ritual") return a.cardInstanceId === b.cardInstanceId;
-  if (a.host === "face" && b.host === "face") {
-    return a.dieId === b.dieId && a.slotIndex === b.slotIndex;
-  }
   return false;
 }
 

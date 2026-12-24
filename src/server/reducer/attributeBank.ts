@@ -9,8 +9,8 @@ import { queueAbsorbTriggers } from "./triggers.js";
  * Does not drain the resolution stack (caller drains). Returns false if the
  * pip was not eligible (already gone, Shield, locked, wrong owner).
  *
- * Used by ROLL_DICE auto-absorb, effect `createSymbol`, and manual ABSORB_SYMBOL.
- * Persistent pile banking was removed; absorb still fires face On absorb hooks.
+ * Used by effect `createSymbol` and manual ABSORB_SYMBOL.
+ * Persistent pile banking was removed.
  */
 export function bankAttributeIntoPile(
   draft: Draft,

@@ -7,7 +7,7 @@ import {
   silenceExpiresOnTurn,
   uniqueSilenceHosts,
 } from "../rules/silence.js";
-import { emit, patchCreature, patchDie, type Draft } from "./draft.js";
+import { emit, patchCreature, type Draft } from "./draft.js";
 
 function hostsOf(effect: EffectDefinition & { type: "silence" }): readonly SilenceHost[] {
   if (effect.target.kind === "choose-opponent-silence-host") {
@@ -123,23 +123,10 @@ function applyRitualSilence(
 }
 
 function applySlotSilence(
-  draft: Draft,
-  dieId: DieId,
-  slotIndex: number,
-  expiresOnTurn: number,
+  _draft: Draft,
+  _dieId: DieId,
+  _slotIndex: number,
+  _expiresOnTurn: number,
 ): void {
-  const die = draft.dice[dieId];
-  const slot = die?.slots[slotIndex];
-  if (die === undefined || slot === undefined) return;
-  const slots = die.slots.map((candidate, index) =>
-    index === slotIndex ? { ...candidate, silenceExpiresOnTurn: expiresOnTurn } : candidate,
-  );
-  patchDie(draft, dieId, { slots });
-  emit(draft, {
-    type: "host-silenced",
-    host: "face",
-    dieId,
-    slotIndex,
-    expiresOnTurn,
-  });
+  return;
 }

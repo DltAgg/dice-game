@@ -3,18 +3,27 @@
   "id": "card-parry",
   "name": "Parry",
   "type": "response",
-  "subtypes": ["combat"],
+  "subtypes": [
+    "combat"
+  ],
   "lifecycle": "one-shot",
   "rulesText": "[Parry].",
-  "forge": { "faces": 1, "target": "own-die" },
   "endsSequence": true,
   "effect": {
     "effects": [
       {
         "type": "grant-attack-prevent",
         "amount": 1,
-        "target": { "kind": "chain-attack-target" }
+        "target": {
+          "kind": "chain-attack-target"
+        }
       }
     ]
-  }
+  },
+  "hitStrength": "heavy",
+  "hitType": "kick",
+  "sequenceRole": "finisher",
+  "faceCardId": "face-blitz-rush",
+  "combatRole": "defense",
+  "clashCost": 2
 }

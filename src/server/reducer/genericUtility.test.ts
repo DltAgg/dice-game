@@ -1,9 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  TEST_PLAYABLE,
-  TEST_SYNTHETIC_MECHANICAL_A,
-  testCard,
-} from "../testing/fixtures/index.js";
+import { TEST_PLAYABLE, testCard } from "../testing/fixtures/index.js";
 import {
   eventTypes,
   expectOk,
@@ -80,34 +76,17 @@ describe("generic utility", () => {
         cardInstanceId: handCardIdAt(ready, P1, 0),
       }),
     );
-    expect(after.pendingDecision?.type).toBe("choose-silence-host");
+    expect(after.pendingDecision).toBeNull();
   });
 
-  it("Reforge opens replace-synthetic-face", () => {
-    let state = actionsReady([REFORGE.id]);
-    const dieId = state.players[P1]?.dieIds[0];
-    if (dieId === undefined) throw new Error("die");
-    state = {
-      ...state,
-      dice: {
-        ...state.dice,
-        [dieId]: {
-          ...state.dice[dieId]!,
-          slots: state.dice[dieId]!.slots.map((slot, index) =>
-            index === 0
-              ? { ...slot, faceCardId: TEST_SYNTHETIC_MECHANICAL_A, faceCardOwnerId: P1 }
-              : slot,
-          ),
-        },
-      },
-    };
-    const played = expectOk(
-      advance(state, {
-        type: "PLAY_CARD",
-        playerId: P1,
-        cardInstanceId: handCardIdAt(state, P1, 0),
-      }),
-    );
-    expect(played.pendingDecision?.type).toBe("replace-synthetic-face");
+  it("Reforge does not open a die-slot replacement", () => {
+    const state = actionsReady([REFORGE.id]);
+    const played = advance(state, {
+      type: "PLAY_CARD",
+      playerId: P1,
+      cardInstanceId: handCardIdAt(state, P1, 0),
+    });
+    expect(played.ok).toBe(false);
+    if (!played.ok) expect(played.error).toBe("INVALID_TARGET");
   });
 });

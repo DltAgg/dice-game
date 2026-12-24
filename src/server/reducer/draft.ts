@@ -1,13 +1,11 @@
 import type { RngState } from "../rng/rng.js";
 import type { CardInstance } from "../model/cards.js";
+import type { ClashState } from "../model/clash.js";
 import type { GameRulesConfig } from "../model/config.js";
 import type { CreatureState } from "../model/creatures.js";
-import type { DieState } from "../model/dice.js";
 import type { GameEvent, LoggedEvent } from "../model/events.js";
 import type {
   CreatureId,
-  DieId,
-  FaceCardId,
   MatchId,
   PlayerId,
   SymbolInstanceId,
@@ -41,7 +39,6 @@ export interface Draft {
   playerOrder: readonly [PlayerId, PlayerId];
   players: Record<string, PlayerState>;
   creatures: Record<string, CreatureState>;
-  dice: Record<string, DieState>;
   symbols: Record<string, SymbolInstance>;
   cards: Record<string, CardInstance>;
   resolutionStack: PendingEffect[];
@@ -51,27 +48,19 @@ export interface Draft {
   attackToxinThisTurn: Record<string, number>;
   preventDrawArmed: Record<string, number>;
   ignoreShieldThisTurn: Record<string, number>;
-  forgeDiscountThisTurn: Record<string, number>;
-  syntheticForgedThisTurn: Record<string, boolean>;
   playCostDiscountThisTurn: Record<string, number>;
   requirementWildcardsThisTurn: Record<string, readonly { readonly fromSymbol?: SymbolType }[]>;
   bladeRainArmed: Record<string, boolean>;
-  facesAppearedThisRoll: Array<{
-    dieId: DieId;
-    slotIndex: number;
-    faceCardId: FaceCardId;
-  }>;
-  resolveNextFaceEffectTwice: Record<string, boolean>;
-  rollBankQueue: SymbolInstanceId[];
   aggressorPlayerId: PlayerId;
   offensiveState: OffensiveStateName;
   usedSequenceActionIds: string[];
-  rerollAvailable: boolean;
   actEngaged: boolean;
   offenseSeizedBy: PlayerId | null;
   pendingOffenseSettle: PendingOffenseSettle | null;
   endSequenceAfterChain: boolean;
   extraActionPhases: number;
+  clash: ClashState | null;
+  stolenSequence: boolean;
   winner: PlayerId | null;
   log: LoggedEvent[];
   rng: RngState;
@@ -83,14 +72,10 @@ export const createDraft = (state: GameState): Draft => ({
   ...state,
   players: { ...state.players },
   creatures: { ...state.creatures },
-  dice: { ...state.dice },
   symbols: { ...state.symbols },
   cards: { ...state.cards },
   resolutionStack: [...state.resolutionStack],
   chainStack: state.chainStack.map((link) => ({ ...link })),
-  facesAppearedThisRoll: state.facesAppearedThisRoll.map((entry) => ({ ...entry })),
-  resolveNextFaceEffectTwice: { ...state.resolveNextFaceEffectTwice },
-  rollBankQueue: [...state.rollBankQueue],
   usedSequenceActionIds: [...state.usedSequenceActionIds],
   log: [...state.log],
 });
@@ -117,12 +102,6 @@ export const patchCreature = (
   const current = draft.creatures[id];
   if (current === undefined) return;
   draft.creatures[id] = { ...current, ...patch };
-};
-
-export const patchDie = (draft: Draft, id: DieId, patch: Partial<DieState>): void => {
-  const current = draft.dice[id];
-  if (current === undefined) return;
-  draft.dice[id] = { ...current, ...patch };
 };
 
 export const patchSymbol = (

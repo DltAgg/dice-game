@@ -23,7 +23,7 @@ AI playtest     policy → GameAction → reduce → state
 ```text
 src/
 ├── server/                future host process — the only rules authority
-│   ├── model/             types: state, dice, creatures, symbols, effects, events, errors
+│   ├── model/             types: state, face identity, creatures, symbols, effects, events, errors
 │   ├── ast/               validator, compiler, executor, opcode handlers
 │   ├── content/           JSON catalogues + builtin loadouts + loaders
 │   ├── rules/             pure predicates and queries over GameState
@@ -108,6 +108,6 @@ host can check the sender against the claim.
 
 ## Turn phases
 
-`TURN_PHASE_ORDER` is `roll` → `actions`. `ROLL_DICE` enters `actions`.
+`TURN_PHASE_ORDER` is `actions`. A turn starts in `actions`.
 `END_TURN` is an action, not a phase. How that turn plays is
 [`RULEBOOK.md`](./RULEBOOK.md). The source is [`GAME_STATE.md`](./GAME_STATE.md).

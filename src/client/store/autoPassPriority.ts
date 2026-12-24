@@ -11,7 +11,8 @@ type MatchMode = "local" | "host" | "client";
 /**
  * Empty reaction window → the same `PASS_PRIORITY` the Pass button sends.
  * Seat-gated: online only the bound local seat; hotseat whoever holds priority.
- * Never invents legality — `hasLegalReactionOffer` is the engine query.
+ * Never invents legality — `hasLegalReactionOffer` is the engine query, and it
+ * already returns true when a clash commit or Technique completion is legal.
  */
 export function autoPassPriorityAction(args: {
   readonly state: GameState;

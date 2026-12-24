@@ -24,9 +24,6 @@ describe("metrics export", () => {
     expect(md).toContain("Turn-length histogram");
     expect(md).toContain("Sequence, Meter, Tag, Assist");
     expect(md).toContain("Cards played (effect)");
-    expect(md).toContain("Cards played to forge");
-    expect(md).toContain("Play vs forge (hand cards spent)");
-    expect(md).toContain("Effect vs forge by turn");
     expect(md).toContain("First creature death");
     expect(md).toContain("First-player win rate");
     expect(md).toContain("How you played");

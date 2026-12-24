@@ -1,18 +1,11 @@
-import { advance, initialRngState, type GameAction, type GameState, type RNG } from "@server";
+import { advance, type GameAction, type GameState, type RNG } from "@server";
 
-/**
- * Apply an intent in search. `ROLL_DICE` and `REROLL_DICE` fork a sampled RNG
- * so search cannot peek at the match's real next roll.
- */
+/** Apply an intent in search. */
 export function applySim(
   state: GameState,
   action: GameAction,
-  rng: RNG,
+  _rng: RNG,
 ): GameState | null {
-  const input =
-    action.type === "ROLL_DICE" || action.type === "REROLL_DICE"
-      ? { ...state, rng: initialRngState(rng.integer(1, 0x7fff_fffe)) }
-      : state;
-  const result = advance(input, action);
+  const result = advance(state, action);
   return result.ok ? result.state : null;
 }

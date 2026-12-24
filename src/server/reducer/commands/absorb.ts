@@ -3,15 +3,14 @@ import type { CreatureId, PlayerId, SymbolInstanceId } from "../../model/ids.js"
 import { isAttributeSymbol } from "../../model/symbols.js";
 import { isUnabsorbedPoolSymbol } from "../../rules/symbols.js";
 import { bankAttributeIntoPile } from "../attributeBank.js";
-import { emit, patchDie, type Draft } from "../draft.js";
+import { emit, type Draft } from "../draft.js";
 import { drainResolution, grantShield } from "../resolution.js";
 import { queueAbsorbTriggers } from "../triggers.js";
 
 /**
  * Spec `016`: attribute pips bank into the player's pile immediately (no
- * creature target). Rolled attributes auto-bank at the end of ROLL_DICE;
- * effect-generated attributes auto-bank in `createSymbol`. Manual absorb
- * remains for any leftover pool attributes and for Shield (creature target).
+ * creature target). Effect-generated attributes auto-bank in `createSymbol`.
+ * Manual absorb remains for any leftover pool attributes.
  */
 export function absorbSymbol(
   draft: Draft,
@@ -46,10 +45,6 @@ export function absorbSymbol(
     status: "absorbed",
     absorbedByCreatureId: creatureId,
   };
-
-  if (symbol.sourceDieId !== null) {
-    patchDie(draft, symbol.sourceDieId, { attachedToCreatureId: creatureId });
-  }
 
   emit(draft, {
     type: "symbol-absorbed",

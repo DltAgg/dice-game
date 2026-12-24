@@ -17,11 +17,11 @@ const ALLOWED = new Set([
   "src/client/decks/memoryRepo.test.ts",
   "src/client/networking/hostLoadout.test.ts",
   // Integration coverage of the shipped tag-skirmish faces and techniques.
-  "src/client/ui/match/board/showingFaceDrop.test.ts",
   "src/server/reducer/playtestCombo.test.ts",
   "src/server/reducer/formStarter.test.ts",
   "src/server/reducer/callOutTarget.test.ts",
   "src/server/reducer/exCard.test.ts",
+  "src/server/reducer/cardHits.test.ts",
 ]);
 
 const LOOKUP_ONLY = /^(?:getCard|getFaceCard|getCreatureDefinition)$/;

@@ -8,5 +8,11 @@
   "modifySubject": "tag",
   "exceptionalMeterCost": 2,
   "rulesText": "[Tag in] a Reserve Fighter.",
-  "forge": { "faces": 1, "target": "own-die" }
+  "colors": ["blue"],
+  "hitStrength": "medium",
+  "hitType": "punch",
+  "sequenceRole": "starter",
+  "faceCardId": "face-projectile",
+  "combatRole": "attack",
+  "clashCost": 1
 }

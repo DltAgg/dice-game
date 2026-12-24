@@ -13,10 +13,9 @@ Print says **Fighter**. Engine types stay `Creature*`.
 
 ## How the match is shaped
 
-Each player has three Fighters, one shared deck, one shared hand, one shared
-Meter pool, and one die per Fighter. One Fighter is Active. The others are
-Reserve. A defeated Fighter stays defeated. That Fighter can still Assist.
-All three dice roll, including a defeated Fighter's die. After the opening roll you stay in the roll. You may reroll any number of your own dice once, and that reroll moves you into actions. You may also continue to actions without rerolling.
+Each player has three Fighters, one shared deck, one shared hand, and one
+shared Meter pool. One Fighter is Active. The others are Reserve. A defeated
+Fighter stays defeated. That Fighter can still Assist. Turns start in actions.
 
 ## Layers
 
@@ -24,8 +23,8 @@ Use these words everywhere. Do not rename them per card.
 
 | Layer | What it is | What it is not |
 |---|---|---|
-| **Die** | Named faces: name, type, primary effect, secondary effect. Strikes (punch or kick; light, medium, or heavy), grabs, and other character offensive tools. Movement is not a face type. | Generic Block, Dodge, Counter, or Parry. A face is not spent by a hit. |
-| **Fighter** | Identity: `baseDie`, those named faces, face actions, Techniques, one Assist, life. | A generic stat block. A deck, a hand, or a card type. |
+| **Face** | Named faces: name, type, primary effect, secondary effect. Strikes (punch or kick; light, medium, or heavy), grabs, and other character offensive tools. Movement is not a face type. Face identity is data a card carries. | Generic Block, Dodge, Counter, or Parry. A face is not spent by a hit. |
+| **Fighter** | Identity: Techniques, one Assist, life. | A generic stat block. A deck, a hand, or a card type. |
 | **Card** | `response` or `modify` only. Parry, Brace, and Shift use subtype `combat`. A tag-fighter deck has at most 9 cards of that subtype, counting copies. Combat is a deckbuilding subtype, not an effect. A moveset Modify may attach in the equipment zone. | Instant, Reaction, Overload, Ritual, Counter, Tag, Assist, or Situation as a type. Combat as a keyword effect. |
 | **Meter** | One shared pool. It starts at 0, is not cleared on turn end or Tag, and the cap is 8. A sequence hit grants its printed gain plus 2, 3, or 4 for light, medium, or heavy. The owner of the Fighter who was hit gains 1. | Meter per HP. Generic card mana. A cost on every strong card. |
 | **Tag** | A gameplay operation, at most once per turn. A card may cause or alter it. | A face. A `TagCard` subsystem. |
@@ -36,12 +35,14 @@ negated. `[Block N]`, `[Counter]`, and `[Parry]` are effects. Dodge is not
 current print. `[Counter]` does not end the sequence. `[Parry]` does. A
 Response does not by itself take offense.
 
-**Modify** changes the situation. `modifySubject`: `roll`, `die`, `moveset`,
-`target`, `tag`. A die write is Replace and lasts the rest of the match.
+**Modify** changes the situation. `modifySubject`: `face`, `moveset`,
+`target`, `tag`. Replace writes a named face identity onto a hand card and
+lasts the rest of the match. Choose face writes a face identity onto a hand
+card.
 
-**Face action:** the showing face of one of your Fighters, Active, Reserve, or defeated.
-**Technique:** the Active Fighter only. Primary is that Fighter's showing
-face. Secondary is another of your rolled dice: any punch, any kick, a
+**Face action:** a hand card used as a hit, sourced from one of your Fighters, Active, Reserve, or defeated.
+**Technique:** the Active Fighter only. Primary is a hand card that carries
+the Technique's face identity. Secondary is another hand card: any punch, any kick, a
 single strength, or one strength and one strike. Attack versus movement is
 not that requirement. One face instance cannot fill both inputs of that one
 action. Print that requirement as `X + Y:`. Do not prefix it with `On attack:`.
@@ -100,20 +101,20 @@ the closest valid home.
 
 | Request | Conflict | Closest home |
 |---|---|---|
-| "Give Magnus a Block face" | Generic defense is not a die face | A Response. A Fighter-specific defense can be that Fighter's Assist |
+| "Give Magnus a Block face" | Generic defense is not a face identity | A Response. A Fighter-specific defense can be that Fighter's Assist |
 | "Counter card type" | Counter is an effect | Response whose effect is `[Counter]` |
 | "Tag card" / Tag face | Tag is an operation | The Tag operation, or a Modify with `modifySubject: "tag"` |
 | "Assist card" | Assist is Fighter-owned | `assistEffects` on that Fighter |
 | "Each fighter has a deck" | One shared deck and hand | One deck; `fighterRestriction` if the card needs that Fighter in play |
-| "Build Magnus's die in the deck builder" | Dice are not a deckbuilding product | `baseDie` on the Fighter; in-match writes are Replace |
+| "Build Magnus's die in the deck builder" | Face identity is card data, not a deckbuilding product | Face identity on the card; in-match writes are Replace or Choose face |
 | "This strong card costs Meter" | Meter is exceptional, not mana | Normal mode with no Meter, or an optional exceptional mode |
-| "Temporary die change" | Replace lasts the match | Modify `roll` for the showing face, or Modify `die` for the rest of the match |
+| "Temporary face change" | Replace lasts the match | Modify `face` for a hand-card rewrite |
 | "Shield resource" / pile `[Spend]` | Not current play | An effect the schemas already model, or a brief to engine-developer |
 
 ## Print
 
 Read [`docs/KEYWORDS.md`](../../../docs/KEYWORDS.md) before print or effect
-data. Holder voice. Timing prefixes stay prefixes (`On roll:`, `On attack:`).
+data. Holder voice. Timing prefixes stay prefixes (`On attack:`).
 Never "Whenever…". New tokens join `[Mark]` / `[Strip]`. Do not mint a verb.
 The change is not done when the print and the glossary disagree.
 User-supplied print stays verbatim. Do not rewrite Low Blow unless asked.
@@ -121,12 +122,12 @@ Do not rewrite Anchor unless asked.
 
 ## Anti-patterns
 
-- Guard or Block as a generic defensive die face
+- Guard or Block as a generic defensive face identity
 - Counter, Tag, or Assist as a card type
 - Dodge as current print
 - `DiceModificationCard` or a Tag-card subsystem
 - A deck or hand per Fighter
-- A die spent by a face action or a Technique
+- A card spent by a hit or a Technique and then still left in hand
 - Natural / synthetic kinds, or Shield as a resource
 - Attribute-pile `[Spend]` / `[Requires]` / `[Forge]` / `[Generate]`
 - A Response that takes offense by itself

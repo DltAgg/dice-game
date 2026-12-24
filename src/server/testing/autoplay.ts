@@ -1,22 +1,11 @@
 import { getCard } from "../content/cards.js";
 import { getCreatureDefinition } from "../content/creatures.js";
-import { getFaceCard } from "../content/faces.js";
-import {
-  resolveFaceForForge,
-  preferredSlotsForForgeFaces,
-} from "../rules/faces.js";
-import {
-  eligiblePoolFacesForReforge,
-  isLegalReforgeAssignment,
-  legalSlotsForReplaceSyntheticFace,
-} from "../rules/reforge.js";
 import type { CreatureState } from "../model/creatures.js";
-import { type DieId, type FaceCardId, type PlayerId } from "../model/ids.js";
+import { type PlayerId } from "../model/ids.js";
 import type { GameState } from "../model/state.js";
 import { isAttributeSymbol, type SymbolInstance } from "../model/symbols.js";
 import {
   handOf,
-  canAffordForge,
   replayableGraveyardTactics,
   equipmentOf,
   overloadsOf,
@@ -25,13 +14,14 @@ import {
   searchableInGraveyard,
 } from "../rules/cards.js";
 import { livingCreaturesOf, opponentOf } from "../rules/creatures.js";
-import { diceOf } from "../rules/dice.js";
 import { collectLegalSilenceHosts } from "../rules/silence.js";
 import { collectLegalBounceCards } from "../rules/bounce.js";
 import { isUnabsorbedPoolSymbol } from "../rules/symbols.js";
 import { legalTargetsFor } from "../rules/targeting.js";
-import { legalCreaturesForFilter, legalDiceForFilter, legalDieSlotsForFilter } from "../rules/targets.js";
+import { legalCreaturesForFilter } from "../rules/targets.js";
 import { discardTokensInAttributeOrder } from "../rules/tokens.js";
+import { legalCardHits } from "../rules/cardHits.js";
+import { matchingTechniques } from "../rules/faceActions.js";
 import { advance } from "../reducer/reduce.js";
 
 /**
@@ -84,7 +74,7 @@ export const NEVER_ATTACK: AutoplayPolicy = {
   attack: false,
 };
 
-/** Leaves the hand alone, for testing the dice game on its own. */
+/** Leaves the hand alone, for testing combat without card plays. */
 export const NEVER_USE_CARDS: AutoplayPolicy = {
   ...DEFAULT_POLICY,
   playCards: false,
@@ -128,10 +118,48 @@ function mostDamaged(state: GameState, playerId: PlayerId): CreatureState | unde
   return [...livingCreaturesOf(state, playerId)].sort((a, b) => b.damage - a.damage)[0];
 }
 
-/** Attacks with every creature that is fuelled, hitting the first legal target. */
+/** Declares a legal card hit or Technique, then native attacks that still resolve. */
 function fight(state: GameState, playerId: PlayerId, policy: AutoplayPolicy): GameState {
   if (!policy.attack) return state;
   let current = state;
+  if (current.aggressorPlayerId === playerId && current.pendingDecision === null) {
+    const hit = legalCardHits(current, playerId)[0];
+    if (hit !== undefined) {
+      const result = advance(current, {
+        type: "USE_CARD_HIT",
+        playerId,
+        cardInstanceId: hit.cardInstanceId,
+        sourceCreatureId: hit.sourceCreatureId,
+      });
+      if (result.ok) current = resolvePending(result.state);
+    }
+    const activeId = current.players[playerId]?.activeCreatureId;
+    if (
+      activeId !== undefined &&
+      current.aggressorPlayerId === playerId &&
+      current.pendingDecision === null &&
+      current.status === "in-progress"
+    ) {
+      const technique = matchingTechniques(current, playerId, activeId).find(
+        (match) =>
+          match.primaryCardInstanceId !== undefined && match.secondaryCardInstanceId !== undefined,
+      );
+      if (
+        technique?.primaryCardInstanceId !== undefined &&
+        technique.secondaryCardInstanceId !== undefined
+      ) {
+        const result = advance(current, {
+          type: "USE_TECHNIQUE",
+          playerId,
+          creatureId: activeId,
+          techniqueId: technique.techniqueId,
+          primaryCardInstanceId: technique.primaryCardInstanceId,
+          secondaryCardInstanceId: technique.secondaryCardInstanceId,
+        });
+        if (result.ok) current = resolvePending(result.state);
+      }
+    }
+  }
 
   for (const creature of livingCreaturesOf(current, playerId)) {
     if (current.status !== "in-progress") break;
@@ -139,7 +167,6 @@ function fight(state: GameState, playerId: PlayerId, policy: AutoplayPolicy): Ga
     const definition = getCreatureDefinition(creature.definitionId);
     if (definition === undefined) continue;
 
-    // Prefer basics before multi-cost specials.
     const attacks = [...definition.attacks].sort((a, b) => {
       if (a.kind === b.kind) return 0;
       return a.kind === "basic" ? -1 : 1;
@@ -195,61 +222,6 @@ function playCards(state: GameState, playerId: PlayerId, policy: AutoplayPolicy)
   }
 
   return current;
-}
-
-/**
- * Forges only over Shield faces. A Shield is the one face whose loss cannot cost
- * the driver an attack, so this converts defence into engine without ever
- * dismantling the fuel a creature is saving for.
- */
-function forgeCards(state: GameState, playerId: PlayerId, policy: AutoplayPolicy): GameState {
-  if (!policy.forgeCards) return state;
-  let current = state;
-
-  for (const card of handOf(current, playerId)) {
-    if (!stillActive(current, playerId)) break;
-    if (current.pendingDecision !== null) break;
-
-    const definition = getCard(card.cardId);
-    if (definition === undefined) continue;
-    // Natural forge is always free; the first synthetic FORGE_CARD this turn
-    // is also free. Later synthetics pay header playCost (canAffordForge).
-    if (!canAffordForge(current, playerId, definition)) continue;
-
-    const plan = shieldSlotsFor(current, playerId, definition.forge.faces);
-    if (plan === undefined) continue;
-
-    const faceCardId = resolveFaceForForge(current, playerId, definition);
-    if (faceCardId === null) continue;
-
-    const result = advance(current, {
-      type: "FORGE_CARD",
-      playerId,
-      cardInstanceId: card.id,
-      dieId: plan.dieId,
-      slotIndexes: plan.slotIndexes,
-      faceCardId,
-    });
-    if (result.ok) current = resolvePending(result.state);
-  }
-
-  return current;
-}
-
-function shieldSlotsFor(
-  state: GameState,
-  playerId: PlayerId,
-  faces: number,
-): { readonly dieId: DieId; readonly slotIndexes: readonly number[] } | undefined {
-  for (const die of diceOf(state, playerId)) {
-    const slots = die.slots
-      .filter((slot) => getFaceCard(slot.faceCardId) !== undefined)
-      .map((slot) => slot.index);
-    if (slots.length >= faces) {
-      return { dieId: die.id, slotIndexes: slots.slice(0, faces) };
-    }
-  }
-  return undefined;
 }
 
 /* ---------------------------------------------------------------- turn --- */
@@ -431,86 +403,12 @@ function resolvePending(state: GameState): GameState {
     return resolvePending(result.state);
   }
 
-  if (pending.type === "forge-faces") {
-    const ownerId =
-      pending.target === "own-die"
-        ? pending.controllerId
-        : opponentOf(state, pending.controllerId);
-    const faceCardId = resolveFaceForForge(state, pending.controllerId);
-    if (faceCardId === null) {
-      throw new Error("autoplay: no face for forge-faces");
-    }
-    for (const die of diceOf(state, ownerId)) {
-      const slotIndexes = preferredSlotsForForgeFaces(die, pending.faces);
-      if (slotIndexes === null) continue;
-      const result = advance(state, {
-        type: "RESOLVE_FORGE_FACES",
-        playerId: pending.controllerId,
-        dieId: die.id,
-        slotIndexes,
-        faceCardId,
-      });
-      if (!result.ok) {
-        throw new Error(`autoplay: unexpected ${result.error} on RESOLVE_FORGE_FACES`);
-      }
-      return resolvePending(result.state);
-    }
-    throw new Error("autoplay: no die for forge-faces");
-  }
-
-  if (pending.type === "replace-synthetic-face") {
-    const spec = {
-      faces: pending.faces,
-      attribute: pending.attribute,
-      ...(pending.fromAttribute !== undefined ? { fromAttribute: pending.fromAttribute } : {}),
-    };
-    const slots = legalSlotsForReplaceSyntheticFace(state, pending.controllerId, spec);
-    const pool = eligiblePoolFacesForReforge(state, pending.controllerId, pending.attribute);
-    const faceCardIds = pool.slice(0, pending.faces);
-    if (faceCardIds.length < pending.faces) {
-      throw new Error("autoplay: no pool face for replace-synthetic-face");
-    }
-    const byDie = new Map<DieId, number[]>();
-    for (const slot of slots) {
-      const indexes = byDie.get(slot.dieId) ?? [];
-      indexes.push(slot.slotIndex);
-      byDie.set(slot.dieId, indexes);
-    }
-    for (const [dieId, indexes] of byDie) {
-      if (indexes.length < pending.faces) continue;
-      const slotIndexes = indexes.slice(0, pending.faces);
-      if (
-        !isLegalReforgeAssignment(
-          state,
-          pending.controllerId,
-          spec,
-          dieId,
-          slotIndexes,
-          faceCardIds,
-        )
-      ) {
-        continue;
-      }
-      const result = advance(state, {
-        type: "RESOLVE_REPLACE_SYNTHETIC_FACE",
-        playerId: pending.controllerId,
-        dieId,
-        slotIndexes,
-        faceCardIds,
-      });
-      if (!result.ok) {
-        throw new Error(`autoplay: unexpected ${result.error} on RESOLVE_REPLACE_SYNTHETIC_FACE`);
-      }
-      return resolvePending(result.state);
-    }
-    throw new Error("autoplay: no slot for replace-synthetic-face");
+  if (pending.type === "mind-control") {
+    throw new Error(`autoplay: pending ${pending.type} is not part of this match`);
   }
 
   if (pending.type === "choose-effect-mode") {
-    const convertFace =
-      pending.sourceFaceCardId === null ? undefined : getFaceCard(pending.sourceFaceCardId);
-    const modeIndex =
-      convertFace?.convertRoll === true && pending.modes.length > 1 ? 1 : 0;
+    const modeIndex = 0;
     const result = advance(state, {
       type: "RESOLVE_CHOOSE_EFFECT_MODE",
       playerId: pending.controllerId,
@@ -518,19 +416,6 @@ function resolvePending(state: GameState): GameState {
     });
     if (!result.ok) {
       throw new Error(`autoplay: unexpected ${result.error} on RESOLVE_CHOOSE_EFFECT_MODE`);
-    }
-    return resolvePending(result.state);
-  }
-
-  if (pending.type === "choose-die") {
-    const [dieId] = legalDiceForFilter(state, pending.controllerId, pending.filter);
-    const result = advance(state, {
-      type: "RESOLVE_CHOOSE_DIE",
-      playerId: pending.controllerId,
-      dieId: dieId ?? null,
-    });
-    if (!result.ok) {
-      throw new Error(`autoplay: unexpected ${result.error} on RESOLVE_CHOOSE_DIE`);
     }
     return resolvePending(result.state);
   }
@@ -638,36 +523,6 @@ function resolvePending(state: GameState): GameState {
     return resolvePending(result.state);
   }
 
-  if (pending.type === "mind-control") {
-    const opponentId = opponentOf(state, pending.controllerId);
-    let faceCardId: FaceCardId | undefined;
-    for (const die of diceOf(state, opponentId)) {
-      for (const slot of die.slots) {
-        const has = Object.values(state.cards).some(
-          (card) => card.zone === "overload" && card.attachedToFaceCardId === slot.faceCardId,
-        );
-        if (has) {
-          faceCardId = slot.faceCardId;
-          break;
-        }
-      }
-      if (faceCardId !== undefined) break;
-    }
-    if (faceCardId === undefined) {
-      throw new Error("autoplay: no opposing overloaded face");
-    }
-    const result = advance(state, {
-      type: "RESOLVE_MIND_CONTROL",
-      playerId: pending.controllerId,
-      mode: "strip-one-face",
-      faceCardIds: [faceCardId],
-    });
-    if (!result.ok) {
-      throw new Error(`autoplay: unexpected ${result.error} on RESOLVE_MIND_CONTROL`);
-    }
-    return resolvePending(result.state);
-  }
-
   if (pending.type === "split-damage") {
     const targetId =
       pending.attackerId === null
@@ -691,18 +546,6 @@ function resolvePending(state: GameState): GameState {
     });
     if (!result.ok) {
       throw new Error(`autoplay: unexpected ${result.error} on RESOLVE_SPLIT_DAMAGE`);
-    }
-    return resolvePending(result.state);
-  }
-
-  if (pending.type === "optional-reroll") {
-    const result = advance(state, {
-      type: "RESOLVE_OPTIONAL_REROLL",
-      playerId: pending.controllerId,
-      accept: false,
-    });
-    if (!result.ok) {
-      throw new Error(`autoplay: unexpected ${result.error} on RESOLVE_OPTIONAL_REROLL`);
     }
     return resolvePending(result.state);
   }
@@ -783,41 +626,6 @@ function resolvePending(state: GameState): GameState {
     return resolvePending(result.state);
   }
 
-  if (pending.type === "choose-die-slot") {
-    const legal = legalDieSlotsForFilter(state, pending.controllerId, pending.filter, {
-      ...(pending.contextDieId !== undefined ? { contextDieId: pending.contextDieId } : {}),
-      ...(pending.excludedSlotIndex !== undefined
-        ? { excludedSlotIndex: pending.excludedSlotIndex }
-        : {}),
-    });
-    const first = legal[0];
-    if (first === undefined) {
-      if (pending.optional === true) {
-        const declined = advance(state, {
-          type: "RESOLVE_CHOOSE_DIE_SLOT",
-          playerId: pending.controllerId,
-          dieId: null,
-          slotIndex: null,
-        });
-        if (!declined.ok) {
-          throw new Error(`autoplay: unexpected ${declined.error} on RESOLVE_CHOOSE_DIE_SLOT decline`);
-        }
-        return resolvePending(declined.state);
-      }
-      throw new Error("autoplay: no slot for choose-die-slot");
-    }
-    const result = advance(state, {
-      type: "RESOLVE_CHOOSE_DIE_SLOT",
-      playerId: pending.controllerId,
-      dieId: first.dieId,
-      slotIndex: first.slotIndex,
-    });
-    if (!result.ok) {
-      throw new Error(`autoplay: unexpected ${result.error} on RESOLVE_CHOOSE_DIE_SLOT`);
-    }
-    return resolvePending(result.state);
-  }
-
   return state;
 }
 
@@ -825,10 +633,7 @@ function resolvePending(state: GameState): GameState {
 export function playTurn(state: GameState, policy: AutoplayPolicy = DEFAULT_POLICY): GameState {
   const playerId = state.activePlayerId;
 
-  let current = step(state, { type: "ROLL_DICE", playerId });
-  if (current.phase === "roll" && current.pendingDecision === null) {
-    current = step(current, { type: "ADVANCE_PHASE", playerId });
-  }
+  let current = state;
   current = absorb(current, playerId, policy);
 
   current = fight(current, playerId, policy);
@@ -837,10 +642,11 @@ export function playTurn(state: GameState, policy: AutoplayPolicy = DEFAULT_POLI
   current = playCards(current, playerId, policy);
   current = absorb(current, playerId, policy);
   if (!stillActive(current, playerId)) return current;
-  current = forgeCards(current, playerId, policy);
-  current = absorb(current, playerId, policy);
-
   if (!stillActive(current, playerId)) return current;
+  if (current.offensiveState === "combo" && current.aggressorPlayerId === playerId) {
+    const ended = advance(current, { type: "END_SEQUENCE", playerId });
+    if (ended.ok) return ended.state;
+  }
   return step(current, { type: "END_TURN", playerId });
 }
 

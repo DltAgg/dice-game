@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { testCard } from "../testing/fixtures/index.js";
 import {
-  expectOk,
   handCardIdAt,
   newMatch,
   P1,
@@ -21,23 +20,18 @@ const REFORGE_TWO = testCard({
 });
 
 describe("synthetic replacement movers", () => {
-  it("opens replace-synthetic-face for two Mechanical faces", () => {
+  it("refuses a two-face synthetic replacement", () => {
     const ready = withPile(
       withHand(withPhase(newMatch(), "actions"), P1, [REFORGE_TWO.id]),
       P1,
       10,
     );
-    const played = expectOk(
-      advance(ready, {
-        type: "PLAY_CARD",
-        playerId: P1,
-        cardInstanceId: handCardIdAt(ready, P1, 0),
-      }),
-    );
-    expect(played.pendingDecision).toMatchObject({
-      type: "replace-synthetic-face",
-      faces: 2,
-      attribute: "mechanical",
+    const played = advance(ready, {
+      type: "PLAY_CARD",
+      playerId: P1,
+      cardInstanceId: handCardIdAt(ready, P1, 0),
     });
+    expect(played.ok).toBe(false);
+    if (!played.ok) expect(played.error).toBe("INVALID_TARGET");
   });
 });

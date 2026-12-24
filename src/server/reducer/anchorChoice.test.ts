@@ -33,6 +33,7 @@ function ready(meter: number): GameState {
       deckMinCards: 0,
       deckMaxCopiesPerCard: 12,
       openingHandSize: 0,
+      turnDrawMode: "fixed",
       cardsDrawnPerTurn: 0,
       deckOutEnabled: false,
     },

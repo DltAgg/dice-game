@@ -1,8 +1,8 @@
 import type { CardDuration, CardInstance, CardModifyIntent } from "./cards.js";
+import type { ClashState } from "./clash.js";
+import type { CombatRole } from "./combatRole.js";
 import type { GameRulesConfig } from "./config.js";
 import type { CreatureState } from "./creatures.js";
-import type { DieState } from "./dice.js";
-import type { Attribute } from "./attributes.js";
 import type { EffectDefinition } from "./effects.js";
 import type { LoggedEvent } from "./events.js";
 import type {
@@ -14,7 +14,6 @@ import type {
   FaceCardId,
   MatchId,
   PlayerId,
-  SymbolInstanceId,
 } from "./ids.js";
 import type { SymbolInstance, SymbolType } from "./symbols.js";
 import type { PendingDecision } from "./pendingDecision.js";
@@ -88,6 +87,14 @@ export interface ChainLink {
   readonly modify?: CardModifyIntent;
   /** Face or technique id used for the once-per-sequence check. */
   readonly sequenceActionId?: string;
+  /** Face identity of the card that declared this hit or Technique primary. */
+  readonly faceCardId?: FaceCardId;
+  /** Clash role of this waiting hit or Technique. */
+  combatRole?: CombatRole;
+  /** Plain Grab card hit. Defense answers it even when combatRole is attack. */
+  readonly grabHit?: boolean;
+  /** Meter already spent to commit or complete this clash action. */
+  clashCostPaid?: number;
   /** This action ends the offensive sequence and returns play to Open. */
   readonly endsSequence?: boolean;
   /** This action passes initiative. Not implied by ending the sequence. */
@@ -104,24 +111,12 @@ export interface ChainLink {
 }
 
 /**
- * Bible §16's turn flow. Two of its steps are not phases here:
- *
- * "Generate Symbols" involves no player decision, so it resolves inside
- * ROLL_DICE and appears in the log as its own events. "End Turn" is the
- * END_TURN action rather than a phase, because a phase offering exactly one
- * legal move is noise rather than a decision point.
- *
- * Turn phases are `roll` and `actions` only — banking happens during actions.
- * `ROLL_DICE` stays in `roll`. The active player may reroll their own dice
- * once; that reroll enters `actions`. Skipping the reroll is `ADVANCE_PHASE`.
- * Rolled pips, Shield absorb onto a creature, attacks, plays, forges, and
- * ready-ritual activates all share that actions window.
- * Unabsorbed pool symbols stay absorbable until used or the turn ends.
- * Rituals cannot activate during roll.
+ * Turn flow. "End Turn" is the END_TURN action rather than a phase.
+ * The turn phase is `actions`. There is no roll and no reroll.
  */
-export type TurnPhase = "roll" | "actions";
+export type TurnPhase = "actions";
 
-export const TURN_PHASE_ORDER: readonly TurnPhase[] = ["roll", "actions"];
+export const TURN_PHASE_ORDER: readonly TurnPhase[] = ["actions"];
 
 export type MatchStatus = "in-progress" | "finished";
 /**
@@ -141,7 +136,7 @@ export interface PendingEffect {
   readonly sourceSlotIndex: number | null;
   /**
    * Card instance that originated this effect (tactic, ritual, overload, gear).
-   * Null for face on-roll / on-absorb, attacks, and creature passives.
+   * Null for attacks and creature passives.
    */
   readonly sourceCardInstanceId: CardInstanceId | null;
   /** Attack damage only: skip this many Shield (spec `012`). */
@@ -166,13 +161,6 @@ export interface PendingEffect {
 export interface PlayerState {
   readonly id: PlayerId;
   readonly creatureIds: readonly CreatureId[];
-  readonly dieIds: readonly DieId[];
-  /**
-   * Face cards available to be forged onto a die — the in-match face pool of
-   * bible §12. Built from the player's face deck at setup. A card is either
-   * here or backing at least one installed physical face, never both.
-   */
-  readonly facePool: readonly FaceCardId[];
   /**
    * The tactics deck zones. `deck` is ordered top-first, so drawing takes from
    * the front. Shuffling happens once at setup off the seeded RNG.
@@ -188,15 +176,9 @@ export interface PlayerState {
   /** Ritual cards this player owns that are waiting / ready on the engine field. */
   readonly ritual: readonly CardInstanceId[];
   /**
-   * Player-scoped once-per-turn keys (Adrenaline reroll, etc.). Cleared on END_TURN.
+   * Player-scoped once-per-turn keys (Tag, etc.). Cleared on END_TURN.
    */
   readonly spentOncePerTurnKeys: readonly string[];
-  /**
-   * Tactic Overcharge pips keyed by face card (spec `021`). One entry per
-   * spent hand card, in spend order. Shared across copies on this player's
-   * dice. Cleared when the last owned copy leaves.
-   */
-  readonly overchargeByFace: Readonly<Record<string, readonly Attribute[]>>;
   /** Spec `028`. Living Active fighter; Reserve is the other squad members. */
   readonly activeCreatureId: CreatureId;
   /** Spec `028`. Combat momentum; clamped to `meterCap`. */
@@ -215,7 +197,6 @@ export interface GameState {
 
   readonly players: Readonly<Record<string, PlayerState>>;
   readonly creatures: Readonly<Record<string, CreatureState>>;
-  readonly dice: Readonly<Record<string, DieState>>;
   readonly symbols: Readonly<Record<string, SymbolInstance>>;
   readonly cards: Readonly<Record<string, CardInstance>>;
 
@@ -248,16 +229,9 @@ export interface GameState {
   readonly preventDrawArmed: Readonly<Record<string, number>>;
   /** Controller's attacks this turn ignore this many Shield (Rust). */
   readonly ignoreShieldThisTurn: Readonly<Record<string, number>>;
-  /** Next FORGE_CARD this turn costs this much less (Gear absorb). */
-  readonly forgeDiscountThisTurn: Readonly<Record<string, number>>;
   /**
-   * True after this player’s first synthetic `FORGE_CARD` this turn. Natural
-   * forge and `forge-faces` do not set it. Cleared on `END_TURN`.
-   */
-  readonly syntheticForgedThisTurn: Readonly<Record<string, boolean>>;
-  /**
-   * Next PLAY_CARD this turn costs this much less (On roll `[Discount]`, not
-   * forge). Consumed on the next header spend; cleared at end of turn.
+   * Next PLAY_CARD this turn costs this much less. Consumed on the next
+   * header spend; cleared at end of turn.
    */
   readonly playCostDiscountThisTurn: Readonly<Record<string, number>>;
   /**
@@ -270,25 +244,6 @@ export interface GameState {
   /** Blade Rain: next attack this turn splits its damage. */
   readonly bladeRainArmed: Readonly<Record<string, boolean>>;
   /**
-   * Faces that showed during the last shared `ROLL_DICE` this turn (both
-   * seats; Catalyst absorb). Cleared on `END_TURN` / next roll. Spec `013`.
-   */
-  readonly facesAppearedThisRoll: readonly {
-    readonly dieId: DieId;
-    readonly slotIndex: number;
-    readonly faceCardId: FaceCardId;
-  }[];
-  /**
-   * Overcharge absorb: next face-sourced effect (`sourceDieId` set) resolves
-   * twice. Spec `013`.
-   */
-  readonly resolveNextFaceEffectTwice: Readonly<Record<string, boolean>>;
-  /**
-   * Banked symbol ids from this shared `ROLL_DICE` (either owner) whose
-   * on-absorb triggers wait for on-roll effects (and choices) to finish first.
-   */
-  readonly rollBankQueue: readonly SymbolInstanceId[];
-  /**
    * Seat currently applying offensive pressure (spec `030`). Starts as the
    * turn owner; a seizing reaction can move it. Not `activePlayerId`.
    */
@@ -297,9 +252,7 @@ export interface GameState {
   readonly offensiveState: OffensiveStateName;
   /** Action ids already used in this sequence. An opponent end can keep them. */
   readonly usedSequenceActionIds: readonly string[];
-  /** True after the opening roll, until the phase becomes `actions`. */
-  readonly rerollAvailable: boolean;
-  /** True after the first Act action that is not the opening reroll or Tag. */
+  /** True after the first Act action that is not Tag. */
   readonly actEngaged: boolean;
   /**
    * Controller of a seize that resolved while a `combat-action` link was
@@ -321,6 +274,13 @@ export interface GameState {
    * handoff spends one. `END_TURN` does not.
    */
   readonly extraActionPhases: number;
+  /** Open clash on the waiting combat action. Null when no clash is waiting. */
+  readonly clash: ClashState | null;
+  /**
+   * True while the current actions window is a stolen sequence. Its end
+   * passes the turn with the normal draw. The steal itself skipped the draw.
+   */
+  readonly stolenSequence: boolean;
   readonly winner: PlayerId | null;
   readonly log: readonly LoggedEvent[];
 

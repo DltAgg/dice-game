@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { asCreatureId, asPlayerId, type GameState, type PlayerId } from "@server";
+import { asCardInstanceId, asCreatureId, asPlayerId, type GameState, type PlayerId } from "@server";
 import {
   actingPlayerIdOf,
   localSeatCanAct,
@@ -70,6 +70,24 @@ describe("seatGate — reaction-priority vs missing controllerId", () => {
       seatedAction(null, { type: "PASS_PRIORITY", playerId: P1 }).playerId,
     ).toBe(P1);
   });
+
+  it("stamps clash intents with the bound seat", () => {
+    expect(
+      seatedAction(P2, {
+        type: "CLASH_COMMIT",
+        playerId: P1,
+        cardInstanceId: asCardInstanceId("brace"),
+      }).playerId,
+    ).toBe(P2);
+    expect(
+      seatedAction(P2, {
+        type: "CLASH_COMPLETE_TECHNIQUE",
+        playerId: P1,
+        techniqueId: "technique-magnus-collar-tie",
+        secondaryCardInstanceId: asCardInstanceId("kick"),
+      }).playerId,
+    ).toBe(P2);
+  });
 });
 
 describe("seatGate — local vs-AI bound seat", () => {
@@ -96,7 +114,7 @@ describe("seatGate — local vs-AI bound seat", () => {
 
   it("stamps vs-AI human intents even though the match is local", () => {
     expect(
-      seatedAction(P1, { type: "ROLL_DICE", playerId: P2 }).playerId,
+      seatedAction(P1, { type: "END_TURN", playerId: P2 }).playerId,
     ).toBe(P1);
   });
 });

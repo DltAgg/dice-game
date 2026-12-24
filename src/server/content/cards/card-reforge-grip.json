@@ -5,8 +5,14 @@
   "type": "modify",
   "subtypes": [],
   "lifecycle": "one-shot",
-  "modifySubject": "die",
+  "modifySubject": "face",
   "fighterRestriction": "creature-magnus",
-  "rulesText": "Rewrite one slot on Magnus's die. That face stays for the rest of the match.",
-  "forge": { "faces": 1, "target": "own-die" }
+  "rulesText": "Rewrite the face identity of one card in your hand. That identity stays for the rest of the match.",
+  "colors": ["red"],
+  "hitStrength": "heavy",
+  "hitType": "kick",
+  "sequenceRole": "finisher",
+  "faceCardId": "face-bull-rush",
+  "combatRole": "attack",
+  "clashCost": 2
 }

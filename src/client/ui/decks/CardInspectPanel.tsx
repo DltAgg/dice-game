@@ -9,6 +9,7 @@ import {
   type FaceCardDefinition,
 } from "@server";
 import { UI_CONFIG } from "@client/ui/config";
+import { CardNameRow } from "@client/ui/cards/CardNameRow";
 import { FaceCard } from "@client/ui/cards/FaceCard";
 import { faceRulesLines } from "@client/ui/cards/faceRulesLines";
 import { TacticCard } from "@client/ui/cards/TacticCard";
@@ -63,9 +64,12 @@ function TacticDossier({ card }: { card: CardDefinition }) {
   return (
     <div className="space-y-3 pb-2 text-sm text-stone-200">
       <header>
-        <h3 className="font-[family-name:var(--font-display)] text-xl leading-tight text-[var(--ink)]">
-          {card.name}
-        </h3>
+        <CardNameRow
+          name={card.name}
+          {...(card.combatRole !== undefined ? { combatRole: card.combatRole } : {})}
+          nameClassName="font-[family-name:var(--font-display)] text-xl leading-tight text-[var(--ink)]"
+          roleClassName="text-xs font-semibold uppercase tracking-[0.12em] text-amber-100/80"
+        />
         <p className="mt-1 font-mono text-xs text-stone-500">{card.id}</p>
       </header>
 
@@ -130,25 +134,6 @@ function FaceDossier({ face }: { face: FaceCardDefinition }) {
         </h3>
         <p className="mt-1 font-mono text-xs text-stone-500">{face.id}</p>
       </header>
-
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs">
-        <Dt>Max overloads</Dt>
-        <Dd>{face.maxOverloads}</Dd>
-
-        <Dt>On roll</Dt>
-        <Dd>
-          {face.onRoll.length > 0
-            ? `${String(face.onRoll.length)} effect(s) modelled`
-            : "Print only / none"}
-        </Dd>
-
-        <Dt>On absorb</Dt>
-        <Dd>
-          {face.onAbsorb.length > 0
-            ? `${String(face.onAbsorb.length)} effect(s) modelled`
-            : "Print only / none"}
-        </Dd>
-      </dl>
 
       <section>
         <h4 className="mb-1 text-[0.65rem] font-semibold uppercase tracking-[0.18em] text-stone-500">

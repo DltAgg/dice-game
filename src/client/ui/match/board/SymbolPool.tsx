@@ -29,13 +29,7 @@ export function SymbolPool({
   const canPick = phase === "actions";
   const symbols = [...poolUsable, ...poolUnusable];
 
-  if (symbols.length === 0) {
-    return (
-      <p className="text-center text-xs uppercase tracking-[0.18em] text-stone-600">
-        No symbols in the pool
-      </p>
-    );
-  }
+  if (symbols.length === 0) return null;
 
   return (
     <div className="flex flex-wrap items-center justify-center gap-2">

@@ -41,13 +41,13 @@ describe("search policy", () => {
       const actor = actingPlayerId(state);
       if (actor === null) break;
       const legal = legalActions(state, actor);
-      const hasAttack = legal.some((action) => action.type === "USE_FACE" || action.type === "ATTACK");
+      const hasAttack = legal.some((action) => action.type === "USE_CARD_HIT" || action.type === "ATTACK");
       const hasEnd = legal.some((action) => action.type === "END_TURN");
       if (hasAttack && hasEnd && state.pendingDecision === null) {
-        const attack = legal.filter((action) => action.type === "USE_FACE" || action.type === "ATTACK");
+        const attack = legal.filter((action) => action.type === "USE_CARD_HIT" || action.type === "ATTACK");
         const end = legal.filter((action) => action.type === "END_TURN");
         const chosen = chooseAction(state, [...attack, ...end], rng, { strength: "fast" });
-        expect(chosen?.type === "ATTACK" || chosen?.type === "USE_FACE").toBe(true);
+        expect(chosen?.type === "ATTACK" || chosen?.type === "USE_CARD_HIT").toBe(true);
         return;
       }
       const chosen = chooseAction(state, legal, rng, { strength: "fast" });
@@ -56,7 +56,7 @@ describe("search policy", () => {
       if (!result.ok) break;
       state = result.state;
     }
-    expect.fail("never saw a position with both ATTACK and END_TURN");
+    expect.fail("never saw a position with both a hit and END_TURN");
   });
 
   it("does not mutate the input state", () => {
@@ -68,11 +68,12 @@ describe("search policy", () => {
     expect(JSON.stringify(state)).toBe(before);
   });
 
-  it("minimax/MCTS pick a legal intent on an opening roll", () => {
+  it("minimax/MCTS pick a legal intent on an opening actions window", () => {
     const rng = createRng(initialRngState(5));
     const state = createPlaytestMatch(5, "tempo", "control");
     const legal = legalActions(state, PLAYTEST_P1);
     const chosen = chooseAction(state, legal, rng, { strength: "standard" });
-    expect(chosen?.type).toBe("ROLL_DICE");
+    expect(chosen).not.toBeNull();
+    expect(legal.some((action) => action.type === chosen?.type)).toBe(true);
   });
 });

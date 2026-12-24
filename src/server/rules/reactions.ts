@@ -12,6 +12,7 @@ import type { Draft } from "../reducer/draft.js";
 import { exPlayError, isExCard } from "../reducer/exCard.js";
 import { legalModifyPlays } from "./cardBehavior.js";
 import { canAffordPlay, handOf, isReactionCard, ritualsOf } from "./cards.js";
+import { hasLegalClashAnswer } from "./clash.js";
 import { cardRestrictionError, assistDeclarationError } from "./fighters.js";
 import { canSpendMeter } from "./meter.js";
 
@@ -168,6 +169,7 @@ export function isEnabledRitualReaction(
  * or an Assist the board would enable. Query only — does not pass, spend, or mutate.
  */
 export function hasLegalReactionOffer(state: GameState, playerId: PlayerId): boolean {
+  if (hasLegalClashAnswer(state, playerId)) return true;
   for (const card of handOf(state, playerId)) {
     const definition = getCard(card.cardId);
     if (definition === undefined) continue;

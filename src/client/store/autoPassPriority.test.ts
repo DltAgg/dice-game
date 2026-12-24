@@ -1,9 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
-import { advance } from "@server";
+import {
+  advance,
+  asCardId,
+  asCreatureDefinitionId,
+  createMatch,
+  hasLegalClashAnswer,
+  hasLegalReactionOffer,
+  TAG_FIGHTER_RULES,
+} from "@server";
 import { asTestCardId, testCard } from "@server/testing/fixtures/index.js";
 import {
   creatureIdAt,
   expectOk,
+  handCardIdAt,
   newMatch,
   P1,
   P2,
@@ -15,6 +24,7 @@ import {
 } from "@server/testing/scenario.js";
 import { autoPassPriorityAction, drainEmptyReactionPriority, tryAutoPassPriority } from "./autoPassPriority.js";
 import { DRIVE_SHAFT, DRIVE_SHAFT_FUEL } from "@server/testing/tempoCatalogue.js";
+import type { GameState } from "@server";
 
 const PREVENT_REACTION = testCard({
   id: asTestCardId("auto-pass-prevent"),
@@ -50,6 +60,71 @@ function openedAttack(
   );
 }
 
+const CALL_OUT = asCardId("card-call-out");
+const BRACE = asCardId("card-brace");
+const RYU_FORM = asCardId("card-ryu-form");
+const MAGNUS = asCreatureDefinitionId("creature-magnus");
+const VEGA = asCreatureDefinitionId("creature-vega");
+const RYU = asCreatureDefinitionId("creature-ryu");
+
+function clashDeck() {
+  return [
+    CALL_OUT, CALL_OUT, CALL_OUT,
+    BRACE, BRACE, BRACE,
+    RYU_FORM, RYU_FORM, RYU_FORM,
+    asCardId("card-low-blow"), asCardId("card-low-blow"), asCardId("card-low-blow"),
+    asCardId("card-air-launcher"), asCardId("card-air-launcher"),
+    asCardId("card-anchor"), asCardId("card-anchor"), asCardId("card-anchor"),
+    asCardId("card-reforge-grip"), asCardId("card-reforge-grip"), asCardId("card-reforge-grip"),
+    asCardId("card-open-palm"), asCardId("card-open-palm"), asCardId("card-open-palm"),
+    asCardId("card-vega-drill"), asCardId("card-vega-drill"), asCardId("card-vega-drill"),
+    asCardId("card-shift"), asCardId("card-shift"),
+    asCardId("card-parry"), asCardId("card-parry"),
+  ];
+}
+
+/** P2 holds priority after Call Out, with Brace legal to clash. */
+function openedBraceClash(): GameState {
+  const squad = [VEGA, MAGNUS, RYU] as const;
+  let state = createMatch({
+    matchId: "auto-pass-clash",
+    seed: 3,
+    config: { ...TAG_FIGHTER_RULES, deckOutEnabled: false },
+    players: [
+      { id: P1, squad, deck: clashDeck() },
+      { id: P2, squad, deck: clashDeck() },
+    ],
+  });
+  const magnus = state.players[P1]!.creatureIds.find(
+    (id) => state.creatures[id]?.definitionId === MAGNUS,
+  )!;
+  const vegaP1 = state.players[P1]!.creatureIds.find(
+    (id) => state.creatures[id]?.definitionId === VEGA,
+  )!;
+  const vegaP2 = state.players[P2]!.creatureIds.find(
+    (id) => state.creatures[id]?.definitionId === VEGA,
+  )!;
+  state = {
+    ...state,
+    players: {
+      ...state.players,
+      [P1]: { ...state.players[P1]!, activeCreatureId: magnus, meter: 4 },
+      [P2]: { ...state.players[P2]!, activeCreatureId: vegaP2, meter: 4 },
+    },
+  };
+  state = withHand(state, P1, [CALL_OUT]);
+  state = withHand(state, P2, [BRACE]);
+  const declared = expectOk(
+    advance(state, {
+      type: "USE_CARD_HIT",
+      playerId: P1,
+      cardInstanceId: handCardIdAt(state, P1, 0),
+      sourceCreatureId: vegaP1,
+    }),
+  );
+  return expectOk(advance(declared, { type: "PASS_PRIORITY", playerId: P1 }));
+}
+
 describe("autoPassPriorityAction", () => {
   it("returns PASS_PRIORITY for the hotseat priority seat with no offer", () => {
     const state = openedAttack([]);
@@ -66,6 +141,24 @@ describe("autoPassPriorityAction", () => {
         canAct: true,
       }),
     ).toEqual({ type: "PASS_PRIORITY", playerId: P2 });
+  });
+
+  it("does not skip a window when Brace is a legal clash answer", () => {
+    const state = openedBraceClash();
+    expect(state.pendingDecision).toMatchObject({
+      type: "reaction-priority",
+      priorityPlayerId: P2,
+    });
+    expect(hasLegalClashAnswer(state, P2)).toBe(true);
+    expect(hasLegalReactionOffer(state, P2)).toBe(true);
+    expect(
+      autoPassPriorityAction({
+        state,
+        mode: "local",
+        localPlayerId: null,
+        canAct: true,
+      }),
+    ).toBeNull();
   });
 
   it("does not skip a window when a legal prevent reaction is in hand", () => {
@@ -130,6 +223,16 @@ describe("autoPassPriorityAction", () => {
     const drained = drainEmptyReactionPriority(opened);
     expect(drained.pendingDecision?.type).not.toBe("reaction-priority");
     expect(drained.chainStack).toHaveLength(0);
+  });
+
+  it("drainEmptyReactionPriority keeps the window when Brace can clash", () => {
+    const opened = openedBraceClash();
+    expect(opened.pendingDecision?.type).toBe("reaction-priority");
+    const drained = drainEmptyReactionPriority(opened);
+    expect(drained.pendingDecision).toMatchObject({
+      type: "reaction-priority",
+      priorityPlayerId: P2,
+    });
   });
 
   it("drainEmptyReactionPriority stops when a seat has a legal Respond", () => {

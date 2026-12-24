@@ -521,33 +521,6 @@
           "additionalProperties": false,
           "required": ["type"],
           "properties": { "type": { "const": "source-is-frontline" } }
-        },
-        {
-          "title": "other-die-same-attribute",
-          "description": "Controller's other die shows a known face with the same attribute as this showing face (spec 025). Not has-other-symbol (pool).",
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["type"],
-          "properties": { "type": { "const": "other-die-same-attribute" } }
-        },
-        {
-          "title": "this-die-attribute-count",
-          "description": "This die has at least atLeast slots whose face symbol equals this showing face's attribute (spec 025).",
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["type", "atLeast"],
-          "properties": {
-            "type": { "const": "this-die-attribute-count" },
-            "atLeast": { "type": "integer", "minimum": 1 }
-          }
-        },
-        {
-          "title": "both-showing-synthetic",
-          "description": "Both of the controller's showing faces have kind synthetic (spec 025).",
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["type"],
-          "properties": { "type": { "const": "both-showing-synthetic" } }
         }
       ]
     },
@@ -811,30 +784,6 @@
           "additionalProperties": false,
           "required": ["kind"],
           "properties": { "kind": { "const": "source-is-frontline" } }
-        },
-        {
-          "title": "other-die-same-attribute",
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["kind"],
-          "properties": { "kind": { "const": "other-die-same-attribute" } }
-        },
-        {
-          "title": "this-die-attribute-count",
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["kind", "atLeast"],
-          "properties": {
-            "kind": { "const": "this-die-attribute-count" },
-            "atLeast": { "type": "integer", "minimum": 1 }
-          }
-        },
-        {
-          "title": "both-showing-synthetic",
-          "type": "object",
-          "additionalProperties": false,
-          "required": ["kind"],
-          "properties": { "kind": { "const": "both-showing-synthetic" } }
         }
       ]
     },
@@ -1051,7 +1000,7 @@
     },
     "astTrigger": {
       "title": "AST trigger",
-      "description": "Spec 018 form: { when: { event, filters }, effects?, modifiers? }. Face onRoll / onAbsorb compile to when.event on-roll | on-absorb. Passives can be modifiers with duration while-attached.",
+      "description": "Spec 018 form: { when: { event, filters }, effects?, modifiers? }. Passives can be modifiers with duration while-attached.",
       "type": "object",
       "additionalProperties": false,
       "required": ["when"],
@@ -1166,10 +1115,9 @@
     },
     "overloadRegion": {
       "title": "OverloadRegion",
-      "description": "Present on type overload. PLAY_CARD installs onto a face card. Every die showing that face fires onRoll / onAbsorb.",
+      "description": "Present on type overload. PLAY_CARD installs the card. Matches no longer install an overload onto a rolled or shown face.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["onRoll"],
       "properties": {
         "faceSymbols": {
           "description": "When set, only faces producing these symbols may host the overload.",
@@ -1185,13 +1133,8 @@
           "uniqueItems": true,
           "items": { "$ref": "#/$defs/faceKind" }
         },
-        "onRoll": {
-          "description": "Fired when any die face showing this face card is rolled. Empty array when the overload is absorb-only.",
-          "type": "array",
-          "items": { "$ref": "effect.schema.json#/$defs/effect" }
-        },
         "onAbsorb": {
-          "description": "Fired when a symbol is absorbed from a die showing this face card. Omit or leave empty when deferred.",
+          "description": "Fired when a symbol is absorbed. Omit or leave empty when deferred.",
           "type": "array",
           "items": { "$ref": "effect.schema.json#/$defs/effect" }
         }
@@ -1300,15 +1243,66 @@
       "type": "string",
       "enum": ["light", "medium", "heavy"]
     },
+    "combatRole": {
+      "title": "CombatRole",
+      "description": "Printed clash role. Attack, Defense, or Throw. Not a card type and not a bracket.",
+      "type": "string",
+      "enum": ["attack", "defense", "throw"]
+    },
     "hitType": {
       "title": "HitType",
       "description": "Kick or punch. Paired with hitStrength. Not faceType.",
       "type": "string",
       "enum": ["kick", "punch"]
     },
+    "cardColor": {
+      "title": "CardColor",
+      "description": "Fighter, Technique, or card color. A Technique's first input must print a color the Technique asks for, or a color the Active Fighter prints when the Technique asks for no color.",
+      "type": "string",
+      "enum": ["yellow", "blue", "red"]
+    },
+    "fighterTechniquePrimary": {
+      "title": "FighterTechniquePrimary",
+      "description": "Primary requirement: a sequence role, or a strike class such as a kick or a heavy. Color is checked separately: Technique colors when printed, otherwise the Active Fighter's colors.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sequenceRole"],
+          "properties": {
+            "sequenceRole": { "$ref": "#/$defs/sequenceRole" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["hitStrength", "hitType"],
+          "properties": {
+            "hitStrength": { "$ref": "#/$defs/hitStrength" },
+            "hitType": { "$ref": "#/$defs/hitType" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["hitStrength"],
+          "properties": {
+            "hitStrength": { "$ref": "#/$defs/hitStrength" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["hitType"],
+          "properties": {
+            "hitType": { "$ref": "#/$defs/hitType" }
+          }
+        }
+      ]
+    },
     "fighterTechniqueSecondary": {
       "title": "FighterTechniqueSecondary",
-      "description": "Secondary requirement: a named face, a face type, a sequence role, or a strike class such as a light kick.",
+      "description": "Secondary requirement: a named face, a face type, a sequence role, or a strike class such as a light kick. Color is not required.",
       "oneOf": [
         {
           "type": "object",
@@ -1366,7 +1360,7 @@
       "description": "Two-face Fighter move (spec 029). Not a combo system.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "name", "primaryFaceId", "hitStrength", "hitType", "secondary", "effects"],
+      "required": ["id", "name", "primary", "hitStrength", "hitType", "secondary", "effects"],
       "properties": {
         "id": {
           "type": "string",
@@ -1374,7 +1368,14 @@
           "pattern": "^technique-"
         },
         "name": { "type": "string", "minLength": 1 },
-        "primaryFaceId": { "$ref": "#/$defs/faceId" },
+        "colors": {
+          "description": "Colors the first Technique input must print. Omit when the first input uses the Active Fighter's colors.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/cardColor" }
+        },
+        "primary": { "$ref": "#/$defs/fighterTechniquePrimary" },
         "hitStrength": { "$ref": "#/$defs/hitStrength" },
         "hitType": { "$ref": "#/$defs/hitType" },
         "secondary": { "$ref": "#/$defs/fighterTechniqueSecondary" },
@@ -1382,7 +1383,13 @@
         "sequenceRole": { "$ref": "#/$defs/sequenceRole" },
         "meterCost": { "type": "integer", "minimum": 0 },
         "meterGain": { "type": "integer", "minimum": 0 },
-        "rulesText": { "type": "string" }
+        "rulesText": { "type": "string" },
+        "combatRole": { "$ref": "#/$defs/combatRole" },
+        "clashCost": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Meter spent to clash with this Technique. Omit when it cannot clash. Cost 0 is legal."
+        }
       }
     },
     "faceStayPolicy": {

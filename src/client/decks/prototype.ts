@@ -32,8 +32,6 @@ function savedDeckFromLoadout(id: string): SavedDeck {
     name: loadout.name,
     squad: loadout.squad,
     deck: loadout.deck,
-    faceDeck: loadout.faceDeck,
-    startingDice: loadout.startingDice,
     updatedAt: EPOCH,
     builtin: true,
   };

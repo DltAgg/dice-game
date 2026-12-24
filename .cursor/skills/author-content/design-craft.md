@@ -13,7 +13,7 @@ This sibling is **craft**. Do not paste it into the agent.
 
 **Live JSON** in `src/server/content/{cards,faces,creatures}/` is the set.
 Grep it before choosing a slot. Then read the matching schema. Reuse a field
-that already exists (`modifySubject`, `fighterRestriction`, `baseDie`,
+that already exists (`modifySubject`, `fighterRestriction`, face identity,
 `primaryEffects`, `techniques`, `assistEffects`, `exceptionalMeterCost`).
 
 A required `forge` object is a validator leftover. Satisfy it. Do not design
@@ -55,14 +55,15 @@ Meter mode, Tag, or Assist.
 Shared side effects (a draw) still need that hook, and a draw needs a
 restriction unless it is part of a Technique or an Assist.
 
-## Moveset and die writes
+## Moveset and face writes
 
 A moveset card is Modify `moveset`. It attaches in the equipment zone. A
 generic moveset omits `fighterRestriction`. A Fighter-specific one sets it
-and does not rewrite another Fighter's die.
+and does not rewrite another Fighter's cards.
 
-Replace (`modifySubject: "die"`) writes the current die for the rest of the
-match. Modify `roll` only changes which face is showing.
+Replace (`modifySubject: "face"`) writes a named face identity onto a card
+in hand for the rest of the match. Choose face writes a face identity onto
+a card in hand.
 
 ## Anti-patterns
 

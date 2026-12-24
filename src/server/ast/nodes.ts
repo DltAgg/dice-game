@@ -35,10 +35,7 @@ export type ConditionExpr =
   | { readonly kind: "has-other-symbol"; readonly symbol?: SymbolType }
   | { readonly kind: "has-adjacent-ally" }
   | { readonly kind: "controller-has-frontline" }
-  | { readonly kind: "source-is-frontline" }
-  | { readonly kind: "other-die-same-attribute" }
-  | { readonly kind: "this-die-attribute-count"; readonly atLeast: number }
-  | { readonly kind: "both-showing-synthetic" };
+  | { readonly kind: "source-is-frontline" };
 
 export type ModifyStat =
   | "attack-damage"
@@ -89,7 +86,6 @@ export type EffectOp =
   | "extermination"
   | "reapply-die-modifiers"
   | "copy-other-die-face"
-  | "optional-reroll-die"
   | "remove-toxin-deal-damage"
   | "lock-corrupted-face-resource"
   | "spread-corruption-marker"
@@ -133,8 +129,6 @@ export type EffectNode = {
   readonly forgeTarget?: "own-die" | "opponent-die";
   readonly with?: TargetSelector;
   readonly sourceOnly?: boolean;
-  readonly oncePerTurn?: boolean;
-  readonly sameFaceAllyDamage?: number;
   readonly searchZone?: "deck" | "graveyard";
   readonly hosts?: readonly SilenceHost[] | readonly BounceHost[];
 };

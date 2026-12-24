@@ -57,11 +57,7 @@ describe("matchStore vs-AI", () => {
       strength: "fast",
       seed: 11,
     });
-    const rolled = useMatchStore.getState().dispatch({
-      type: "ROLL_DICE",
-      playerId: MATCH_P1,
-    });
-    expect(rolled).toBe(true);
+    expect(useMatchStore.getState().state.phase).toBe("actions");
     expect(actingPlayerId(useMatchStore.getState().state)).toBe(MATCH_P1);
 
     finishCurrentHumanTurn(MATCH_P1);

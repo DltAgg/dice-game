@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { DieState } from "../model/dice.js";
-import type { CreatureId, DieId, FaceCardId } from "../model/ids.js";
+import type { CreatureId } from "../model/ids.js";
 import type { GameState } from "../model/state.js";
 import {
   TEST_SYNTHETIC_MECHANICAL_A,
@@ -43,7 +42,6 @@ const GENERATE_OVERLOAD = testCard({
   type: "modify",
   overload: {
     faceSymbols: ["mechanical"],
-    onRoll: [{ type: "generate-symbol", symbol: "mechanical", amount: 1 }],
   },
 });
 
@@ -69,18 +67,6 @@ const STANDING_RITUAL = testCard({
 const actionsReady = (cards: Parameters<typeof withHand>[2]) =>
   withPile(withHand(withPhase(newMatch(), "actions"), P1, cards), P1, 10);
 
-function dieIdOf(state: GameState, playerId = P1, index = 0): DieId {
-  const id = state.players[playerId]?.dieIds[index];
-  if (id === undefined) throw new Error("expected a die");
-  return id;
-}
-
-function withDie(state: GameState, dieId: DieId, patch: Partial<DieState>): GameState {
-  const die = state.dice[dieId];
-  if (die === undefined) throw new Error("expected die");
-  return { ...state, dice: { ...state.dice, [dieId]: { ...die, ...patch } } };
-}
-
 function withDamage(state: GameState, creatureId: CreatureId, damage: number): GameState {
   const creature = state.creatures[creatureId];
   if (creature === undefined) throw new Error("expected creature");
@@ -88,22 +74,6 @@ function withDamage(state: GameState, creatureId: CreatureId, damage: number): G
     ...state,
     creatures: { ...state.creatures, [creatureId]: { ...creature, damage } },
   };
-}
-
-function showingFace(state: GameState, faceCardId: FaceCardId): GameState {
-  const dieId = dieIdOf(state);
-  const die = state.dice[dieId];
-  if (die === undefined) throw new Error("expected die");
-  const slots = die.slots.map((slot, index) =>
-    index === 0 ? { ...slot, faceCardId, faceCardOwnerId: P1 } : slot,
-  );
-  let next: GameState = {
-    ...state,
-    dice: { ...state.dice, [dieId]: { ...die, slots } },
-  };
-  next = withDie(next, dieId, { retained: true, rolledSlotIndex: 0 });
-  next = withDie(next, dieIdOf(next, P1, 1), { retained: true, rolledSlotIndex: 4 });
-  return next;
 }
 
 describe("heal on absorb", () => {
@@ -148,32 +118,27 @@ describe("heal on absorb", () => {
 });
 
 describe("overload generate", () => {
-  it("generates Mechanical on roll from an overloaded Mechanical face", () => {
-    const base = showingFace(actionsReady([GENERATE_OVERLOAD.id]), TEST_SYNTHETIC_MECHANICAL_A);
-    const attached = expectOk(
-      advance(base, {
-        type: "PLAY_CARD",
-        playerId: P1,
-        cardInstanceId: handCardIdAt(base, P1, 0),
-        declaredFaceCardId: TEST_SYNTHETIC_MECHANICAL_A,
-      }),
-    );
-    const afterRoll = expectOk(advance(withPhase(attached, "roll"), { type: "ROLL_DICE", playerId: P1 }));
-    expect(Object.keys(afterRoll.symbols).length).toBeGreaterThan(0);
+  it("cannot attach an overload to a die face and has no roll", () => {
+    const base = actionsReady([GENERATE_OVERLOAD.id]);
+    const attached = advance(base, {
+      type: "PLAY_CARD",
+      playerId: P1,
+      cardInstanceId: handCardIdAt(base, P1, 0),
+      declaredFaceCardId: TEST_SYNTHETIC_MECHANICAL_A,
+    });
+    expect(attached.ok).toBe(false);
   });
 });
 
 describe("standing ritual", () => {
-  it("generates Mechanical on roll while the continuous ritual is active", () => {
+  it("has no roll while the continuous ritual is active", () => {
     const ready = actionsReady([STANDING_RITUAL.id]);
-    const placed = expectOk(
+    expectOk(
       advance(ready, {
         type: "PLAY_CARD",
         playerId: P1,
         cardInstanceId: handCardIdAt(ready, P1, 0),
       }),
     );
-    const afterRoll = expectOk(advance(withPhase(placed, "roll"), { type: "ROLL_DICE", playerId: P1 }));
-    expect(afterRoll.log.some((entry) => entry.event.type === "die-rolled")).toBe(true);
   });
 });

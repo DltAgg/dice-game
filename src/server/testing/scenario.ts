@@ -1,4 +1,3 @@
-import { getCard } from "../content/cards.js";
 import type { CardInstance } from "../model/cards.js";
 import { DEFAULT_RULES_CONFIG } from "../model/config.js";
 import type { CreatureState } from "../model/creatures.js";
@@ -9,8 +8,6 @@ import {
   type CardId,
   type CardInstanceId,
   type CreatureId,
-  type DieId,
-  type FaceCardId,
   type PlayerId,
 } from "../model/ids.js";
 import type { ReduceResult } from "../model/result.js";
@@ -23,15 +20,8 @@ import type {
 } from "../model/symbols.js";
 import type { GameAction } from "../reducer/actions.js";
 import { advance } from "../reducer/reduce.js";
-import { resolveFaceForForge } from "../rules/faces.js";
-import { isOpeningBasicFace } from "../rules/loadout.js";
 import { createMatch, type MatchSetup, type PlayerSetup } from "../setup/createMatch.js";
-import {
-  TEST_FACE_DECK,
-  TEST_LEGAL_DECK,
-  TEST_SQUAD,
-  TEST_STARTING_DICE,
-} from "./fixtures/kit.js";
+import { TEST_LEGAL_DECK, TEST_SQUAD } from "./fixtures/kit.js";
 
 /**
  * Arrangement helpers for scenario tests (SPDD §37). These write state
@@ -44,8 +34,7 @@ export const P2: PlayerId = asPlayerId("p2");
 
 /**
  * Engine tests that predate decks keep an empty tactics list so the opening
- * shuffle does not consume RNG and shift die rolls. Production matches always
- * use a legal 40–50 deck.
+ * shuffle does not consume RNG. Production matches use a legal 30–40 deck.
  */
 const TEST_SETUP_CONFIG = {
   ...DEFAULT_RULES_CONFIG,
@@ -56,16 +45,11 @@ const TEST_SETUP_CONFIG = {
   cardsDrawnPerTurn: 0,
   deckOutEnabled: false,
   // Opening named faces are packed into the harness deck on top of the pool.
-  faceDeckMaxCards: 24,
-};
-
-type ScenarioPlayer = Omit<PlayerSetup, "startingDice"> & {
-  readonly startingDice?: PlayerSetup["startingDice"];
 };
 
 export function newMatch(
   overrides: Omit<Partial<MatchSetup>, "players"> & {
-    readonly players?: readonly [ScenarioPlayer, ScenarioPlayer];
+    readonly players?: readonly [PlayerSetup, PlayerSetup];
   } = {},
 ): GameState {
   const defaultPlayers: readonly [PlayerSetup, PlayerSetup] = [
@@ -73,33 +57,19 @@ export function newMatch(
       id: P1,
       squad: TEST_SQUAD,
       deck: [],
-      faceDeck: TEST_FACE_DECK,
-      startingDice: TEST_STARTING_DICE,
     },
     {
       id: P2,
       squad: TEST_SQUAD,
       deck: [],
-      faceDeck: TEST_FACE_DECK,
-      startingDice: TEST_STARTING_DICE,
     },
   ];
   const raw = overrides.players ?? defaultPlayers;
-  const toSetup = (player: ScenarioPlayer): PlayerSetup => {
-    const startingDice = player.startingDice ?? TEST_STARTING_DICE;
-    const faceDeck = [...(player.faceDeck ?? TEST_FACE_DECK)];
-    for (const id of startingDice.flat()) {
-      if (isOpeningBasicFace(id) || faceDeck.includes(id)) continue;
-      faceDeck.push(id);
-    }
-    return {
-      id: player.id,
-      squad: player.squad,
-      deck: player.deck ?? [],
-      faceDeck,
-      startingDice,
-    };
-  };
+  const toSetup = (player: PlayerSetup): PlayerSetup => ({
+    id: player.id,
+    squad: player.squad,
+    deck: player.deck ?? [],
+  });
   const players: [PlayerSetup, PlayerSetup] = [toSetup(raw[0]), toSetup(raw[1])];
   return createMatch({
     matchId: "match-test",
@@ -112,8 +82,7 @@ export function newMatch(
 
 /**
  * A match with real decks. Kept separate from `newMatch` because shuffling
- * consumes RNG values, which would shift every die roll in the tests that were
- * written before there were cards.
+ * consumes RNG values.
  */
 export const newMatchWithDecks = (overrides: Partial<MatchSetup> = {}): GameState =>
   newMatch({
@@ -123,15 +92,11 @@ export const newMatchWithDecks = (overrides: Partial<MatchSetup> = {}): GameStat
         id: P1,
         squad: TEST_SQUAD,
         deck: TEST_LEGAL_DECK,
-        faceDeck: TEST_FACE_DECK,
-        startingDice: TEST_STARTING_DICE,
       },
       {
         id: P2,
         squad: TEST_SQUAD,
         deck: TEST_LEGAL_DECK,
-        faceDeck: TEST_FACE_DECK,
-        startingDice: TEST_STARTING_DICE,
       },
     ],
     ...overrides,
@@ -189,51 +154,7 @@ export function handCardIdAt(
   return id;
 }
 
-/**
- * Builds a FORGE_CARD action that auto-picks an eligible face card. Tests use
- * this when the choice itself is not under assertion; the live UI always names
- * the face explicitly.
- */
-export function forgeAction(
-  state: GameState,
-  playerId: PlayerId,
-  cardInstanceId: CardInstanceId,
-  dieId: DieId,
-  slotIndexes: readonly number[],
-): GameAction {
-  const instance = state.cards[cardInstanceId];
-  if (instance === undefined) throw new Error(`scenario: unknown card ${cardInstanceId}`);
-  const definition = getCard(instance.cardId);
-  if (definition === undefined) throw new Error(`scenario: unknown definition ${instance.cardId}`);
-  const faceCardId = resolveFaceForForge(state, playerId, definition);
-  if (faceCardId === null) {
-    throw new Error(`scenario: no eligible face for ${definition.name}`);
-  }
-  return {
-    type: "FORGE_CARD",
-    playerId,
-    cardInstanceId,
-    dieId,
-    slotIndexes,
-    faceCardId,
-  };
-}
-
-/** Test helper: spend a hand card as Overcharge (spec `021`). */
-export function overchargeAction(
-  playerId: PlayerId,
-  cardInstanceId: CardInstanceId,
-  faceCardId: FaceCardId,
-): GameAction {
-  return {
-    type: "OVERCHARGE_CARD",
-    playerId,
-    cardInstanceId,
-    faceCardId,
-  };
-}
-
-/** Test helper: fuel every attribute pile so any play/forge cost is affordable. */
+/** Test helper: fuel every attribute pile so any play cost is affordable. */
 export const withPile = (state: GameState, playerId: PlayerId, value: number): GameState =>
   withAttributePool(state, playerId, {
     martial: value,

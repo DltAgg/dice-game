@@ -30,8 +30,6 @@ export interface FightingAggregates {
   readonly assists: number;
   readonly assistHits: number;
   readonly tags: number;
-  readonly rerolls: number;
-  readonly rerollsSkipped: number;
   readonly meterGained: number;
   readonly meterSpent: number;
   readonly meterSpendRate: number | null;
@@ -124,8 +122,6 @@ export function aggregateFighting(recordings: readonly MatchRecording[]): Fighti
     assists,
     assistHits: sum((counts) => counts.assistHits),
     tags,
-    rerolls: sum((counts) => counts.rerolls),
-    rerollsSkipped: sum((counts) => counts.rerollsSkipped),
     meterGained,
     meterSpent,
     meterSpendRate: meterGained === 0 ? null : meterSpent / meterGained,
@@ -150,18 +146,16 @@ export function aggregateFighting(recordings: readonly MatchRecording[]): Fighti
       Heavy: sum((counts) => counts.heavyHits),
     },
     commitmentMix: {
-      "Face hits": sum((counts) => counts.facesUsed),
+      "Card hits": sum((counts) => counts.facesUsed),
       Techniques: sum((counts) => counts.techniquesUsed),
       "Assist hits": sum((counts) => counts.assistHits),
       "End sequence": sum((counts) => counts.endSequences),
       Tags: tags,
       Assists: assists,
-      Rerolls: sum((counts) => counts.rerolls),
-      "Rerolls skipped": sum((counts) => counts.rerollsSkipped),
       "EX plays": sum((counts) => counts.exPlays),
     },
     defenseMix: {
-      Counter: counters,
+      "Card negates": counters,
       Parry: parries,
       Brace: braces,
       Shift: shifts,
@@ -218,18 +212,8 @@ export function fightingInsights(recordings: readonly MatchRecording[]): Insight
       id: "chains-unchallenged",
       severity: "info",
       title: "Chains are passed through",
-      detail: `${String(agg.defenseAnswers)} Counters, Parries, Braces, and Shifts across ${String(agg.reactionWindows)} reaction windows. Priority is being passed, not answered.`,
+      detail: `${String(agg.defenseAnswers)} Parries, Braces, Guards, Covers, and Shifts across ${String(agg.reactionWindows)} reaction windows. Priority is being passed, not answered.`,
       evidence: { defenseAnswers: agg.defenseAnswers, reactionWindows: agg.reactionWindows },
-    });
-  }
-  const rerollChances = agg.rerolls + agg.rerollsSkipped;
-  if (rerollChances >= 4 && agg.rerolls / rerollChances <= 0.2) {
-    insights.push({
-      id: "reroll-skipped",
-      severity: "info",
-      title: "The reroll is usually skipped",
-      detail: `${String(agg.rerolls)} rerolls and ${String(agg.rerollsSkipped)} skips. Players are taking the opening roll into the sequence.`,
-      evidence: { rerolls: agg.rerolls, skipped: agg.rerollsSkipped },
     });
   }
   const meterRejects = agg.rejectionMix.INSUFFICIENT_METER ?? 0;

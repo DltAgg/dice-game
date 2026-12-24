@@ -14,8 +14,6 @@ function draftWith(deck: readonly CardId[]): DeckDraft {
     name: "Probe",
     squad: TAG_SKIRMISH_LOADOUT.squad,
     deck,
-    faceDeck: TAG_SKIRMISH_LOADOUT.faceDeck,
-    startingDice: TAG_SKIRMISH_LOADOUT.startingDice,
   };
 }
 

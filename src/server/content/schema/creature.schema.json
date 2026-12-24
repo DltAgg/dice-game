@@ -5,11 +5,18 @@
   "description": "One creature JSON document (src/server/content/creatures/<creature-id>.json). Creatures have no ATK/DEF — an attack is a pile cost plus an effect. Every legal squad has exactly one legendary.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "name", "life", "passiveRulesText", "attacks"],
+  "required": ["id", "name", "life", "colors", "passiveRulesText", "attacks"],
   "properties": {
     "$schema": { "type": "string" },
     "id": { "$ref": "defs.schema.json#/$defs/creatureId" },
     "name": { "type": "string", "minLength": 1 },
+    "colors": {
+      "description": "Colors this Fighter prints. At least one, unique. A Technique that asks for no color uses these colors for the first input when this Fighter is Active.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "defs.schema.json#/$defs/cardColor" }
+    },
     "life": {
       "type": "integer",
       "minimum": 1,
@@ -73,14 +80,11 @@
       "description": "Spec 030. Meter for Assist when this fighter is not showing assist. Omit to use assistMeterCost. Showing assist spends nothing."
     },
     "techniques": {
-      "description": "Two-face Fighter moves (spec 029). Distinct from attack requiredTechniques.",
+      "description": "Printed two-face Fighter moves. Each Fighter prints exactly 3. Moveset cards add Techniques separately and do not count toward this 3.",
       "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
       "items": { "$ref": "defs.schema.json#/$defs/fighterTechniqueDefinition" }
-    },
-    "baseDie": {
-      "description": "Spec 030. This Fighter's base die. The match starts from these faces. Not built during deck construction. Length is facesPerDie.",
-      "type": "array",
-      "items": { "$ref": "defs.schema.json#/$defs/faceId" }
     }
   }
 }

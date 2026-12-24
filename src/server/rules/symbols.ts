@@ -34,7 +34,7 @@ export const usableSymbols = (state: GameState, playerId: PlayerId): readonly Sy
   );
 
 /**
- * Symbols generated from dice this turn (`rolled`). Effect-generated pips use
+ * Symbols marked `rolled` this turn. Effect-generated pips use
  * `available`; both are unabsorbed pool and appear in `usableSymbols`.
  */
 export const rolledSymbols = (state: GameState, playerId: PlayerId): readonly SymbolInstance[] =>

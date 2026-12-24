@@ -1,29 +1,28 @@
 import { getCard } from "../content/cards.js";
+import type { CardInstanceId, FaceCardId } from "../model/ids.js";
 import type { ChainLink } from "../model/state.js";
-import { patchCreature, patchDie, type Draft } from "./draft.js";
+import { patchCreature, type Draft } from "./draft.js";
 import { performTagSwitch } from "./commands/tag.js";
 import { attachEquipment, moveCard } from "./zones.js";
 
-/** Apply a Modify when its Chain link conducts. Roll writes the showing slot. A moveset Replace and a die rewrite leave that slot where it is. */
+function rewriteCardFace(
+  draft: Draft,
+  cardInstanceId: CardInstanceId | null | undefined,
+  faceCardId: FaceCardId | null,
+): void {
+  if (cardInstanceId === null || cardInstanceId === undefined || faceCardId === null) return;
+  const card = draft.cards[cardInstanceId];
+  if (card === undefined) return;
+  draft.cards[card.id] = { ...card, combatFaceCardId: faceCardId };
+}
+
+/** Apply a Modify when its Chain link conducts. Face and Replace rewrite a hand card. */
 export function applyCardModify(draft: Draft, link: ChainLink): void {
   const modify = link.modify;
   if (modify === undefined) return;
 
-  if (modify.subject === "roll" || modify.subject === "die") {
-    if (modify.dieId === null || modify.slotIndex === null) return;
-    const die = draft.dice[modify.dieId];
-    if (die === undefined) return;
-    if (modify.slotIndex < 0 || modify.slotIndex >= die.slots.length) return;
-    if (modify.subject === "roll") {
-      patchDie(draft, modify.dieId, { rolledSlotIndex: modify.slotIndex });
-      return;
-    }
-    if (modify.faceCardId === null) return;
-    const faceCardId = modify.faceCardId;
-    const slots = die.slots.map((slot, index) =>
-      index === modify.slotIndex ? { ...slot, faceCardId } : slot,
-    );
-    patchDie(draft, modify.dieId, { slots });
+  if (modify.subject === "face") {
+    rewriteCardFace(draft, modify.rewriteCardInstanceId ?? null, modify.faceCardId);
     return;
   }
 
@@ -43,20 +42,8 @@ export function applyCardModify(draft: Draft, link: ChainLink): void {
       patchCreature(draft, creature.id, { addedTechniques: [...existing, added] });
     }
     const replaceFaceId = definition?.replaceFaceId;
-    if (
-      replaceFaceId !== undefined &&
-      modify.dieId !== null &&
-      modify.slotIndex !== null &&
-      modify.faceCardId === replaceFaceId
-    ) {
-      const die = draft.dice[modify.dieId];
-      if (die !== undefined && modify.slotIndex >= 0 && modify.slotIndex < die.slots.length) {
-        const slotIndex = modify.slotIndex;
-        const slots = die.slots.map((slot, index) =>
-          index === slotIndex ? { ...slot, faceCardId: replaceFaceId } : slot,
-        );
-        patchDie(draft, modify.dieId, { slots });
-      }
+    if (replaceFaceId !== undefined) {
+      rewriteCardFace(draft, modify.rewriteCardInstanceId ?? null, replaceFaceId);
     }
     if (cardInstanceId !== null) {
       moveCard(draft, cardInstanceId, "equipment");
@@ -77,10 +64,7 @@ export function applyCardModify(draft: Draft, link: ChainLink): void {
     );
     const current = index < 0 ? undefined : draft.chainStack[index];
     if (current === undefined) return;
-    // An EX card already replaced this hit. Shift cannot aim it.
     if (current.exReplaced === true) return;
-    // The chain drains top-down, so this is the latest Shift that can still
-    // aim the hit. A Shift under it must leave that choice where it is.
     if (current.followsActive === false) return;
     draft.chainStack[index] = {
       ...current,

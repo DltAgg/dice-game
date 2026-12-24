@@ -3,7 +3,9 @@
   "id": "card-crushing-throw",
   "name": "Crushing Throw",
   "type": "modify",
-  "subtypes": ["ex"],
+  "subtypes": [
+    "ex"
+  ],
   "lifecycle": "one-shot",
   "fighterRestriction": "creature-magnus",
   "meterCost": 8,
@@ -12,13 +14,18 @@
     "hitType": "punch"
   },
   "exStrike": 6,
-  "exReroll": {
-    "scope": "restricted-fighter",
-    "times": 2,
-    "strikePerFaceId": "face-power-grab",
-    "strikePer": 2
+  "exDraw": 2,
+  "exDrawStrike": {
+    "grab": true,
+    "amount": 2
   },
   "exAttackBan": true,
-  "rulesText": "Requires: Magnus as Active Fighter and a Punch Finisher Attack.\n[Strike 6].\nReroll your Magnus die 2 times, [Strike 2] for each Power Grab rolled.\nMagnus cannot attack during your next turn.\nShift cannot [Redirect] this hit.",
-  "forge": { "faces": 1, "target": "own-die" }
+  "rulesText": "Requires: Magnus as Active Fighter and a Punch Finisher.\n[Strike 6].\n[Draw 2]. [Strike 2] for each of those cards that prints Grab.\nMagnus cannot attack during your next turn.\nShift cannot [Redirect] this hit.",
+  "colors": ["red"],
+  "hitStrength": "heavy",
+  "hitType": "punch",
+  "sequenceRole": "finisher",
+  "faceCardId": "face-heavy",
+  "combatRole": "throw",
+  "clashCost": 2
 }

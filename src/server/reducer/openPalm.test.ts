@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getCard } from "../content/cards.js";
 import { DEFAULT_RULES_CONFIG } from "../model/config.js";
-import { asCardId, type DieId } from "../model/ids.js";
+import { asCardId, asFaceCardId } from "../model/ids.js";
 import type { GameState } from "../model/state.js";
 import { legalModifyPlays } from "../rules/cardBehavior.js";
 import { advance } from "./reduce.js";
@@ -18,6 +18,8 @@ import {
   withPhase,
 } from "../testing/scenario.js";
 
+const LARIAT = asFaceCardId("face-lariat");
+
 const OPEN_PALM = asCardId("card-open-palm");
 const STOCK = testCard({ id: "card-test-open-palm-stock" }).id;
 
@@ -25,17 +27,6 @@ function withMeter(state: GameState, meter: number): GameState {
   const player = state.players[P1];
   if (player === undefined) throw new Error("missing p1");
   return { ...state, players: { ...state.players, [P1]: { ...player, meter } } };
-}
-
-function show(state: GameState, dieIndex: number, slotIndex: number): GameState {
-  const id = state.players[P1]?.dieIds[dieIndex];
-  if (id === undefined) throw new Error("missing die");
-  const die = state.dice[id];
-  if (die === undefined) throw new Error("missing die");
-  return {
-    ...state,
-    dice: { ...state.dice, [id]: { ...die, rolledSlotIndex: slotIndex } },
-  };
 }
 
 function ready(meter: number): GameState {
@@ -53,27 +44,19 @@ function ready(meter: number): GameState {
       { id: P2, squad: TEST_SQUAD, deck: Array.from({ length: 5 }, () => STOCK) },
     ],
   });
-  return withMeter(show(show(withHand(withPhase(stocked, "actions"), P1, [OPEN_PALM]), 0, 0), 1, 0), meter);
-}
-
-function dieAt(state: GameState, index: number): DieId {
-  const id = state.players[P1]?.dieIds[index];
-  if (id === undefined) throw new Error("missing die");
-  return id;
+  return withMeter(withHand(withPhase(stocked, "actions"), P1, [OPEN_PALM, STOCK]), meter);
 }
 
 describe("Open Palm", () => {
-  it("spends 2 Meter and changes a die that is not the Active Fighter's", () => {
+  it("spends 2 Meter and writes a face onto a card in hand", () => {
     const definition = getCard(OPEN_PALM);
     if (definition === undefined) throw new Error("open palm");
     const state = ready(2);
-    const activeId = state.players[P1]?.activeCreatureId;
-    const reserve = dieAt(state, 1);
-    expect(state.dice[reserve]?.boundCreatureId).not.toBe(activeId);
-
+    const target = handCardIdAt(state, P1, 1);
     const offers = legalModifyPlays(state, P1, definition);
-    expect(offers.map((choice) => choice.dieId)).toContain(dieAt(state, 0));
-    expect(offers.map((choice) => choice.dieId)).toContain(reserve);
+    expect(offers.some((choice) => choice.rewriteCardInstanceId === target && choice.faceCardId === LARIAT)).toBe(
+      true,
+    );
 
     const played = resolveOpenChain(
       expectOk(
@@ -81,14 +64,13 @@ describe("Open Palm", () => {
           type: "PLAY_CARD",
           playerId: P1,
           cardInstanceId: handCardIdAt(state, P1, 0),
-          dieId: reserve,
-          slotIndex: 2,
+          rewriteCardInstanceId: target,
+          declaredFaceCardId: LARIAT,
         }),
       ),
     );
     expect(played.players[P1]?.meter).toBe(0);
-    expect(played.dice[reserve]?.rolledSlotIndex).toBe(2);
-    expect(played.dice[dieAt(played, 0)]?.rolledSlotIndex).toBe(0);
+    expect(played.cards[target]?.combatFaceCardId).toBe(LARIAT);
   });
 
   it("refuses the play when Meter is under 2", () => {
@@ -100,12 +82,11 @@ describe("Open Palm", () => {
       type: "PLAY_CARD",
       playerId: P1,
       cardInstanceId: handCardIdAt(state, P1, 0),
-      dieId: dieAt(state, 1),
-      slotIndex: 2,
+      rewriteCardInstanceId: handCardIdAt(state, P1, 1),
+      declaredFaceCardId: LARIAT,
     });
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error).toBe("INSUFFICIENT_METER");
-    expect(state.dice[dieAt(state, 1)]?.rolledSlotIndex).toBe(0);
     expect(state.players[P1]?.meter).toBe(1);
   });
 });

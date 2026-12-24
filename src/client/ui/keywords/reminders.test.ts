@@ -172,13 +172,12 @@ describe("lookupKeywordReminders", () => {
     const rows = lookupKeywordReminders("[Overcharge]");
     expect(rows).toHaveLength(1);
     expect(rows[0]?.token).toBe("[Overcharge]");
-    expect(rows[0]?.reminder).toMatch(/attribute face card/i);
+    expect(rows[0]?.reminder).toMatch(/not part of this match/i);
   });
 
   it("recognizes the tag-fighter keywords on current print", () => {
     const print = [
       "[Block 2].",
-      "[Counter].",
       "[Parry].",
       "[Replace] to Grab. [Moveset Low Blow].",
       "[Tag in] a Reserve Fighter.",
@@ -190,7 +189,6 @@ describe("lookupKeywordReminders", () => {
     const rows = lookupKeywordReminders(print);
     expect(rows.map((row) => row.token)).toEqual([
       "[Block N]",
-      "[Counter]",
       "[Parry]",
       "[Replace]",
       "[Moveset X]",

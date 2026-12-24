@@ -2,10 +2,10 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://dice-skirmish.local/schema/card.schema.json",
   "title": "CardDefinition",
-  "description": "One hand-card / ritual JSON document (src/server/content/cards/<card-id>.json). Every card has a forge region. Play uses at most one of effect, equipment, overload, or ritual — locked to type. Print (rulesText) is player-facing authority; structured regions are engine authority.",
+  "description": "One hand-card JSON document (src/server/content/cards/<card-id>.json). Play uses at most one of effect, equipment, overload, or ritual — locked to type. Print (rulesText) is player-facing authority; structured regions are engine authority.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "name", "type", "subtypes", "forge", "rulesText"],
+  "required": ["id", "name", "type", "subtypes", "rulesText"],
   "properties": {
     "$schema": { "type": "string" },
     "id": { "$ref": "defs.schema.json#/$defs/cardId" },
@@ -42,7 +42,7 @@
       "$ref": "defs.schema.json#/$defs/equipmentRegion"
     },
     "overload": {
-      "description": "Required when type is overload. Optional faceSymbols / faceKinds gates; onRoll (required, may be empty); optional onAbsorb.",
+      "description": "Required when type is overload. Optional faceSymbols / faceKinds gates; optional onAbsorb.",
       "$ref": "defs.schema.json#/$defs/overloadRegion"
     },
     "ritual": {
@@ -73,7 +73,7 @@
     },
     "modifySubject": {
       "type": "string",
-      "enum": ["roll", "die", "moveset", "target", "tag"],
+      "enum": ["face", "moveset", "target", "tag"],
       "description": "Spec 030. What a Modify acts on. Not a separate card type."
     },
     "addedTechnique": {
@@ -115,19 +115,19 @@
       "minimum": 0,
       "description": "Spec 035. Strike damage applied when the EX body resolves."
     },
-    "exReroll": {
-      "description": "Spec 035. Reroll scope and count for the EX body.",
+    "exDraw": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Spec 035. Cards drawn when the EX body resolves."
+    },
+    "exDrawStrike": {
+      "description": "Spec 035. Extra Strike for each newly drawn card that prints Grab.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["scope", "times"],
+      "required": ["grab", "amount"],
       "properties": {
-        "scope": {
-          "type": "string",
-          "enum": ["restricted-fighter", "controller"]
-        },
-        "times": { "type": "integer", "minimum": 1 },
-        "strikePerFaceId": { "$ref": "defs.schema.json#/$defs/faceId" },
-        "strikePer": { "type": "integer", "minimum": 0 }
+        "grab": { "const": true },
+        "amount": { "type": "integer", "minimum": 0 }
       }
     },
     "exAttackBan": {
@@ -137,6 +137,29 @@
     "exExtraActionPhase": {
       "type": "boolean",
       "description": "Spec 035. When true, queue an extra actions phase after the EX resolves."
+    },
+    "hitStrength": { "$ref": "defs.schema.json#/$defs/hitStrength" },
+    "hitType": { "$ref": "defs.schema.json#/$defs/hitType" },
+    "sequenceRole": { "$ref": "defs.schema.json#/$defs/sequenceRole" },
+    "faceCardId": {
+      "description": "Face identity this card carries when used as a hit or Technique input.",
+      "$ref": "defs.schema.json#/$defs/faceId"
+    },
+    "colors": {
+      "description": "Colors this card prints. Omit or empty means colorless. A hit ignores color. The first Technique input must print a color the Technique asks for, or a color the Active Fighter prints when the Technique asks for no color.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "defs.schema.json#/$defs/cardColor" }
+    },
+    "combatRole": { "$ref": "defs.schema.json#/$defs/combatRole" },
+    "grab": {
+      "const": true,
+      "description": "When true, this card prints Grab. Omit when the card is not a grab."
+    },
+    "clashCost": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Meter spent to commit this card to a clash. Omit when the card cannot clash. Cost 0 is legal."
     }
   },
   "allOf": [

@@ -126,7 +126,6 @@ describe("catalogue JSON schemas", () => {
         kind: "untyped",
         symbol: "shield",
         rulesText: "",
-        onRoll: [],
         onAbsorb: [],
         maxOverloads: 1,
         forgeRestriction: null,
@@ -143,7 +142,6 @@ describe("catalogue JSON schemas", () => {
         kind: "untyped",
         symbol: "arcane",
         rulesText: "",
-        onRoll: [],
         onAbsorb: [],
         maxOverloads: 1,
         forgeRestriction: null,
@@ -186,6 +184,23 @@ describe("catalogue JSON schemas", () => {
         },
       }),
     ).toBe(true);
+  });
+
+  it("accepts combatRole and clashCost, and rejects an unknown role", () => {
+    const brace = readJson(join(CONTENT_DIR, "cards", "card-brace.json"));
+    expect(
+      validateCard({ ...brace, combatRole: "defense", clashCost: 0 }),
+      formatErrors(validateCard.errors),
+    ).toBe(true);
+    expect(validateCard(brace), formatErrors(validateCard.errors)).toBe(true);
+    expect(validateCard({ ...brace, combatRole: "guard" })).toBe(false);
+  });
+
+  it("accepts grab true and rejects grab false", () => {
+    const lowBlow = readJson(join(CONTENT_DIR, "cards", "card-low-blow.json"));
+    expect(validateCard(lowBlow), formatErrors(validateCard.errors)).toBe(true);
+    expect(validateCard({ ...lowBlow, grab: true }), formatErrors(validateCard.errors)).toBe(true);
+    expect(validateCard({ ...lowBlow, grab: false })).toBe(false);
   });
 
   it("accepts AST mark with a token", () => {

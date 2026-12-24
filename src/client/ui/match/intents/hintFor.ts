@@ -7,8 +7,6 @@ import {
   type CardInstanceId,
   type CardType,
   type CreatureChoiceFilter,
-  type DieChoiceFilter,
-  type DieSlotChoiceFilter,
   type GameState,
   type SilenceHost,
 } from "@server";
@@ -21,12 +19,6 @@ export function playDefHasOverload(state: GameState, cardInstanceId: CardInstanc
   const instance = state.cards[cardInstanceId];
   if (instance === undefined) return false;
   return getCard(instance.cardId)?.overload !== undefined;
-}
-
-export function forgeFacesNeededFor(state: GameState, cardInstanceId: CardInstanceId): number {
-  const instance = state.cards[cardInstanceId];
-  if (instance === undefined) return 1;
-  return getCard(instance.cardId)?.forge.faces ?? 1;
 }
 
 export function chooseCreatureFilterHint(filter: CreatureChoiceFilter): string {
@@ -56,36 +48,6 @@ export function chooseCreatureFilterHint(filter: CreatureChoiceFilter): string {
   }
 }
 
-export function chooseDieFilterHint(filter: DieChoiceFilter): string {
-  switch (filter) {
-    case "owned-retainable":
-      return "Choose one of your rolled dice to retain.";
-    case "owned-rolled":
-      return "Choose one of your rolled dice.";
-    case "any-synthetic-corruption":
-      return "Choose a die that has a synthetic Corruption face.";
-  }
-}
-
-export function chooseDieSlotFilterHint(filter: DieSlotChoiceFilter): string {
-  switch (filter) {
-    case "opposing-synthetic":
-      return "Choose an opposing synthetic die face.";
-    case "opposing-natural":
-      return "Choose an opposing natural die face.";
-    case "opposing-corrupted":
-      return "Choose an opposing Corrupted face (Corruption markers).";
-    case "opposing-corrupted-with-other-slot":
-      return "Choose an opposing Corrupted face on a die that has another slot.";
-    case "same-die-other-slot":
-      return "Choose another face on the same die.";
-    case "appeared-synthetic-this-roll":
-      return "Choose a synthetic face that appeared this roll.";
-    case "any-synthetic":
-      return "Choose a synthetic face on any die.";
-  }
-}
-
 export function formatCardTypeList(types: readonly CardType[]): string {
   const labels = types.map((type) => type.charAt(0).toUpperCase() + type.slice(1));
   if (labels.length === 0) return "card";
@@ -97,13 +59,15 @@ export function formatCardTypeList(types: readonly CardType[]): string {
 const SILENCE_HOST_LABEL: Readonly<Record<SilenceHost, string>> = {
   creature: "creature",
   ritual: "ritual",
-  face: "die face",
+  face: "face",
 };
 
 export function chooseSilenceHostHint(hosts: readonly SilenceHost[]): string {
-  const labels = uniqueSilenceHosts(hosts).map((host) => SILENCE_HOST_LABEL[host]);
+  const labels = uniqueSilenceHosts(hosts)
+    .filter((host) => host !== "face")
+    .map((host) => SILENCE_HOST_LABEL[host]);
   if (labels.length === 0) {
-    return "Choose an opposing creature, ritual, or die face to Silence.";
+    return "Choose an opposing creature or ritual to Silence.";
   }
   if (labels.length === 1) return `Choose an opposing ${labels[0] ?? "host"} to Silence.`;
   if (labels.length === 2) {
@@ -187,33 +151,9 @@ export function hintFor(intent: Intent, state: GameState, isPendingChooser: bool
       ? `Choose ${String(state.pendingDecision.amount)} leftover pip(s) to discard.`
       : "Waiting for the opponent to discard leftover pips.";
   }
-  if (state.pendingDecision?.type === "forge-faces") {
-    if (!isPendingChooser) {
-      return "Waiting for the opponent to choose a face from their pool to install on your die.";
-    }
-    const pending = state.pendingDecision;
-    const where = pending.target === "own-die" ? "one of your dice" : "one of the opponent's dice";
-    return `Choose a face from your face pool, then install it on ${where} (${String(pending.faces)} ${pending.faces === 1 ? "copy" : "copies"}).`;
-  }
-  if (state.pendingDecision?.type === "replace-synthetic-face") {
-    if (!isPendingChooser) {
-      return "Waiting for the opponent to replace faces on their die.";
-    }
-    const pending = state.pendingDecision;
-    const dest = pending.attribute;
-    if (pending.fromAttribute !== undefined) {
-      return `Choose ${String(pending.faces)} ${pending.fromAttribute} face(s) on one of your dice, then ${String(pending.faces)} synthetic ${dest} face(s) from your pool (no forge-draw).`;
-    }
-    return `Choose ${String(pending.faces)} replaceable face(s) on one of your dice, then ${String(pending.faces)} synthetic ${dest} face(s) from your pool (no forge-draw).`;
-  }
   if (state.pendingDecision?.type === "choose-effect-mode") {
     if (!isPendingChooser) return "Waiting for the opponent to choose a mode.";
     return `Choose one: ${state.pendingDecision.modeLabels.join(" or ")}.`;
-  }
-  if (state.pendingDecision?.type === "choose-die") {
-    if (!isPendingChooser) return "Waiting for the opponent to choose a die.";
-    const base = chooseDieFilterHint(state.pendingDecision.filter);
-    return state.pendingDecision.optional === true ? `${base} Or Decline.` : base;
   }
   if (state.pendingDecision?.type === "convert-symbols") {
     return isPendingChooser
@@ -246,28 +186,12 @@ export function hintFor(intent: Intent, state: GameState, isPendingChooser: bool
       : "Waiting for the opponent to resolve Dark Pact.";
   }
   if (state.pendingDecision?.type === "mind-control") {
-    return isPendingChooser
-      ? "Mind Control: strip all overloads from one opposing face, or one overload from each of up to two faces."
-      : "Waiting for the opponent to resolve Mind Control.";
+    return "That choice is not part of this match.";
   }
   if (state.pendingDecision?.type === "split-damage") {
     return isPendingChooser
       ? `Assign ${String(state.pendingDecision.amount)} damage across up to ${String(state.pendingDecision.maxTargets)} creature(s).`
       : "Waiting for the opponent to assign split damage.";
-  }
-  if (state.pendingDecision?.type === "optional-reroll") {
-    return isPendingChooser
-      ? "Accept or decline the optional die reroll."
-      : "Waiting for the opponent to decide on a reroll.";
-  }
-  if (state.pendingDecision?.type === "choose-die-slot") {
-    if (!isPendingChooser) {
-      return state.pendingDecision.filter === "any-synthetic"
-        ? "Waiting for the opponent to choose a synthetic face to Desynthesize."
-        : "Waiting for the opponent to choose a die face.";
-    }
-    const base = chooseDieSlotFilterHint(state.pendingDecision.filter);
-    return state.pendingDecision.optional === true ? `${base} Or Decline.` : base;
   }
   if (state.pendingDecision?.type === "choose-silence-host") {
     if (!isPendingChooser) return "Waiting for the opponent to choose a host to Silence.";
@@ -281,11 +205,6 @@ export function hintFor(intent: Intent, state: GameState, isPendingChooser: bool
     return isPendingChooser
       ? "Choose a synthetic symbol from your pool (Catalyst wildcard)."
       : "Waiting for the opponent to choose a pool symbol.";
-  }
-  if (state.pendingDecision?.type === "optional-overcharge") {
-    return isPendingChooser
-      ? `Accept +${String(state.pendingDecision.amount)} pool symbol and suppress this face's inherent next roll, or Decline.`
-      : "Waiting for the opponent to decide on an extra symbol (suppress inherent).";
   }
   if (state.pendingDecision?.type === "optional-bonus-attack") {
     return isPendingChooser
@@ -308,7 +227,7 @@ export function hintFor(intent: Intent, state: GameState, isPendingChooser: bool
       return "No legal response — passing priority…";
     }
     return isPendingChooser
-      ? `Your reaction priority (${who}): Pass, or play a Reaction / activate a ready ritual-reaction.`
+      ? `Your reaction priority (${who}): Pass, clash, or play a Reaction / activate a ready ritual-reaction.`
       : `${who} holds reaction priority. Waiting.`;
   }
   if (state.status === "finished") {
@@ -327,32 +246,18 @@ export function hintFor(intent: Intent, state: GameState, isPendingChooser: bool
         : "Click an enemy creature to attack.";
     case "play":
       if (playDefHasOverload(state, intent.cardInstanceId)) {
-        return "Overload: choose which face card to attach to (shared across all dice showing it).";
+        return "That play is not part of this match.";
       }
       return "Click a legal creature (equipment / targeted effect).";
     case "forge":
-      if (intent.dieId === undefined) {
-        return forgeFacesNeededFor(state, intent.cardInstanceId) === 1
-          ? "Forge: click the die face to overwrite."
-          : "Forge: choose which die to modify.";
-      }
-      if ((intent.slotIndexes?.length ?? 0) < forgeFacesNeededFor(state, intent.cardInstanceId)) {
-        const left =
-          forgeFacesNeededFor(state, intent.cardInstanceId) - (intent.slotIndexes?.length ?? 0);
-        return `Forge: pick ${String(left)} more face${left === 1 ? "" : "s"} on that die (highlighted).`;
-      }
-      return "Forge: choose which face card from your pool represents the new face.";
-    case "overcharge": {
-      return "Choose a face card to Overcharge (every die showing it Generates the card's play-cost pip on roll).";
-    }
+    case "overcharge":
+      return "That play is not part of this match.";
     default:
       break;
   }
 
   switch (state.phase) {
-    case "roll":
-      return "Both players’ dice roll automatically. Reroll any number of your own dice once to move into actions, or press Actions without rerolling. Convert Choose one is picked by the die owner.";
     case "actions":
-      return "Bank attribute pips into your pile (one click), grant Shield onto a creature, spend, attack, play tactics, and activate ready rituals. End turn from the phase bar when finished.";
+      return "Use a hand card as a hit, declare a Technique with two hand cards, play a card for its effect, Tag, or Assist. End turn from the phase bar when finished.";
   }
 }

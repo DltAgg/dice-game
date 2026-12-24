@@ -1,6 +1,5 @@
-import type { GameAction, GameError, GameState, PlayerId, StartingDiceLayout } from "@server";
-import type { CardId, CreatureDefinitionId, FaceCardId } from "@server";
-import { isStartingDiceLayout } from "@server";
+import type { GameAction, GameError, GameState, PlayerId } from "@server";
+import type { CardId, CreatureDefinitionId } from "@server";
 
 export const PROTOCOL_VERSION = 1 as const;
 
@@ -10,8 +9,6 @@ export type SeatId = "p1" | "p2";
 export interface WireLoadout {
   readonly squad: readonly CreatureDefinitionId[];
   readonly deck: readonly CardId[];
-  readonly faceDeck: readonly FaceCardId[];
-  readonly startingDice: StartingDiceLayout;
 }
 
 export interface RoomMember {
@@ -107,9 +104,9 @@ function isLoadout(value: unknown): value is WireLoadout {
   if (!isRecord(value)) return false;
   return (
     Array.isArray(value.squad) &&
+    value.squad.length > 0 &&
     Array.isArray(value.deck) &&
-    Array.isArray(value.faceDeck) &&
-    isStartingDiceLayout(value.startingDice)
+    value.deck.length > 0
   );
 }
 

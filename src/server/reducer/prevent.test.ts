@@ -245,7 +245,7 @@ describe("true prevent (009)", () => {
     );
     const resolved = resolveOpenChain(afterBarrier);
     expect(eventTypes(resolved)).toContain("card-drawn");
-    expect(resolved.players[P2]?.hand.length).toBe(1);
+    expect(resolved.players[P2]?.hand.length).toBe(2);
   });
 
   it("leftover attack-prevent persists; a later attack without prevent hits", () => {

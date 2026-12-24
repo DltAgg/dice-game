@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { AttackDefinition } from "../model/creatures.js";
-import { asAttackId } from "../model/ids.js";
+import { asAttackId, asFaceCardId } from "../model/ids.js";
 import { secondaryMatches } from "../rules/faceActions.js";
+import { ALL_CARDS } from "./cards.js";
 import { ALL_CREATURES, MAGNUS, RYU, VEGA } from "./creatures.js";
-import { ALL_FACE_CARDS, FOCUS, getFaceCard, JAB, LARIAT, VEGA_FLASH_KICK } from "./faces.js";
+import { ALL_FACE_CARDS, getFaceCard, JAB } from "./faces.js";
 import { formatAttackCost, formatAttackFuel, formatAttackLine } from "./creatureText.js";
 
 const TAG_SQUAD = [VEGA, MAGNUS, RYU] as const;
@@ -21,25 +22,50 @@ describe("creature catalogue", () => {
     }
   });
 
+  it("prints exactly 3 Techniques on every Tag Skirmish Fighter", () => {
+    for (const id of TAG_SQUAD) {
+      const definition = ALL_CREATURES.find((creature) => creature.id === id);
+      expect(definition?.techniques, id).toHaveLength(3);
+    }
+    const vega = ALL_CREATURES.find((creature) => creature.id === VEGA);
+    expect(vega?.techniques?.map((technique) => technique.name)).toEqual([
+      "Step Kick",
+      "Confirm Kick",
+      "Rolling Throw",
+    ]);
+    const ryu = ALL_CREATURES.find((creature) => creature.id === RYU);
+    expect(ryu?.techniques?.map((technique) => technique.name)).toEqual([
+      "Check Focus",
+      "Charged Shot",
+      "Close Throw",
+    ]);
+    const magnus = ALL_CREATURES.find((creature) => creature.id === MAGNUS);
+    expect(magnus?.techniques?.map((technique) => technique.name)).toEqual([
+      "Collar Tie",
+      "Power Grab Throw",
+      "Power Bomb",
+    ]);
+  });
+
   it("hits with a face or a two-face technique, not a basic or special attack", () => {
     for (const creature of TAG_SQUAD) {
       const definition = ALL_CREATURES.find((entry) => entry.id === creature);
       expect(definition?.attacks).toEqual([]);
-      expect((definition?.techniques?.length ?? 0) > 0).toBe(true);
+      expect(definition?.techniques).toHaveLength(3);
     }
     const step = VEGA && ALL_CREATURES.find((entry) => entry.id === VEGA);
     const stepKick = step?.techniques?.find((technique) => technique.id === "technique-vega-step-jab");
     expect(stepKick?.name).toBe("Step Kick");
-    expect(stepKick?.primaryFaceId).toBe(VEGA_FLASH_KICK);
+    expect(stepKick?.primary).toEqual({ hitType: "kick" });
     expect(stepKick?.sequenceRole).toBe("starter");
-    expect(stepKick?.effects[0]).toMatchObject({ type: "damage", amount: 3 });
+    expect(stepKick?.effects[0]).toMatchObject({ type: "damage", amount: 2 });
     expect(stepKick?.secondary).toEqual({
       hitStrength: "light",
     });
     const collar = ALL_CREATURES.find((entry) => entry.id === MAGNUS);
     const lariatTie = collar?.techniques?.find((technique) => technique.id === "technique-magnus-collar-tie");
-    expect(lariatTie?.name).toBe("Lariat Tie");
-    expect(lariatTie?.primaryFaceId).toBe(LARIAT);
+    expect(lariatTie?.name).toBe("Collar Tie");
+    expect(lariatTie?.primary).toEqual({ hitStrength: "heavy" });
     expect(lariatTie?.sequenceRole).toBe("starter");
     expect(lariatTie?.effects[0]).toMatchObject({ type: "damage", amount: 3 });
     expect(lariatTie?.secondary).toEqual({
@@ -48,29 +74,20 @@ describe("creature catalogue", () => {
     const check = ALL_CREATURES.find((entry) => entry.id === RYU);
     const checkFocus = check?.techniques?.find((technique) => technique.id === "technique-ryu-check-fire");
     expect(checkFocus?.name).toBe("Check Focus");
-    expect(checkFocus?.primaryFaceId).toBe(FOCUS);
+    expect(checkFocus?.primary).toEqual({ hitType: "punch" });
     expect(checkFocus?.sequenceRole).toBe("starter");
     expect(checkFocus?.effects[0]).toMatchObject({ type: "damage", amount: 2 });
     expect(checkFocus?.secondary).toEqual({
       sequenceRole: "extender",
     });
     expect(getFaceCard(JAB)?.primaryEffects?.[0]).toMatchObject({ type: "damage", amount: 1 });
-    for (const creature of TAG_SQUAD) {
-      const definition = ALL_CREATURES.find((entry) => entry.id === creature);
-      if (creature === VEGA) {
-        expect(definition?.baseDie?.includes(JAB)).toBe(true);
-      }
-    }
-    const dashId = ALL_CREATURES.find((entry) => entry.id === VEGA)?.baseDie?.[3];
-    const dash = dashId === undefined ? undefined : getFaceCard(dashId);
+    const dash = getFaceCard(asFaceCardId("face-dash"));
     expect(dash?.sequenceRole).toBe("extender");
     expect(dash === undefined ? false : secondaryMatches(dash, { sequenceRole: "extender" })).toBe(true);
-    const projectileId = ALL_CREATURES.find((entry) => entry.id === RYU)?.baseDie?.[1];
-    const projectile = projectileId === undefined ? undefined : getFaceCard(projectileId);
+    const projectile = getFaceCard(asFaceCardId("face-projectile"));
     expect(projectile?.faceType).toBe("projectile");
     expect(projectile === undefined ? false : secondaryMatches(projectile, { faceType: "projectile" })).toBe(true);
-    const kickId = ALL_CREATURES.find((entry) => entry.id === VEGA)?.baseDie?.[2];
-    const kick = kickId === undefined ? undefined : getFaceCard(kickId);
+    const kick = getFaceCard(asFaceCardId("face-flash-kick"));
     expect(kick?.hitStrength).toBe("light");
     expect(kick?.hitType).toBe("kick");
     expect(kick === undefined ? false : secondaryMatches(kick, { hitStrength: "light", hitType: "kick" })).toBe(true);
@@ -118,6 +135,38 @@ describe("English creature printing", () => {
   it("prints attack costs as Attr + Attr", () => {
     expect(formatAttackCost({ mechanical: 2 })).toBe("2 x Mechanical");
     expect(formatAttackCost({ martial: 1, toxin: 1 })).toBe("Martial + Toxin");
+  });
+
+  it("gives every Fighter a Throw Technique and leaves Throw cards unrestricted", () => {
+    const ryu = ALL_CREATURES.find((creature) => creature.id === RYU);
+    const closeThrow = ryu?.techniques?.find((technique) => technique.id === "technique-ryu-close-throw");
+    expect(closeThrow?.name).toBe("Close Throw");
+    expect(closeThrow?.combatRole).toBe("throw");
+    expect(closeThrow?.primary).toEqual({ hitType: "punch" });
+    expect(closeThrow?.secondary).toEqual({ hitStrength: "light" });
+    expect(closeThrow?.rulesText).toBe("Blue Punch + Light: [Strike 2].");
+    const vega = ALL_CREATURES.find((creature) => creature.id === VEGA);
+    const rollingThrow = vega?.techniques?.find(
+      (technique) => technique.id === "technique-vega-rolling-throw",
+    );
+    expect(rollingThrow?.name).toBe("Rolling Throw");
+    expect(rollingThrow?.combatRole).toBe("throw");
+    expect(rollingThrow?.colors).toBeUndefined();
+    expect(rollingThrow?.rulesText).toBe("Yellow Kick + Light: [Strike 2].");
+    const magnus = ALL_CREATURES.find((creature) => creature.id === MAGNUS);
+    expect(magnus?.colors).toEqual(["red", "yellow"]);
+    const collar = magnus?.techniques?.find((technique) => technique.id === "technique-magnus-collar-tie");
+    expect(collar?.colors).toEqual(["red", "yellow"]);
+    expect(collar?.rulesText).toBe("Red or Yellow Heavy + Kick: [Strike 3].");
+    const throwCards = ALL_CARDS.filter((card) =>
+      ["card-shoulder-toss", "card-leg-catch", "card-close-toss"].includes(card.id),
+    );
+    expect(throwCards).toHaveLength(3);
+    for (const card of throwCards) {
+      expect(card.combatRole).toBe("throw");
+      expect(card.fighterRestriction).toBeUndefined();
+      expect(card.clashCost).toBe(1);
+    }
   });
 
 });

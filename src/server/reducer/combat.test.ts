@@ -140,8 +140,9 @@ describe("attacking", () => {
     expect(second.ok).toBe(true);
   });
 
-  it("refuses to attack outside the actions phase", () => {
-    const state = withTokens(withPhase(newMatch(), "roll"), creatureIdAt(newMatch(), P1, 0), CRANK_FUEL);
+  it("refuses to attack when the match is finished", () => {
+    const opened = withTokens(withPhase(newMatch(), "actions"), creatureIdAt(newMatch(), P1, 0), CRANK_FUEL);
+    const state = { ...opened, status: "finished" as const };
     const result = advance(state, {
       type: "ATTACK",
       playerId: P1,
@@ -150,7 +151,7 @@ describe("attacking", () => {
       targetId: creatureIdAt(state, P2, 0),
     });
     expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toBe("INVALID_PHASE");
+    if (!result.ok) expect(result.error).toBe("GAME_FINISHED");
   });
 
   it("refuses to attack a friendly creature", () => {

@@ -51,13 +51,13 @@ const STEM_RULES: readonly StemRule[] = [
   },
   {
     test: (body) => /^Forge\b/i.test(body),
-    reminder: "Install matching faces (your or opponent's die as printed).",
+    reminder: "Forge is not part of this match.",
     display: "[Forge]",
   },
   {
     test: (body) => /^Overcharge$/i.test(body),
     reminder:
-      "Spend a hand card onto an attribute face card; all dice showing it Generate +1 of the spent card's attribute.",
+      "Overcharge is not part of this match.",
     display: "[Overcharge]",
   },
   {
@@ -123,12 +123,12 @@ const STEM_RULES: readonly StemRule[] = [
   {
     test: (body) => /^Silence$/i.test(body),
     reminder:
-      "Chosen opposing creature, field ritual, or die slot cannot fire until the start of your next turn.",
+      "Chosen opposing creature or field ritual cannot fire until the start of your next turn.",
     display: "[Silence]",
   },
   {
     test: (body) => /^Desynthesize$/i.test(body),
-    reminder: "Replace a synthetic attribute face on any die with that attribute's natural.",
+    reminder: "Desynthesize is not part of this match.",
     display: "[Desynthesize]",
   },
   {
@@ -143,7 +143,7 @@ const STEM_RULES: readonly StemRule[] = [
   },
   {
     test: (body) => /^Discount(?:\s+\d+)?$/i.test(body),
-    reminder: "Next matching play/forge costs N less (min 0).",
+    reminder: "Next matching play costs N less (min 0).",
     display: "[Discount N]",
   },
   {
@@ -174,18 +174,18 @@ const STEM_RULES: readonly StemRule[] = [
   {
     test: (body) => /^Reforge(?:\s+\d+)?(?:\s+[A-Za-z]+)?$/i.test(body),
     reminder:
-      "On one of your dice, replace any N faces with N synthetic faces of that attribute from your pool (no forge-draw).",
+      "Reforge is not part of this match.",
     display: "[Reforge N X]",
   },
   {
     test: (body) => /^Cross forge(?:\s+\d+)?(?:\s+[A-Za-z]+\s*\/\s*[A-Za-z]+)?$/i.test(body),
     reminder:
-      "On one of your dice, replace N faces of attribute Y with N synthetic Z faces from your pool (no forge-draw).",
+      "Cross forge is not part of this match.",
     display: "[Cross forge N Y / Z]",
   },
   {
     test: (body) => /^Stamp$/i.test(body),
-    reminder: "Re-fire showing face roll effects (no new rolled pip).",
+    reminder: "Stamp is not part of this match.",
     display: "[Stamp]",
   },
   {
@@ -200,29 +200,23 @@ const STEM_RULES: readonly StemRule[] = [
   },
   {
     test: (body) => /^Reroll$/i.test(body),
-    reminder: "May reroll a rolled die.",
+    reminder: "Reroll is not part of this match.",
     display: "[Reroll]",
   },
   {
     test: (body) => /^Retain$/i.test(body),
-    reminder: "Keep retainable die across next roll.",
+    reminder: "Retain is not part of this match.",
     display: "[Retain]",
   },
   {
     test: (body) => /^Choose face$/i.test(body),
-    reminder: "Choose one of your dice, then a face on that die that is not already showing.",
+    reminder: "Writes a face identity onto a card in your hand.",
     display: "[Choose face]",
   },
   {
     test: (body) => /^Block(?:\s+\d+)?$/i.test(body),
     reminder: "Lowers the next damage by N and does not cancel the hit.",
     display: "[Block N]",
-  },
-  {
-    test: (body) => /^Counter$/i.test(body),
-    reminder:
-      "Negates the previous chain card and does not end the sequence. Does not negate a hit. Not legal when the top object is an EX card.",
-    display: "[Counter]",
   },
   {
     test: (body) => /^Parry$/i.test(body),
@@ -232,7 +226,7 @@ const STEM_RULES: readonly StemRule[] = [
   },
   {
     test: (body) => /^Replace$/i.test(body),
-    reminder: "Writes a named face onto a slot of that Fighter's die for the rest of the match.",
+    reminder: "Writes a named face identity onto a card in your hand for the rest of the match.",
     display: "[Replace]",
   },
   {

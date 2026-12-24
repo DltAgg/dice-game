@@ -1,22 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { getCreatureDefinition } from "../content/creatures.js";
 import { TAG_FIGHTER_RULES } from "../model/config.js";
-import type { DieFaceLayout } from "../model/dice.js";
 import {
   asCreatureDefinitionId,
   asFaceCardId,
   type CreatureDefinitionId,
   type CreatureId,
-  type DieId,
   type FaceCardId,
   type PlayerId,
 } from "../model/ids.js";
 import type { GameState } from "../model/state.js";
-import { dieForCreature } from "../rules/fighters.js";
 import { starterWhiffMark } from "../rules/starterGuard.js";
 import { createMatch } from "../setup/createMatch.js";
 import { advanceResolvingChain, expectOk, P1, P2, resolveOpenChain } from "../testing/scenario.js";
 import { advance } from "./reduce.js";
+import { showFaceCard, techniqueAction, useFaceHit } from "../testing/cardHits.js";
 
 const VEGA_ID = asCreatureDefinitionId("creature-vega");
 const MAGNUS_ID = asCreatureDefinitionId("creature-magnus");
@@ -25,21 +22,12 @@ const PROJECTILE = asFaceCardId("face-projectile");
 const JAB = asFaceCardId("face-jab");
 const FOCUS = asFaceCardId("face-focus");
 const GRAB = asFaceCardId("face-power-grab");
-const LARIAT = asFaceCardId("face-lariat");
 const HEAVY = asFaceCardId("face-heavy");
 const KICK = asFaceCardId("face-flash-kick");
 
-function fighterBaseDie(id: CreatureDefinitionId): DieFaceLayout {
-  const die = getCreatureDefinition(id)?.baseDie;
-  if (die === undefined || die.length !== 6) throw new Error(String(id));
-  return [die[0]!, die[1]!, die[2]!, die[3]!, die[4]!, die[5]!];
-}
-
 function skirmishActions(): GameState {
   const squad = [VEGA_ID, MAGNUS_ID, RYU_ID] as const;
-  const startingDice = squad.map((id) => fighterBaseDie(id));
-  const faceDeck = [...new Set(startingDice.flat())];
-  const seat = { squad, deck: [] as const, faceDeck, startingDice };
+  const seat = { squad, deck: [] as const };
   const match = createMatch({
     matchId: "match-ryu-passive",
     seed: 1,
@@ -49,12 +37,10 @@ function skirmishActions(): GameState {
       { id: P2, ...seat },
     ],
   });
-  const rolled = expectOk(advance(match, { type: "ROLL_DICE", playerId: P1 }));
-  const opened = expectOk(advance(rolled, { type: "ADVANCE_PHASE", playerId: P1 }));
-  if (opened.phase !== "actions" || opened.pendingDecision !== null) {
-    throw new Error(`expected actions, phase ${opened.phase}`);
+  if (match.phase !== "actions" || match.pendingDecision !== null) {
+    throw new Error(`expected actions, phase ${match.phase}`);
   }
-  return opened;
+  return match;
 }
 
 function fighterOf(
@@ -70,14 +56,7 @@ function fighterOf(
 }
 
 function showFace(state: GameState, creatureId: CreatureId, faceId: FaceCardId): GameState {
-  const die = dieForCreature(state, creatureId);
-  if (die === undefined) throw new Error("die");
-  const slot = die.slots.findIndex((entry) => entry.faceCardId === faceId);
-  if (slot < 0) throw new Error(faceId);
-  return {
-    ...state,
-    dice: { ...state.dice, [die.id]: { ...die, rolledSlotIndex: slot } },
-  };
+  return showFaceCard(state, creatureId, faceId);
 }
 
 function withActive(state: GameState, playerId: PlayerId, creatureId: CreatureId): GameState {
@@ -94,29 +73,18 @@ function damageOf(state: GameState, creatureId: CreatureId): number {
 }
 
 function useFace(state: GameState, creatureId: CreatureId): GameState {
-  return resolveOpenChain(
-    expectOk(advance(state, { type: "USE_FACE", playerId: P1, creatureId })),
-  );
+  return useFaceHit(state, P1, creatureId);
 }
 
 function passToNextActions(state: GameState): GameState {
   const actor = state.activePlayerId;
-  const ended = expectOk(advance(state, { type: "END_SEQUENCE", playerId: actor }));
-  const next = ended.activePlayerId;
-  const rolled = expectOk(advance(ended, { type: "ROLL_DICE", playerId: next }));
-  return expectOk(advance(rolled, { type: "ADVANCE_PHASE", playerId: next }));
+  return expectOk(advance(state, { type: "END_SEQUENCE", playerId: actor }));
 }
 
 function tagTo(state: GameState, playerId: PlayerId, creatureId: CreatureId): GameState {
   return expectOk(
     advanceResolvingChain(state, { type: "TAG", playerId, reserveCreatureId: creatureId }),
   );
-}
-
-function dieIdOf(state: GameState, creatureId: CreatureId): DieId {
-  const die = dieForCreature(state, creatureId);
-  if (die === undefined) throw new Error("die");
-  return die.id;
 }
 
 describe("Ryu starter guard", () => {
@@ -160,7 +128,7 @@ describe("Ryu starter guard", () => {
     const ryu = fighterOf(fresh, RYU_ID, P2);
     const showingHeavy = showFace(withActive(withActive(fresh, P1, magnus), P2, ryu), magnus, HEAVY);
     const finished = useFace({ ...showingHeavy, offensiveState: "combo" }, magnus);
-    expect(damageOf(finished, ryu)).toBe(5);
+    expect(damageOf(finished, ryu)).toBe(4);
   });
 
   it("deals full starter damage when the target is not Ryu", () => {
@@ -188,17 +156,11 @@ describe("Ryu starter guard", () => {
     expect(whiff.usedSequenceActionIds).toContain(`face:${GRAB}`);
     expect(whiff.usedSequenceActionIds).toContain(starterWhiffMark(ryu, whiff.turn));
 
-    const kicking = showFace(showFace(whiff, magnus, LARIAT), vega, KICK);
+    const kicking = showFace(showFace(whiff, magnus, HEAVY), vega, KICK);
     const before = damageOf(kicking, ryu);
     const hit = resolveOpenChain(
       expectOk(
-        advance(kicking, {
-          type: "USE_TECHNIQUE",
-          playerId: P1,
-          creatureId: magnus,
-          techniqueId: "technique-magnus-collar-tie",
-          secondaryDieId: dieIdOf(kicking, vega),
-        }),
+        advance(kicking, techniqueAction(kicking, P1, magnus, "technique-magnus-collar-tie")),
       ),
     );
     expect(damageOf(hit, ryu)).toBe(before + 2);

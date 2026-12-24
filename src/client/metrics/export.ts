@@ -6,17 +6,16 @@ import {
   firstDamageTurn,
   firstDefeatTurn,
 } from "./close.js";
-import { forgeCardCountOf } from "./snapshot.js";
 import { BASELINE_TURNS, METRICS_SCHEMA_VERSION } from "./thresholds.js";
 import type { MatchRecording } from "./types.js";
 
 export const METRICS_PROMPT_PREAMBLE = `You are reading Dice Skirmish tag-fighter match metrics.
 
-The match is a 3v3 tag fighter. Each player has three Fighters, one shared deck, one shared Meter pool (cap 8), and one die per Fighter. Play is a sequence: starter, then extender, then finisher. Tag and Assist bring the bench in. Responses answer the Chain (Counter, Parry, Brace, Shift). EX replaces a matching hit. How it plays is docs/RULEBOOK.md. This dump is not the rules.
+The match is a 3v3 tag fighter. Each player has three Fighters, one shared deck, and one shared Meter pool (cap 8). Play is a sequence: starter, then extender, then finisher. Tag and Assist bring the bench in. Responses answer the Chain (Parry, Brace, Guard, Cover, Shift). EX replaces a matching hit. How it plays is docs/RULEBOOK.md. This dump is not the rules.
 
 The dump is an observer outside reduce()/advance(). It never changes GameState. Wall-clock think time is time between observations. Guest think times include network delay; prefer recordedAs host / local / local-ai. Deduped by matchId (richer sample wins).
 
-Schema 2 records sequence hits, Meter gained and spent, Tag, Assist, reroll versus skip, whiffs, KO swaps, and which cards answered the Chain. Schema 1 recordings still have forge, absorb, and ritual counters. Those counters are leftover. Do not treat them as the current game, and do not propose bringing a pile, forge line, or Shield resource back.
+Schema 2 records sequence hits, Meter gained and spent, Tag, Assist, whiffs, KO swaps, and which cards answered the Chain. Schema 1 recordings may still have leftover counters from an older game. Do not treat those leftover counters as the current game.
 
 Pace flags (per match):
 - Red flag: totalTurns > ${String(BASELINE_TURNS)}. Overtime = max(0, turns − ${String(BASELINE_TURNS)}).
@@ -29,8 +28,7 @@ Read behavior from schema 2 when it is present:
 - Sequence shape: starters, extenders, finishers, and end-sequence. A finisher should close the turn. Ending early is a choice.
 - Meter: gained on hits versus spent on cards, Assists, and EX. Unspent Meter and INSUFFICIENT_METER rejects are different problems.
 - Bench: Tags per match, Assists per match, which Fighter took the actions and the damage.
-- Chain: reaction windows versus Counter, Parry, Brace, and Shift. Many passes with tiny think is window spam.
-- Reroll: used versus skipped after the opening roll.
+- Chain: reaction windows versus Parry, Brace, Guard, Cover, and Shift. Many passes with tiny think is window spam.
 - Close: first KO. Turns 1–3 are early for three Fighters. After turn ${String(BASELINE_TURNS)}, or never, the close is not arriving.
 
 Please:
@@ -80,9 +78,7 @@ export interface CompactMatch {
   readonly hpRemainingAtEnd: Readonly<Record<string, number>>;
   readonly eventCounts: Readonly<Record<string, number>>;
   readonly cardPlayCounts: Readonly<Record<string, number>>;
-  readonly cardForgeCounts: Readonly<Record<string, number>>;
   readonly totalCardsPlayed: number;
-  readonly totalCardsForged: number;
   readonly fighting: MatchRecording["fighting"];
   readonly fightingBySeat: MatchRecording["fightingBySeat"];
   readonly fighterActivity: MatchRecording["fighterActivity"];
@@ -126,9 +122,7 @@ function compactMatch(recording: MatchRecording): CompactMatch {
     hpRemainingAtEnd: recording.hpRemainingAtEnd,
     eventCounts: recording.eventCounts,
     cardPlayCounts: recording.cardPlayCounts ?? {},
-    cardForgeCounts: recording.cardForgeCounts ?? {},
     totalCardsPlayed: recording.totalCardsPlayed,
-    totalCardsForged: forgeCardCountOf(recording),
     fighting: recording.fighting,
     fightingBySeat: recording.fightingBySeat,
     fighterActivity: recording.fighterActivity,
@@ -173,7 +167,7 @@ function fightingSection(exported: MetricsExport): string {
     `Sampled matches: ${String(fighting.sampledMatches)} (${String(fighting.finishedSampled)} finished).`,
     `Sequence: starter ${String(fighting.starters)}, extender ${String(fighting.extenders)}, finisher ${String(fighting.finishers)}, end-sequence ${String(fighting.endSequences)}.`,
     `Meter: gained ${String(fighting.meterGained)}, spent ${String(fighting.meterSpent)} (${spend} spent).`,
-    `Tag ${String(fighting.tags)} · Assist ${String(fighting.assists)} (${String(fighting.assistHits)} hits) · reroll ${String(fighting.rerolls)} / skip ${String(fighting.rerollsSkipped)} · whiff ${String(fighting.whiffs)}.`,
+    `Tag ${String(fighting.tags)} · Assist ${String(fighting.assists)} (${String(fighting.assistHits)} hits) · whiff ${String(fighting.whiffs)}.`,
     `Chain answers: ${String(fighting.defenseAnswers)} / ${String(fighting.reactionWindows)} windows (${answer}). EX ${String(fighting.exPlays)}.`,
     "",
     "Roles",
@@ -303,29 +297,6 @@ ${fightingSection(exported)}
 
 ${mixTable(s.cardPlayMix)}
 
-### Cards played to forge
-
-${mixTable(s.cardForgeMix)}
-
-### Play vs forge (hand cards spent)
-
-${mixTable(s.playVsForgeMix)}
-
-### Effect vs forge by turn
-
-Mean cards that turn among matches that reached it. Effect is PLAY_CARD (effect region); forge is FORGE_CARD (one tactic even if it installs several faces).
-
-${
-  s.playForgeByTurn
-    .map(
-      (point) =>
-        `- T${String(point.turn)}: effect ${point.meanEffect.toFixed(2)}, forge ${point.meanForge.toFixed(2)} (n=${String(point.matchCount)})`,
-    )
-    .join("\n") || "(none)"
-}
-
-Pearson r of match effect/turn vs forge/turn = ${s.playForgeCorrelation === null ? "—" : s.playForgeCorrelation.toFixed(2)} (n=${String(s.playForgeRates.length)}). Mean effect/turn ${s.meanEffectPerTurn?.toFixed(2) ?? "—"}, mean forge/turn ${s.meanForgePerTurn?.toFixed(2) ?? "—"}.
-
 ### Think time by action (p50 / p90)
 
 ${
@@ -357,8 +328,6 @@ ${exported.matches
           turn.damageDealt === 0 &&
           turn.attacksDeclared === 0 &&
           turn.cardsPlayed === 0 &&
-          turn.forges === 0 &&
-          (turn.cardsForged ?? 0) === 0 &&
           turn.absorbs === 0 &&
           turn.ritualActivations === 0 &&
           turn.pendingDecisionOpens === 0 &&
@@ -368,7 +337,7 @@ ${exported.matches
           turn.damagePrevented === 0
             ? " IDLE"
             : "";
-        return `  - T${String(turn.turn)} ${turn.playerId}: dmg ${String(turn.damageDealt)}, atk ${String(turn.attacksDeclared)}, death ${String(turn.creaturesDefeated)}, play ${String(turn.cardsPlayed)}, forge ${String(turn.cardsForged ?? 0)} cards/${String(turn.forges)} faces, pending ${String(turn.pendingDecisionOpens)}, rxn ${String(turn.reactionWindows)}, ${fmtMs(turn.durationMs)}${idle}${stall}`;
+        return `  - T${String(turn.turn)} ${turn.playerId}: dmg ${String(turn.damageDealt)}, atk ${String(turn.attacksDeclared)}, death ${String(turn.creaturesDefeated)}, play ${String(turn.cardsPlayed)}, pending ${String(turn.pendingDecisionOpens)}, rxn ${String(turn.reactionWindows)}, ${fmtMs(turn.durationMs)}${idle}${stall}`;
       })
       .join("\n");
     return `### ${match.matchId} (${match.status}, ${match.recordedAs}, ${String(match.totalTurns)} turns)\n${turns || "  - (no turns)"}`;

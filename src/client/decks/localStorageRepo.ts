@@ -1,29 +1,38 @@
 import { nanoid } from "nanoid";
-import { isStartingDiceLayout, type StartingDiceLayout } from "@server";
 import type { DeckRepository } from "./repository.js";
 import { isBuiltinDeckId, withBuiltinDecks } from "./prototype.js";
-import { DECK_SCHEMA_VERSION, type SavedDeck } from "./types.js";
+import {
+  DECK_SCHEMA_VERSION,
+  LEGACY_DECK_SCHEMA_VERSION,
+  type SavedDeck,
+} from "./types.js";
 
 const STORAGE_KEY = "dice-skirmish.decks.v1";
 
 interface StorageBlob {
   readonly schemaVersion: number;
-  readonly decks: readonly SavedDeck[];
+  readonly decks: readonly unknown[];
 }
 
-function isSavedDeck(value: unknown): value is SavedDeck {
-  if (typeof value !== "object" || value === null) return false;
-  const deck = value as Partial<SavedDeck>;
-  return (
-    deck.schemaVersion === DECK_SCHEMA_VERSION &&
-    typeof deck.id === "string" &&
-    typeof deck.name === "string" &&
-    Array.isArray(deck.squad) &&
-    Array.isArray(deck.deck) &&
-    Array.isArray(deck.faceDeck) &&
-    isStartingDiceLayout(deck.startingDice) &&
-    typeof deck.updatedAt === "string"
-  );
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function migrateSavedDeck(value: unknown): SavedDeck | null {
+  if (!isRecord(value)) return null;
+  const version = value.schemaVersion;
+  if (version !== DECK_SCHEMA_VERSION && version !== LEGACY_DECK_SCHEMA_VERSION) return null;
+  if (typeof value.id !== "string" || typeof value.name !== "string") return null;
+  if (!Array.isArray(value.squad) || !Array.isArray(value.deck)) return null;
+  if (typeof value.updatedAt !== "string") return null;
+  return {
+    schemaVersion: DECK_SCHEMA_VERSION,
+    id: value.id,
+    name: value.name,
+    squad: value.squad as SavedDeck["squad"],
+    deck: value.deck as SavedDeck["deck"],
+    updatedAt: value.updatedAt,
+  };
 }
 
 function readStorage(): SavedDeck[] {
@@ -32,12 +41,19 @@ function readStorage(): SavedDeck[] {
   if (raw === null || raw === "") return [];
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== "object" || parsed === null) return [];
+    if (!isRecord(parsed)) return [];
     const blob = parsed as Partial<StorageBlob>;
-    if (blob.schemaVersion !== DECK_SCHEMA_VERSION || !Array.isArray(blob.decks)) {
+    const version = blob.schemaVersion;
+    if (
+      (version !== DECK_SCHEMA_VERSION && version !== LEGACY_DECK_SCHEMA_VERSION) ||
+      !Array.isArray(blob.decks)
+    ) {
       return [];
     }
-    return blob.decks.filter(isSavedDeck).filter((deck) => !isBuiltinDeckId(deck.id));
+    return blob.decks
+      .map(migrateSavedDeck)
+      .filter((deck): deck is SavedDeck => deck !== null)
+      .filter((deck) => !isBuiltinDeckId(deck.id));
   } catch {
     return [];
   }
@@ -46,7 +62,7 @@ function readStorage(): SavedDeck[] {
 function writeStorage(decks: readonly SavedDeck[]): void {
   if (typeof localStorage === "undefined") return;
   const userDecks = decks.filter((deck) => !isBuiltinDeckId(deck.id));
-  const blob: StorageBlob = { schemaVersion: DECK_SCHEMA_VERSION, decks: userDecks };
+  const blob = { schemaVersion: DECK_SCHEMA_VERSION, decks: userDecks };
   localStorage.setItem(STORAGE_KEY, JSON.stringify(blob));
 }
 
@@ -72,8 +88,6 @@ export function createLocalStorageDeckRepository(): DeckRepository {
         name: draft.name.trim() || "Untitled deck",
         squad: [...draft.squad],
         deck: [...draft.deck],
-        faceDeck: [...draft.faceDeck],
-        startingDice: draft.startingDice.map((die) => [...die]) as unknown as StartingDiceLayout,
         updatedAt: new Date().toISOString(),
       };
       writeStorage([...current.filter((deck) => deck.id !== saved.id), saved]);

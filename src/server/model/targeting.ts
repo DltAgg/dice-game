@@ -135,20 +135,6 @@ export type CreatureChoiceFilter =
   | "ally-with-tokens"
   | "adjacent-ally";
 
-/** Filters for a `choose-die` pending (spec `012`). */
-export type DieChoiceFilter = "owned-retainable" | "owned-rolled" | "any-synthetic-corruption";
-
-/** Filters for a `choose-die-slot` pending (spec `013` / `024`). */
-export type DieSlotChoiceFilter =
-  | "opposing-synthetic"
-  | "opposing-natural"
-  | "opposing-corrupted"
-  | "opposing-corrupted-with-other-slot"
-  | "same-die-other-slot"
-  | "appeared-synthetic-this-roll"
-  /** Any player's die; synthetic attribute faces only. Spec `024`. */
-  | "any-synthetic";
-
 export const NATURAL_CONVERT_SYMBOLS: readonly DualKindAttribute[] = [
   "martial",
   "wild",

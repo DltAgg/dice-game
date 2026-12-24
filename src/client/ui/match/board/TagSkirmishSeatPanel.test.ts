@@ -2,26 +2,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { TAG_FIGHTER_RULES } from "@server";
-import type {
-  CreatureId,
-  DieId,
-  DieSlot,
-  FaceCardId,
-  GameState,
-  PlayerId,
-} from "@server";
-import { testCreature, testFace } from "@server/testing/fixtures/index.js";
+import type { CreatureId, GameState, PlayerId } from "@server";
+import { testCreature } from "@server/testing/fixtures/index.js";
 import { TagSkirmishSeatPanel } from "./TagSkirmishSeatPanel";
 
-const STRIKE_FACE = "face-strike-ui" as FaceCardId;
 const P1 = "p1" as PlayerId;
 
 function tagSkirmishBoard(): GameState {
-  testFace({
-    id: STRIKE_FACE,
-    name: "Strike",
-    technique: "strike",
-  });
   const fighterDef = testCreature({
     id: "creature-ui-fighter",
     name: "Korr",
@@ -32,15 +19,6 @@ function tagSkirmishBoard(): GameState {
   const c0 = "c0" as CreatureId;
   const c1 = "c1" as CreatureId;
   const c2 = "c2" as CreatureId;
-  const d0 = "d0" as DieId;
-  const d1 = "d1" as DieId;
-  const d2 = "d2" as DieId;
-  const slot: DieSlot = {
-    index: 0,
-    faceCardId: STRIKE_FACE,
-    faceCardOwnerId: P1,
-  };
-
   return {
     status: "in-progress",
     pendingDecision: null,
@@ -51,7 +29,6 @@ function tagSkirmishBoard(): GameState {
     players: {
       [P1]: {
         creatureIds: [c0, c1, c2],
-        dieIds: [d0, d1, d2],
         activeCreatureId: c0,
         meter: 3,
         comboCount: 2,
@@ -112,17 +89,12 @@ function tagSkirmishBoard(): GameState {
         nextAttackBonus: 0,
       },
     },
-    dice: {
-      [d0]: { id: d0, ownerId: P1, rolledSlotIndex: 0, slots: [slot] },
-      [d1]: { id: d1, ownerId: P1, rolledSlotIndex: null, slots: [slot] },
-      [d2]: { id: d2, ownerId: P1, rolledSlotIndex: 0, slots: [slot] },
-    },
     cards: {},
   } as unknown as GameState;
 }
 
 describe("TagSkirmishSeatPanel", () => {
-  it("shows meter, combo, active/reserve, die technique, and a grayed KO reserve", () => {
+  it("shows meter, combo, active/reserve, and a grayed KO reserve", () => {
     const html = renderToStaticMarkup(
       createElement(TagSkirmishSeatPanel, {
         state: tagSkirmishBoard(),
@@ -147,8 +119,6 @@ describe("TagSkirmishSeatPanel", () => {
     expect(html).toContain("2");
     expect(html).toContain("Active");
     expect(html).toContain("Reserve");
-    expect(html).toContain("Strike");
-    expect(html).toContain("strike");
     expect(html).toContain("HP 0/8");
     expect(html).toContain("opacity-55");
     expect(html).toContain("pointer-events-none");
@@ -160,10 +130,8 @@ describe("TagSkirmishSeatPanel", () => {
     expect(html).toMatch(/<button[^>]*disabled[^>]*>Assist<\/button>/);
     const reserveAt = html.indexOf(">Reserve<");
     const tagAt = html.indexOf(">Tag<", reserveAt);
-    const unrolledAt = html.indexOf("Unrolled", reserveAt);
     expect(reserveAt).toBeGreaterThan(-1);
     expect(tagAt).toBeGreaterThan(reserveAt);
-    expect(unrolledAt).toBeGreaterThan(tagAt);
     expect(html.indexOf(">Active<")).toBeLessThan(html.indexOf(">Reserve<"));
     expect(html).toMatch(/<button(?![^>]*disabled)[^>]*>Tag<\/button>/);
     expect(html).toMatch(/<button(?![^>]*disabled)[^>]*>Assist<\/button>/);

@@ -16,8 +16,11 @@ import {
   type HitStrength,
   type HitType,
 } from "@server";
+import { CardNameRow } from "@client/ui/cards/CardNameRow";
 import { KeywordRichText } from "@client/ui/keywords/KeywordReminders";
 import { LegendaryBadge } from "@client/ui/cards/LegendaryBadge";
+import { FighterColorLabel } from "./FighterColorLabel";
+import { formatCardColors } from "../intents/colorPrint";
 import { formatCostDetail } from "../intents/format";
 import {
   CREATURE_TOOLTIP_GAP_PX,
@@ -118,6 +121,7 @@ function FighterInspectPair({
       >
         <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-stone-100">
           <span>{def.name}</span>
+          <FighterColorLabel colors={def.colors} />
           {isLegendary && <LegendaryBadge />}
         </p>
         <p className="mt-1 text-xs text-stone-400">
@@ -159,19 +163,33 @@ function FighterInspectPair({
             <div className="space-y-2">
               <p className="text-stone-500">Techniques</p>
               {[...(def.techniques ?? []), ...(creature.addedTechniques ?? [])].map((technique) => {
-                const summary = [hitClassLabel(technique), techniqueRole(technique.sequenceRole)]
+                const askedColors =
+                  technique.colors !== undefined && technique.colors.length > 0
+                    ? formatCardColors(technique.colors)
+                    : "";
+                const summary = [
+                  askedColors,
+                  hitClassLabel(technique),
+                  techniqueRole(technique.sequenceRole),
+                ]
                   .filter((part) => part !== "")
                   .join(" · ");
                 return (
-                  <p key={technique.id}>
-                    <span className="text-stone-100">{technique.name}</span>
-                    {summary !== "" ? ` · ${summary}` : ""}
+                  <div key={technique.id}>
+                    <CardNameRow
+                      name={technique.name}
+                      {...(technique.combatRole !== undefined
+                        ? { combatRole: technique.combatRole }
+                        : {})}
+                      nameClassName="text-stone-100"
+                    />
+                    {summary !== "" ? <p>{summary}</p> : null}
                     {technique.rulesText !== undefined && technique.rulesText !== "" && (
                       <span className="mt-0.5 block text-stone-400">
                         <KeywordRichText text={technique.rulesText} />
                       </span>
                     )}
-                  </p>
+                  </div>
                 );
               })}
             </div>

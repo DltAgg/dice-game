@@ -36,8 +36,6 @@ export {
   dedupeRecordings,
   insightsFor,
   type Insight,
-  type PlayForgeRatePoint,
-  type PlayForgeTurnPoint,
 } from "./insights.js";
 export {
   buildMetricsExport,
@@ -51,4 +49,4 @@ export { createLocalStorageMetricsRepository } from "./localStorageRepo.js";
 export { createIndexedDbMetricsRepository } from "./indexedDbRepo.js";
 export { createBrowserMetricsRepository } from "./browserRepo.js";
 export { createMetricsCollector, type MetricsCollector, type ObserveInput } from "./collector.js";
-export { percentile, mean, median, pearsonCorrelation, linearRegression, forgeCardCountOf, forgeCardsOnTurn } from "./snapshot.js";
+export { percentile, mean, median, pearsonCorrelation, linearRegression } from "./snapshot.js";

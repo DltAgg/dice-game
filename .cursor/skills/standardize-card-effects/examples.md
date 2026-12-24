@@ -11,6 +11,6 @@ copy an older sheet.
 | `[Parry].` | `grant-attack-prevent`, and the card ends the sequence |
 | Replace | Modify subject `die` |
 
-Timing stays a prefix: `On roll:`, `On attack:`. Never “Whenever…”.
+Timing stays a prefix: `On attack:`. Never “Whenever…”.
 User-supplied print stays verbatim. If it is outside the glossary, do not
 finish the card.

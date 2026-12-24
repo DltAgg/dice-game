@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL_CARDS, AIR_LAUNCHER, BRACE, CRUSHING_THROW, COUNTER, OPEN_PALM, PARRY, SHIFT, getCard } from "../content/cards.js";
+import { ALL_CARDS, AIR_LAUNCHER, BRACE, COVER, CRUSHING_THROW, GUARD, OPEN_PALM, PARRY, SHIFT, getCard } from "../content/cards.js";
 import { MAGNUS, RYU, VEGA } from "../content/creatures.js";
 import {
   AGGRO_LOADOUT,
@@ -13,45 +13,17 @@ import {
   TEMPO_LOADOUT,
 } from "../content/loadouts/index.js";
 import { DEFAULT_RULES_CONFIG, TAG_FIGHTER_RULES } from "../model/config.js";
-import type { DieFaceLayout } from "../model/dice.js";
 import { asCardId } from "../model/ids.js";
 import {
-  leftoverFacePool,
   responseCombatCount,
   validateLoadout,
-  validateStartingDice,
   validateTacticsDeck,
 } from "./loadout.js";
-import {
-  TEST_FACE_DECK,
-  TEST_SHIELD_FACE_ID,
-  TEST_SYNTHETIC_MECHANICAL_A,
-  TEST_SYNTHETIC_MECHANICAL_B,
-  TEST_SYNTHETIC_MECHANICAL_C,
-} from "../testing/fixtures/index.js";
-import { testFace, testNaturalFaceId } from "../testing/fixtures/builders.js";
-
-const mechanical = testNaturalFaceId("mechanical");
-const luminar = testNaturalFaceId("luminar");
-
-const identityDie = (
-  a = mechanical,
-  b = mechanical,
-  c = mechanical,
-  d = luminar,
-  e = luminar,
-  f = TEST_SHIELD_FACE_ID,
-): DieFaceLayout => [a, b, c, d, e, f];
-
-const identityPair = (): readonly [DieFaceLayout, DieFaceLayout] => [
-  identityDie(),
-  identityDie(mechanical, mechanical, luminar, luminar, luminar, TEST_SHIELD_FACE_ID),
-];
 
 describe("validateTacticsDeck", () => {
   it("accepts the Tag Skirmish tactics list under TAG_FIGHTER_RULES", () => {
     expect(TAG_SKIRMISH_LOADOUT.deck).toHaveLength(30);
-    expect(responseCombatCount(TAG_SKIRMISH_LOADOUT.deck)).toBe(7);
+    expect(responseCombatCount(TAG_SKIRMISH_LOADOUT.deck)).toBe(9);
     expect(validateTacticsDeck(TAG_SKIRMISH_LOADOUT.deck, TAG_FIGHTER_RULES)).toEqual({
       ok: true,
     });
@@ -125,7 +97,7 @@ describe("validateTacticsDeck", () => {
     const three = (id: typeof PARRY) => [id, id, id];
     const nine = [...three(PARRY), ...three(BRACE), ...three(SHIFT)];
     const filler = [
-      asCardId("card-counter"),
+      asCardId("card-shoulder-toss"),
       asCardId("card-reforge-grip"),
       asCardId("card-vega-drill"),
       asCardId("card-ryu-form"),
@@ -157,7 +129,7 @@ describe("validateTacticsDeck", () => {
     });
   });
 
-  it("keeps Parry, Brace, and Shift playable as before, with subtype combat", () => {
+  it("keeps Parry, Brace, Guard, Cover, and Shift playable as before, with subtype combat", () => {
     expect(getCard(PARRY)).toMatchObject({
       type: "response",
       subtypes: ["combat"],
@@ -199,10 +171,30 @@ describe("validateTacticsDeck", () => {
     });
     expect(shift?.effect).toBeUndefined();
 
-    const counter = getCard(COUNTER);
-    expect(counter?.type).toBe("response");
-    expect(counter?.subtypes).toEqual([]);
-    expect(counter?.subtypes.includes("combat")).toBe(false);
+    expect(getCard(GUARD)).toMatchObject({
+      type: "response",
+      subtypes: ["combat"],
+      lifecycle: "one-shot",
+      rulesText: "[Block 1].",
+      combatRole: "defense",
+      clashCost: 1,
+      hitStrength: "light",
+      hitType: "kick",
+      sequenceRole: "extender",
+      faceCardId: "face-kick",
+    });
+    expect(getCard(COVER)).toMatchObject({
+      type: "response",
+      subtypes: ["combat"],
+      lifecycle: "one-shot",
+      rulesText: "[Block 3].",
+      combatRole: "defense",
+      clashCost: 2,
+      hitStrength: "heavy",
+      hitType: "punch",
+      sequenceRole: "finisher",
+      faceCardId: "face-heavy",
+    });
   });
 
   it("includes every Tag Skirmish deck card in the catalogue", () => {
@@ -286,127 +278,5 @@ describe("validateLoadout", () => {
         TAG_FIGHTER_RULES,
       ),
     ).toEqual({ ok: true });
-  });
-});
-
-describe("validateStartingDice", () => {
-  it("allows five copies of one blank face on a die", () => {
-    const result = validateStartingDice(
-      [identityDie(mechanical, mechanical, mechanical, mechanical, mechanical, TEST_SHIELD_FACE_ID), identityPair()[1]!],
-      [],
-      DEFAULT_RULES_CONFIG,
-    );
-    expect(result).toEqual({ ok: true });
-  });
-
-  it("allows a die with no Shield under the default min of 0", () => {
-    const result = validateStartingDice(
-      [
-        identityDie(mechanical, mechanical, mechanical, luminar, luminar, luminar),
-        identityPair()[1]!,
-      ],
-      [],
-      DEFAULT_RULES_CONFIG,
-    );
-    expect(result).toEqual({ ok: true });
-  });
-
-  it("allows a die with no Shield", () => {
-    const result = validateStartingDice(
-      [
-        identityDie(mechanical, mechanical, mechanical, luminar, luminar, luminar),
-        identityPair()[1]!,
-      ],
-      [],
-      { ...DEFAULT_RULES_CONFIG, startingMinShieldsPerDie: 1 },
-    );
-    expect(result).toEqual({ ok: true });
-  });
-
-  it("allows two opening synthetics when both are in the face deck", () => {
-    const result = validateStartingDice(
-      [
-        identityDie(TEST_SYNTHETIC_MECHANICAL_A, TEST_SYNTHETIC_MECHANICAL_B, mechanical, luminar, luminar, TEST_SHIELD_FACE_ID),
-        identityPair()[1]!,
-      ],
-      TEST_FACE_DECK,
-      DEFAULT_RULES_CONFIG,
-    );
-    expect(result).toEqual({ ok: true });
-  });
-
-  it("refuses three on-roll faces on one die", () => {
-    const rollA = testFace({
-      id: "face-test-onroll-a",
-      rulesText: "On roll: draw.",
-      onRoll: [{ type: "draw-cards", amount: 1 }],
-    }).id;
-    const rollB = testFace({
-      id: "face-test-onroll-b",
-      rulesText: "On roll: draw.",
-      onRoll: [{ type: "draw-cards", amount: 1 }],
-    }).id;
-    const rollC = testFace({
-      id: "face-test-onroll-c",
-      rulesText: "On roll: draw.",
-      onRoll: [{ type: "draw-cards", amount: 1 }],
-    }).id;
-    const result = validateStartingDice(
-      [
-        identityDie(rollA, rollB, rollC, mechanical, luminar, TEST_SHIELD_FACE_ID),
-        identityPair()[1]!,
-      ],
-      [rollA, rollB, rollC],
-      {
-        ...DEFAULT_RULES_CONFIG,
-        startingMaxSyntheticsPerDie: 3,
-        startingMaxSyntheticsPerPlayer: 3,
-      },
-    );
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.reason).toMatch(/on-roll/);
-  });
-
-  it("allows named faces on both dice when each id is in the face deck", () => {
-    const result = validateStartingDice(
-      [
-        identityDie(TEST_SYNTHETIC_MECHANICAL_A, TEST_SYNTHETIC_MECHANICAL_B, mechanical, mechanical, luminar, TEST_SHIELD_FACE_ID),
-        identityDie(TEST_SYNTHETIC_MECHANICAL_C, mechanical, mechanical, luminar, luminar, TEST_SHIELD_FACE_ID),
-      ],
-      TEST_FACE_DECK,
-      DEFAULT_RULES_CONFIG,
-    );
-    expect(result).toEqual({ ok: true });
-  });
-
-  it("refuses a named special missing from the face deck", () => {
-    const result = validateStartingDice(
-      [
-        identityDie(TEST_SYNTHETIC_MECHANICAL_A, mechanical, mechanical, luminar, luminar, TEST_SHIELD_FACE_ID),
-        identityPair()[1]!,
-      ],
-      TEST_FACE_DECK.filter((id) => id !== TEST_SYNTHETIC_MECHANICAL_A),
-      DEFAULT_RULES_CONFIG,
-    );
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.reason).toMatch(/synthetic-mechanical-a/i);
-  });
-});
-
-describe("leftoverFacePool", () => {
-  it("removes installed specials and keeps uninstalled pool faces", () => {
-    const startingDice = [
-      identityDie(TEST_SYNTHETIC_MECHANICAL_A, mechanical, mechanical, luminar, luminar, TEST_SHIELD_FACE_ID),
-      identityPair()[1]!,
-    ] as const;
-    const pool = leftoverFacePool(TEST_FACE_DECK, startingDice);
-    expect(pool).not.toContain(TEST_SYNTHETIC_MECHANICAL_A);
-    expect(pool).toContain(TEST_SYNTHETIC_MECHANICAL_B);
-    expect(pool).toContain(TEST_SYNTHETIC_MECHANICAL_C);
-  });
-
-  it("does not consume opening basics even when listed in the face deck", () => {
-    const pool = leftoverFacePool([...TEST_FACE_DECK, mechanical], identityPair());
-    expect(pool).toContain(mechanical);
   });
 });

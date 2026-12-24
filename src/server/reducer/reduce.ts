@@ -6,27 +6,22 @@ import type { GameAction } from "./actions.js";
 import { absorbSymbol } from "./commands/absorb.js";
 import { assist } from "./commands/assist.js";
 import { attack } from "./commands/attack.js";
-import { forgeCard, activateFace } from "./commands/forge.js";
 import { resolveReplaceKoActive } from "./commands/replaceKoActive.js";
 import { resolveTagOut } from "./commands/tagOut.js";
 import { tag } from "./commands/tag.js";
-import { overchargeCard } from "./commands/overcharge.js";
+import { clashCommit } from "./commands/clashCommit.js";
+import { clashCompleteTechnique } from "./commands/clashCompleteTechnique.js";
 import { playCard } from "./commands/playCard.js";
 import { passPriority } from "./commands/priority.js";
-import { resolveOptionalReroll } from "./commands/reroll.js";
-import { rerollDice } from "./commands/rerollDice.js";
-import { retainDie, rollDice } from "./commands/rollDice.js";
 import { activateRitual } from "./commands/ritual.js";
 import { advancePhase, endTurn } from "./commands/turn.js";
 import { endOffensiveSequence } from "./offensive.js";
-import { useFace } from "./commands/useFace.js";
+import { useCardHit } from "./commands/useCardHit.js";
 import { useTechnique } from "./commands/useTechnique.js";
 import { createDraft, type Draft } from "./draft.js";
 import {
   resolveChooseAttributeTokens,
   resolveChooseCreature,
-  resolveChooseDie,
-  resolveChooseDieSlot,
   resolveChooseEquipment,
   resolveChooseOverload,
   resolveChoosePoolSymbol,
@@ -35,21 +30,17 @@ import {
   resolveCopyPoolSymbol,
   resolveDarkPact,
   resolveDiscard,
-  resolveForgeFaces,
   resolveLookTopDeck,
   resolveMindControl,
   resolveOptionalBonusAttack,
-  resolveOptionalOvercharge,
   resolvePeekDeck,
   resolveReplayGraveyard,
-  resolveReplaceSyntheticFace,
   resolveSearch,
   resolveSplitDamage,
 } from "./pending/resolvers.js";
 import { resolveChooseEffectMode } from "./pending/chooseEffectMode.js";
 import { resolveChooseSilenceHost } from "./silenceResolve.js";
 import { resolveChooseBounceCard } from "./bounceResolve.js";
-import { resolveDesynthesizeDieSlot } from "./desynthesizeResolve.js";
 
 /**
  * The single place a game can advance (SPDD §54).
@@ -76,7 +67,9 @@ export function reduce(state: GameState, action: GameAction, rng: RNG): ReduceRe
       action.type === "PLAY_CARD" ||
       action.type === "ACTIVATE_RITUAL" ||
       action.type === "TAG" ||
-      action.type === "ASSIST";
+      action.type === "ASSIST" ||
+      action.type === "CLASH_COMMIT" ||
+      action.type === "CLASH_COMPLETE_TECHNIQUE";
     if (!allowed) return fail(state, "PENDING_DECISION");
   } else if (pending !== null && pending.type !== "reaction-priority") {
     if (!isMatchingPendingResolve(pending, action)) {
@@ -85,7 +78,7 @@ export function reduce(state: GameState, action: GameAction, rng: RNG): ReduceRe
   } else if (state.activePlayerId !== action.playerId) {
     const aggressorSequence =
       state.aggressorPlayerId === action.playerId &&
-      (action.type === "USE_FACE" ||
+      (action.type === "USE_CARD_HIT" ||
         action.type === "USE_TECHNIQUE" ||
         action.type === "END_SEQUENCE");
     if (!aggressorSequence) return fail(state, "NOT_ACTIVE_PLAYER");
@@ -96,19 +89,11 @@ export function reduce(state: GameState, action: GameAction, rng: RNG): ReduceRe
   if (error !== null) return fail(state, error);
 
   if (
-    draft.phase !== "roll" &&
-    action.type !== "ROLL_DICE" &&
-    action.type !== "PASS_PRIORITY" &&
-    action.type !== "TAG"
-  ) {
-    draft.rerollAvailable = false;
-  }
-  if (
-    action.type !== "ROLL_DICE" &&
-    action.type !== "REROLL_DICE" &&
     action.type !== "ADVANCE_PHASE" &&
     action.type !== "PASS_PRIORITY" &&
-    action.type !== "TAG"
+    action.type !== "TAG" &&
+    action.type !== "END_TURN" &&
+    action.type !== "END_SEQUENCE"
   ) {
     draft.actEngaged = true;
   }
@@ -149,14 +134,8 @@ function isMatchingPendingResolve(pending: ChoicePending, action: GameAction): b
       return action.type === "RESOLVE_CHOOSE_OVERLOAD";
     case "choose-attribute-tokens":
       return action.type === "RESOLVE_CHOOSE_ATTRIBUTE_TOKENS";
-    case "forge-faces":
-      return action.type === "RESOLVE_FORGE_FACES";
-    case "replace-synthetic-face":
-      return action.type === "RESOLVE_REPLACE_SYNTHETIC_FACE";
     case "choose-effect-mode":
       return action.type === "RESOLVE_CHOOSE_EFFECT_MODE";
-    case "choose-die":
-      return action.type === "RESOLVE_CHOOSE_DIE";
     case "convert-symbols":
       return action.type === "RESOLVE_CONVERT_SYMBOLS";
     case "copy-pool-symbol":
@@ -173,14 +152,8 @@ function isMatchingPendingResolve(pending: ChoicePending, action: GameAction): b
       return action.type === "RESOLVE_MIND_CONTROL";
     case "split-damage":
       return action.type === "RESOLVE_SPLIT_DAMAGE";
-    case "optional-reroll":
-      return action.type === "RESOLVE_OPTIONAL_REROLL";
-    case "choose-die-slot":
-      return action.type === "RESOLVE_CHOOSE_DIE_SLOT";
     case "choose-pool-symbol":
       return action.type === "RESOLVE_CHOOSE_POOL_SYMBOL";
-    case "optional-overcharge":
-      return action.type === "RESOLVE_OPTIONAL_OVERCHARGE";
     case "optional-bonus-attack":
       return action.type === "RESOLVE_OPTIONAL_BONUS_ATTACK";
     case "choose-silence-host":
@@ -196,10 +169,6 @@ function isMatchingPendingResolve(pending: ChoicePending, action: GameAction): b
 
 function applyAction(draft: Draft, action: GameAction, rng: RNG): GameError | null {
   switch (action.type) {
-    case "ROLL_DICE":
-      return rollDice(draft, action.playerId, rng);
-    case "REROLL_DICE":
-      return rerollDice(draft, action.playerId, action.dieIds, rng);
     case "ABSORB_SYMBOL":
       return absorbSymbol(draft, action.playerId, action.symbolId, action.creatureId);
     case "ATTACK":
@@ -214,31 +183,19 @@ function applyAction(draft: Draft, action: GameAction, rng: RNG): GameError | nu
       return assist(draft, action.playerId, action.reserveCreatureId);
     case "END_SEQUENCE":
       return endOffensiveSequence(draft, action.playerId);
-    case "USE_FACE":
-      return useFace(draft, action.playerId, action.creatureId);
+    case "USE_CARD_HIT":
+      return useCardHit(draft, action.playerId, action.cardInstanceId, action.sourceCreatureId);
     case "USE_TECHNIQUE":
+      if (action.primaryCardInstanceId === undefined || action.secondaryCardInstanceId === undefined) {
+        return "UNKNOWN_ENTITY";
+      }
       return useTechnique(
         draft,
         action.playerId,
         action.creatureId,
         action.techniqueId,
-        action.secondaryDieId,
-      );
-    case "FORGE_CARD":
-      return forgeCard(
-        draft,
-        action.playerId,
-        action.cardInstanceId,
-        action.dieId,
-        action.slotIndexes,
-        action.faceCardId,
-      );
-    case "OVERCHARGE_CARD":
-      return overchargeCard(
-        draft,
-        action.playerId,
-        action.cardInstanceId,
-        action.faceCardId,
+        action.primaryCardInstanceId,
+        action.secondaryCardInstanceId,
       );
     case "PLAY_CARD":
       return playCard(
@@ -249,9 +206,10 @@ function applyAction(draft: Draft, action: GameAction, rng: RNG): GameError | nu
         action.declaredFaceCardId ?? null,
         {
           ...(action.mode !== undefined ? { mode: action.mode } : {}),
-          ...(action.dieId !== undefined ? { dieId: action.dieId } : {}),
-          ...(action.slotIndex !== undefined ? { slotIndex: action.slotIndex } : {}),
           ...(action.techniqueId !== undefined ? { techniqueId: action.techniqueId } : {}),
+          ...(action.rewriteCardInstanceId !== undefined
+            ? { rewriteCardInstanceId: action.rewriteCardInstanceId }
+            : {}),
         },
       );
     case "ACTIVATE_RITUAL":
@@ -261,8 +219,6 @@ function applyAction(draft: Draft, action: GameAction, rng: RNG): GameError | nu
         action.cardInstanceId,
         action.declaredTargetCreatureId ?? null,
       );
-    case "RETAIN_DIE":
-      return retainDie(draft, action.playerId, action.dieId, action.retain);
     case "RESOLVE_SEARCH":
       return resolveSearch(draft, action.playerId, action.cardInstanceIds, rng);
     case "RESOLVE_DISCARD":
@@ -277,26 +233,8 @@ function applyAction(draft: Draft, action: GameAction, rng: RNG): GameError | nu
       return resolveChooseOverload(draft, action.playerId, action.cardInstanceId);
     case "RESOLVE_CHOOSE_ATTRIBUTE_TOKENS":
       return resolveChooseAttributeTokens(draft, action.playerId, action.discarded);
-    case "RESOLVE_FORGE_FACES":
-      return resolveForgeFaces(
-        draft,
-        action.playerId,
-        action.dieId,
-        action.slotIndexes,
-        action.faceCardId,
-      );
-    case "RESOLVE_REPLACE_SYNTHETIC_FACE":
-      return resolveReplaceSyntheticFace(
-        draft,
-        action.playerId,
-        action.dieId,
-        action.slotIndexes,
-        action.faceCardIds,
-      );
     case "RESOLVE_CHOOSE_EFFECT_MODE":
       return resolveChooseEffectMode(draft, action.playerId, action.modeIndex);
-    case "RESOLVE_CHOOSE_DIE":
-      return resolveChooseDie(draft, action.playerId, action.dieId);
     case "RESOLVE_CONVERT_SYMBOLS":
       return resolveConvertSymbols(draft, action.playerId, action.replacements);
     case "RESOLVE_COPY_POOL_SYMBOL":
@@ -319,24 +257,12 @@ function applyAction(draft: Draft, action: GameAction, rng: RNG): GameError | nu
       );
     case "RESOLVE_SPLIT_DAMAGE":
       return resolveSplitDamage(draft, action.playerId, action.assignments);
-    case "RESOLVE_OPTIONAL_REROLL":
-      return resolveOptionalReroll(draft, action.playerId, action.accept, rng);
-    case "RESOLVE_CHOOSE_DIE_SLOT":
-      if (
-        draft.pendingDecision?.type === "choose-die-slot" &&
-        draft.pendingDecision.deferred.effect.type === "desynthesize"
-      ) {
-        return resolveDesynthesizeDieSlot(draft, action.playerId, action.dieId, action.slotIndex);
-      }
-      return resolveChooseDieSlot(draft, action.playerId, action.dieId, action.slotIndex);
     case "RESOLVE_CHOOSE_SILENCE_HOST":
       return resolveChooseSilenceHost(draft, action.playerId, action.choice);
     case "RESOLVE_CHOOSE_BOUNCE_CARD":
       return resolveChooseBounceCard(draft, action.playerId, action.choice);
     case "RESOLVE_CHOOSE_POOL_SYMBOL":
       return resolveChoosePoolSymbol(draft, action.playerId, action.symbolId);
-    case "RESOLVE_OPTIONAL_OVERCHARGE":
-      return resolveOptionalOvercharge(draft, action.playerId, action.accept);
     case "RESOLVE_OPTIONAL_BONUS_ATTACK":
       return resolveOptionalBonusAttack(
         draft,
@@ -345,8 +271,15 @@ function applyAction(draft: Draft, action: GameAction, rng: RNG): GameError | nu
         action.attackId,
         action.targetId,
       );
-    case "ACTIVATE_FACE":
-      return activateFace(draft, action.playerId, action.dieId, action.slotIndex);
+    case "CLASH_COMMIT":
+      return clashCommit(draft, action.playerId, action.cardInstanceId);
+    case "CLASH_COMPLETE_TECHNIQUE":
+      return clashCompleteTechnique(
+        draft,
+        action.playerId,
+        action.techniqueId,
+        action.secondaryCardInstanceId,
+      );
     case "PASS_PRIORITY":
       return passPriority(draft, action.playerId, rng);
     case "ADVANCE_PHASE":

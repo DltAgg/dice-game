@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import type { SymbolInstance } from "../model/symbols.js";
 import { usableSymbols } from "../rules/symbols.js";
 import {
   creatureIdAt,
@@ -13,12 +12,7 @@ import {
 } from "../testing/scenario.js";
 import { CRANK } from "../testing/tempoCatalogue.js";
 
-const roll = { type: "ROLL_DICE", playerId: P1 } as const;
 
-function afterRoll(): { state: ReturnType<typeof newMatch>; symbols: SymbolInstance[] } {
-  const state = expectOk(advance(newMatch(), roll));
-  return { state, symbols: Object.values(state.symbols) };
-}
 
 describe("symbol absorb", () => {
   it("marks an attribute symbol absorbed without a creature target", () => {
@@ -89,14 +83,4 @@ describe("symbol absorb", () => {
     expect(result.ok).toBe(true);
   });
 
-  it("auto-absorbs rolled attributes without naming a creature", () => {
-    const { state, symbols } = afterRoll();
-    const attributes = symbols.filter((s) => s.ownerId === P1);
-    expect(attributes.length).toBeGreaterThan(0);
-    for (const pip of attributes) {
-      expect(pip.status).toBe("absorbed");
-      expect(pip.absorbedByCreatureId).toBeNull();
-    }
-    expect(Object.keys(state.symbols).length).toBeGreaterThanOrEqual(attributes.length);
-  });
 });

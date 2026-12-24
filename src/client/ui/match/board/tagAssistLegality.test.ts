@@ -30,11 +30,9 @@ function baseState(overrides: Partial<GameState> = {}): GameState {
         activeCreatureId: ACTIVE,
         meter: 0,
         creatureIds: [ACTIVE, RESERVE],
-        dieIds: [],
         spentOncePerTurnKeys: [],
       },
     },
-    dice: {},
     creatures: {
       [ACTIVE]: { id: ACTIVE, ownerId: P1, defeated: false },
       [RESERVE]: { id: RESERVE, ownerId: P1, defeated: false },

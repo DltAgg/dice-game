@@ -1,4 +1,3 @@
-import { advance } from "@server";
 import { describe, expect, it } from "vitest";
 import { PLAYTEST_P1, createPlaytestMatch } from "./setup.js";
 import { legalActions } from "./candidates/index.js";
@@ -6,23 +5,11 @@ import { parsePlaytestArgs, formatPlaytestReport } from "./cli.js";
 import { runPlaytestMatch } from "./driver.js";
 
 describe("headless AI playtest", () => {
-  it("opens a match with ROLL_DICE as the only legal intent", () => {
+  it("opens a match in actions with card hits among the legal intents", () => {
     const state = createPlaytestMatch(1, "tempo", "control");
+    expect(state.phase).toBe("actions");
     const legal = legalActions(state, PLAYTEST_P1);
-    expect(legal).toEqual([{ type: "ROLL_DICE", playerId: PLAYTEST_P1 }]);
-  });
-
-  it("stays in roll after the opening roll and offers a reroll or continue", () => {
-    const start = createPlaytestMatch(1, "tempo", "control");
-    const rolled = advance(start, { type: "ROLL_DICE", playerId: PLAYTEST_P1 });
-    expect(rolled.ok).toBe(true);
-    if (!rolled.ok) return;
-    expect(rolled.state.phase).toBe("roll");
-    const legal = legalActions(rolled.state, PLAYTEST_P1);
-    expect(legal.some((action) => action.type === "ADVANCE_PHASE")).toBe(true);
-    const rerolls = legal.filter((action) => action.type === "REROLL_DICE");
-    expect(rerolls).toHaveLength(7);
-    expect(legal.every((action) => action.type === "ADVANCE_PHASE" || action.type === "REROLL_DICE")).toBe(
+    expect(legal.some((action) => action.type === "USE_CARD_HIT" || action.type === "USE_TECHNIQUE")).toBe(
       true,
     );
   });

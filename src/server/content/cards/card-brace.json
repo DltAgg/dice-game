@@ -3,10 +3,11 @@
   "id": "card-brace",
   "name": "Brace",
   "type": "response",
-  "subtypes": ["combat"],
+  "subtypes": [
+    "combat"
+  ],
   "lifecycle": "one-shot",
   "rulesText": "[Block 2].",
-  "forge": { "faces": 1, "target": "own-die" },
   "effect": {
     "effects": [
       {
@@ -17,5 +18,11 @@
         }
       }
     ]
-  }
+  },
+  "hitStrength": "medium",
+  "hitType": "kick",
+  "sequenceRole": "finisher",
+  "faceCardId": "face-crescent",
+  "combatRole": "defense",
+  "clashCost": 1
 }

@@ -5,25 +5,49 @@
   "type": "modify",
   "subtypes": [],
   "lifecycle": "one-shot",
-  "rulesText": "Choose one:\n· [Draw 2]; [Discard 1].\n· Spend 4 meter: [Draw 3]; [Discard 1].",
-  "forge": { "faces": 1, "target": "own-die" },
+  "rulesText": "Choose one:\n\u00b7 [Draw 2]; [Discard 1].\n\u00b7 Spend 4 meter: [Draw 3]; [Discard 1].",
   "effect": {
     "effects": [
       {
         "type": "choose-effect-mode",
-        "modeLabels": ["[Draw 2]; [Discard 1].", "Spend 4 meter: [Draw 3]; [Discard 1]."],
-        "modeMeterCosts": [0, 4],
+        "modeLabels": [
+          "[Draw 2]; [Discard 1].",
+          "Spend 4 meter: [Draw 3]; [Discard 1]."
+        ],
+        "modeMeterCosts": [
+          0,
+          4
+        ],
         "modes": [
           [
-            { "type": "draw-cards", "amount": 2 },
-            { "type": "discard-cards", "amount": 1 }
+            {
+              "type": "draw-cards",
+              "amount": 2
+            },
+            {
+              "type": "discard-cards",
+              "amount": 1
+            }
           ],
           [
-            { "type": "draw-cards", "amount": 3 },
-            { "type": "discard-cards", "amount": 1 }
+            {
+              "type": "draw-cards",
+              "amount": 3
+            },
+            {
+              "type": "discard-cards",
+              "amount": 1
+            }
           ]
         ]
       }
     ]
-  }
+  },
+  "colors": ["yellow"],
+  "hitStrength": "light",
+  "hitType": "punch",
+  "sequenceRole": "starter",
+  "faceCardId": "face-jab",
+  "combatRole": "attack",
+  "clashCost": 1
 }

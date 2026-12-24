@@ -1,12 +1,12 @@
-import type { FaceCardDefinition } from "../model/dice.js";
+import type { FaceCardDefinition } from "../model/faceCards.js";
 import { asFaceCardId, type FaceCardId } from "../model/ids.js";
 import faceOrder from "./faces/_order.json";
 import { catalogueFromModules } from "./catalogueLoader.js";
 import { lookupOverlayFace } from "./runtimeOverlay.js";
 
 /**
- * Face cards backing die faces (spec `004` / `028` / `030`).
- * A face is a named card. It is not natural, synthetic, an attribute, or Shield.
+ * Face identity a card carries for hit and Technique matching.
+ * A face is not rolled and it is not shown on a die.
  */
 
 export const JAB: FaceCardId = asFaceCardId("face-jab");

@@ -18,8 +18,6 @@ const BRACKET = /\[([^\]]+)\]/g;
 type Loadout = {
   squad: string[];
   deckCounts: { cardId: string }[];
-  faceDeck: string[];
-  startingDice: string[][];
 };
 
 function readJson(path: string): unknown {
@@ -106,7 +104,7 @@ describe("keyword agreement", () => {
 
     const loadout = readJson(join(CONTENT, "loadouts/tag-skirmish.json")) as Loadout;
     const print: string[] = [];
-    const faceIds = new Set<string>([...loadout.faceDeck, ...loadout.startingDice.flat()]);
+    const faceIds = new Set<string>();
     const seen = new Set<string>();
     for (const id of loadout.squad) loadEntity("creatures", id, seen, print, faceIds);
     for (const entry of loadout.deckCounts) loadEntity("cards", entry.cardId, seen, print, faceIds);
