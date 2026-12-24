@@ -22,11 +22,36 @@ describe("creature catalogue", () => {
     }
   });
 
+  it("prints exactly 3 Techniques on every Tag Skirmish Fighter", () => {
+    for (const id of TAG_SQUAD) {
+      const definition = ALL_CREATURES.find((creature) => creature.id === id);
+      expect(definition?.techniques, id).toHaveLength(3);
+    }
+    const vega = ALL_CREATURES.find((creature) => creature.id === VEGA);
+    expect(vega?.techniques?.map((technique) => technique.name)).toEqual([
+      "Step Kick",
+      "Confirm Kick",
+      "Rolling Throw",
+    ]);
+    const ryu = ALL_CREATURES.find((creature) => creature.id === RYU);
+    expect(ryu?.techniques?.map((technique) => technique.name)).toEqual([
+      "Check Focus",
+      "Charged Shot",
+      "Close Throw",
+    ]);
+    const magnus = ALL_CREATURES.find((creature) => creature.id === MAGNUS);
+    expect(magnus?.techniques?.map((technique) => technique.name)).toEqual([
+      "Collar Tie",
+      "Power Grab Throw",
+      "Power Bomb",
+    ]);
+  });
+
   it("hits with a face or a two-face technique, not a basic or special attack", () => {
     for (const creature of TAG_SQUAD) {
       const definition = ALL_CREATURES.find((entry) => entry.id === creature);
       expect(definition?.attacks).toEqual([]);
-      expect((definition?.techniques?.length ?? 0) > 0).toBe(true);
+      expect(definition?.techniques).toHaveLength(3);
     }
     const step = VEGA && ALL_CREATURES.find((entry) => entry.id === VEGA);
     const stepKick = step?.techniques?.find((technique) => technique.id === "technique-vega-step-jab");

@@ -60,25 +60,6 @@
       ]
     },
     {
-      "id": "technique-vega-chase-kick",
-      "name": "Chase Kick",
-      "primary": { "hitType": "kick" },
-      "hitStrength": "heavy",
-      "hitType": "kick",
-      "secondary": { "hitType": "punch" },
-      "sequenceRole": "extender",
-      "combatRole": "attack",
-      "clashCost": 2,
-      "rulesText": "Yellow Kick + Punch: [Strike 3].",
-      "effects": [
-        {
-          "type": "damage",
-          "amount": 3,
-          "target": { "kind": "declared-target" }
-        }
-      ]
-    },
-    {
       "id": "technique-vega-rolling-throw",
       "name": "Rolling Throw",
       "primary": { "hitType": "kick" },

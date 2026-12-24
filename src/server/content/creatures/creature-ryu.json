@@ -42,25 +42,6 @@
       ]
     },
     {
-      "id": "technique-ryu-focused-shot",
-      "name": "Focused Shot",
-      "primary": { "hitType": "punch" },
-      "hitStrength": "medium",
-      "hitType": "punch",
-      "secondary": { "hitType": "punch" },
-      "sequenceRole": "extender",
-      "combatRole": "attack",
-      "clashCost": 1,
-      "rulesText": "Blue Punch + Punch: [Strike 3].",
-      "effects": [
-        {
-          "type": "damage",
-          "amount": 3,
-          "target": { "kind": "declared-target" }
-        }
-      ]
-    },
-    {
       "id": "technique-ryu-charged-shot",
       "name": "Charged Shot",
       "primary": { "hitType": "punch" },

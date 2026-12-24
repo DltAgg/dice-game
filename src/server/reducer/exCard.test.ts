@@ -47,7 +47,7 @@ const BRACE = asCardId("card-brace");
 const CRUSHING_THROW = asCardId("card-crushing-throw");
 const AIR_LAUNCHER = asCardId("card-air-launcher");
 const POWER_BOMB = "technique-magnus-power-bomb";
-const CHASE_KICK = "technique-vega-chase-kick";
+const CONFIRM_KICK = "technique-vega-confirm-kick";
 const BAN_FIGHTER = asCreatureDefinitionId("creature-test-ex-ban");
 
 const THROW = testCard({
@@ -319,20 +319,20 @@ function declarePowerBomb(state: GameState): GameState {
   return useTechnique(state, fighter(state, P1, MAGNUS), POWER_BOMB, fighter(state, P1, RYU));
 }
 
-function chaseWindow(cards: readonly CardId[]): GameState {
+function confirmKickWindow(cards: readonly CardId[]): GameState {
   const opened = actions();
   const vega = fighter(opened, P1, VEGA);
   const magnus = fighter(opened, P1, MAGNUS);
   const held = withHand(withMeter(opened, P1, 8), P1, cards);
-  const shown = show(show(held, vega, VEGA_FLASH_KICK), magnus, HEAVY);
+  const shown = show(show(held, vega, VEGA_FLASH_KICK), magnus, asFaceCardId("face-focus"));
   return { ...shown, offensiveState: "combo" };
 }
 
-function declareChase(state: GameState): GameState {
-  return useTechnique(state, fighter(state, P1, VEGA), CHASE_KICK, fighter(state, P1, MAGNUS));
+function declareConfirmKick(state: GameState): GameState {
+  return useTechnique(state, fighter(state, P1, VEGA), CONFIRM_KICK, fighter(state, P1, MAGNUS));
 }
 
-/** Vega's heavy kick finisher, which Air Launcher can replace. Chase Kick is an extender. */
+/** Vega's heavy kick finisher, which Air Launcher can replace. Confirm Kick is an extender. */
 function kickFinisherWindow(cards: readonly CardId[]): GameState {
   const opened = actions();
   const vega = fighter(opened, P1, VEGA);
@@ -508,7 +508,7 @@ describe("spec 035 EX cards", () => {
     expect(wrongJab.ok).toBe(false);
     expect(wrongJab.state).toBe(light);
 
-    const kick = declareChase(chaseWindow([THROW.id]));
+    const kick = declareConfirmKick(confirmKickWindow([THROW.id]));
     const wrongKick = play(kick, P1);
     expect(wrongKick.ok).toBe(false);
     expect(wrongKick.state).toBe(kick);

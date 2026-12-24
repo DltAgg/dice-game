@@ -80,8 +80,10 @@
       "description": "Spec 030. Meter for Assist when this fighter is not showing assist. Omit to use assistMeterCost. Showing assist spends nothing."
     },
     "techniques": {
-      "description": "Two-face Fighter moves (spec 029). Distinct from attack requiredTechniques.",
+      "description": "Printed two-face Fighter moves. Each Fighter prints exactly 3. Moveset cards add Techniques separately and do not count toward this 3.",
       "type": "array",
+      "minItems": 3,
+      "maxItems": 3,
       "items": { "$ref": "defs.schema.json#/$defs/fighterTechniqueDefinition" }
     }
   }
