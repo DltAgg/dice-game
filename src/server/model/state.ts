@@ -91,7 +91,7 @@ export interface ChainLink {
   readonly faceCardId?: FaceCardId;
   /** Clash role of this waiting hit or Technique. */
   combatRole?: CombatRole;
-  /** Plain grab face hit. Defense answers it even when combatRole is attack. */
+  /** Plain Grab card hit. Defense answers it even when combatRole is attack. */
   readonly grabHit?: boolean;
   /** Meter already spent to commit or complete this clash action. */
   clashCostPaid?: number;

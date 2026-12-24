@@ -31,6 +31,11 @@ export interface CardCombatPrint {
    */
   readonly combatRole?: CombatRole;
   /**
+   * When true, this card prints Grab. Omit when the card is not a grab.
+   * A rewritten card is also a Grab hit when the rewritten face is a grab face.
+   */
+  readonly grab?: boolean;
+  /**
    * Meter spent to commit this card to a clash. Separate from play cost and
    * from the hit's conduct Meter. Omit when the card cannot clash.
    */

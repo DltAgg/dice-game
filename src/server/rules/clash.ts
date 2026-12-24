@@ -1,6 +1,5 @@
 import { getCard } from "../content/cards.js";
 import { getCreatureDefinition } from "../content/creatures.js";
-import { getFaceCard } from "../content/faces.js";
 import type { CombatRole } from "../model/combatRole.js";
 import type { GameError } from "../model/errors.js";
 import type { CardInstanceId, PlayerId } from "../model/ids.js";
@@ -36,8 +35,7 @@ export function waitingCombatLink(state: Pick<GameState, "chainStack">): ChainLi
 
 export function isPlainGrabHit(link: ChainLink): boolean {
   if (link.sequenceActionId?.startsWith("technique:") === true) return false;
-  if (link.faceCardId === undefined) return false;
-  return getFaceCard(link.faceCardId)?.faceType === "grab";
+  return link.grabHit === true;
 }
 
 /**

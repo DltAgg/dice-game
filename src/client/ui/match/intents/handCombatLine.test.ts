@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   asCardId,
+  asFaceCardId,
   asPlayerId,
   createMatch,
+  instancePrintsGrab,
   TAG_FIGHTER_RULES,
   TAG_SKIRMISH_LOADOUT,
   type GameState,
@@ -14,6 +16,9 @@ const P2 = asPlayerId("p2");
 const CALL_OUT = asCardId("card-call-out");
 const BRACE = asCardId("card-brace");
 const COUNTER = asCardId("card-counter");
+const LOW_BLOW = asCardId("card-low-blow");
+const CRUSHING_THROW = asCardId("card-crushing-throw");
+const POWER_GRAB = asFaceCardId("face-power-grab");
 
 function startedMatch(): GameState {
   return createMatch({
@@ -78,6 +83,40 @@ describe("formatHandCombatLine", () => {
     const opened = withCardInHand(startedMatch(), COUNTER);
     expect(formatHandCombatLine(opened.state, opened.cardInstanceId)).toBe(
       "Colorless • Heavy Kick • Finisher",
+    );
+  });
+
+  it("prints Grab on Low Blow between sequence role and Attack", () => {
+    const opened = withCardInHand(startedMatch(), LOW_BLOW);
+    expect(instancePrintsGrab(opened.state, opened.cardInstanceId)).toBe(true);
+    expect(formatHandCombatLine(opened.state, opened.cardInstanceId)).toBe(
+      "Red • Medium Punch • Starter • Grab • Attack • Clash 1",
+    );
+  });
+
+  it("prints Throw on Crushing Throw from the card combat role", () => {
+    const opened = withCardInHand(startedMatch(), CRUSHING_THROW);
+    expect(instancePrintsGrab(opened.state, opened.cardInstanceId)).toBe(false);
+    expect(formatHandCombatLine(opened.state, opened.cardInstanceId)).toBe(
+      "Red • Heavy Punch • Finisher • Throw • Clash 2",
+    );
+  });
+
+  it("prints Grab when a rewrite makes the instance a grab", () => {
+    const opened = withCardInHand(startedMatch(), CALL_OUT);
+    const rewritten: GameState = {
+      ...opened.state,
+      cards: {
+        ...opened.state.cards,
+        [opened.cardInstanceId]: {
+          ...opened.state.cards[opened.cardInstanceId]!,
+          combatFaceCardId: POWER_GRAB,
+        },
+      },
+    };
+    expect(instancePrintsGrab(rewritten, opened.cardInstanceId)).toBe(true);
+    expect(formatHandCombatLine(rewritten, opened.cardInstanceId)).toBe(
+      "Blue • Medium Punch • Starter • Grab • Attack • Clash 1",
     );
   });
 });

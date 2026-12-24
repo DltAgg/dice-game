@@ -7,7 +7,6 @@ import type { ChainLink } from "../model/state.js";
 import type { RNG } from "../rng/rng.js";
 import { combatStrikeBonus } from "../rules/fighterStrikeBonus.js";
 import { fighterAttackBanned } from "../rules/fighters.js";
-import { profileForInstance } from "../rules/cardCombat.js";
 import { patchCreature, type Draft } from "./draft.js";
 import { drainResolution, pushEffect } from "./resolution.js";
 import { drawCards } from "./zones.js";
@@ -172,19 +171,19 @@ function dealChainStrike(
   drainResolution(draft);
 }
 
-/** Draw cards for an EX body. Returns how many new cards match the printed face. */
+/** Draw cards for an EX body. Returns how many newly drawn cards print Grab. */
 function drawExCards(draft: Draft, playerId: PlayerId, definition: CardDefinition): number {
   const draws = definition.exDraw ?? 0;
   if (draws <= 0) return 0;
   const before = new Set(draft.players[playerId]?.hand ?? []);
   drawCards(draft, playerId, draws);
   const strike = definition.exDrawStrike;
-  if (strike === undefined) return 0;
+  if (strike === undefined || strike.grab !== true) return 0;
   let hits = 0;
   for (const cardInstanceId of draft.players[playerId]?.hand ?? []) {
     if (before.has(cardInstanceId)) continue;
-    const profile = profileForInstance(draft, cardInstanceId);
-    if (profile?.faceCardId === strike.faceCardId) hits += 1;
+    const card = draft.cards[cardInstanceId];
+    if (card !== undefined && getCard(card.cardId)?.grab === true) hits += 1;
   }
   return hits;
 }

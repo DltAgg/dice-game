@@ -27,7 +27,7 @@
       "hitType": "punch",
       "secondary": { "hitType": "kick" },
       "sequenceRole": "starter",
-      "combatRole": "attack",
+      "combatRole": "throw",
       "clashCost": 1,
       "rulesText": "Red Heavy + Kick: [Strike 3].",
       "effects": [

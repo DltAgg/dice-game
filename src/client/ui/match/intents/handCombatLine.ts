@@ -1,6 +1,7 @@
 import {
   formatHitClass,
   getCard,
+  instancePrintsGrab,
   profileForInstance,
   type CardInstanceId,
   type CombatRole,
@@ -15,8 +16,10 @@ function titleCaseRole(role: SequenceRole | CombatRole): string {
 
 /**
  * Hand combat line: card color, strength and strike, sequence role,
- * then printed combat role and clash cost when those fields exist.
+ * Grab when the engine treats the instance as a grab, then printed
+ * combat role and clash cost when those fields exist.
  * Example: `Blue • Medium Punch • Starter • Attack • Clash 1`.
+ * Low Blow: `Red • Medium Punch • Starter • Grab • Attack • Clash 1`.
  * Colorless cards print `Colorless`. Counter prints no combat role and no
  * clash cost, so the line stays shorter for that card.
  */
@@ -38,6 +41,7 @@ export function formatHandCombatLine(
     formatCardColors(profile.colors),
     hitClass,
     titleCaseRole(profile.sequenceRole),
+    instancePrintsGrab(state, cardInstanceId) ? "Grab" : null,
     combatRole !== undefined ? titleCaseRole(combatRole) : null,
     clashCost !== undefined ? `Clash ${String(clashCost)}` : null,
   ].filter((part): part is string => part !== null && part.length > 0);

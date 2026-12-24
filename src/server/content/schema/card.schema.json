@@ -121,12 +121,12 @@
       "description": "Spec 035. Cards drawn when the EX body resolves."
     },
     "exDrawStrike": {
-      "description": "Spec 035. Extra Strike for each newly drawn card of this face identity.",
+      "description": "Spec 035. Extra Strike for each newly drawn card that prints Grab.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["faceCardId", "amount"],
+      "required": ["grab", "amount"],
       "properties": {
-        "faceCardId": { "$ref": "defs.schema.json#/$defs/faceId" },
+        "grab": { "const": true },
         "amount": { "type": "integer", "minimum": 0 }
       }
     },
@@ -152,6 +152,10 @@
       "items": { "$ref": "defs.schema.json#/$defs/cardColor" }
     },
     "combatRole": { "$ref": "defs.schema.json#/$defs/combatRole" },
+    "grab": {
+      "const": true,
+      "description": "When true, this card prints Grab. Omit when the card is not a grab."
+    },
     "clashCost": {
       "type": "integer",
       "minimum": 0,

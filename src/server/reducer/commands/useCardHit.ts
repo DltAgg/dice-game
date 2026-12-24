@@ -1,7 +1,7 @@
 import { getCard } from "../../content/cards.js";
 import type { GameError } from "../../model/errors.js";
 import type { CardInstanceId, CreatureId, PlayerId } from "../../model/ids.js";
-import { profileForInstance, strikeFromStrength } from "../../rules/cardCombat.js";
+import { instancePrintsGrab, profileForInstance, strikeFromStrength } from "../../rules/cardCombat.js";
 import { hitCombatRole } from "../../rules/clash.js";
 import { attackBanError } from "../exCard.js";
 import { openCombatAction, sequenceActionUsed, sequenceDeclarationError } from "../offensive.js";
@@ -66,7 +66,7 @@ export function useCardHit(
     faceCardId: profile.faceCardId,
     cardInstanceId,
     combatRole: hitCombatRole(getCard(card.cardId)?.combatRole),
-    grabHit: profile.face.faceType === "grab",
+    grabHit: instancePrintsGrab(draft, cardInstanceId),
   });
   return null;
 }

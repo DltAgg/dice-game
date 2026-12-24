@@ -60,7 +60,7 @@ const THROW = testCard({
   exGate: { sequenceRole: "finisher", hitType: "punch", hitStrength: "heavy" },
   exStrike: 6,
   exDraw: 2,
-  exDrawStrike: { faceCardId: GRAB, amount: 2 },
+  exDrawStrike: { grab: true, amount: 2 },
   exAttackBan: true,
   rulesText: "Heavy Punch Finisher.",
 });
@@ -413,6 +413,21 @@ describe("spec 035 EX cards", () => {
     const defender = defenderId(declared);
     const resolved = resolvePlayed(expectOk(play(declared, P1)), []);
     expect(damage(resolved, defender)).toBe(7);
+  });
+
+  it("Crushing Throw draw bonus counts a drawn Low Blow", () => {
+    const opened = withDeckTop(
+      withDeckTop(powerBombWindow(8, [CRUSHING_THROW]), P1, asCardId("card-call-out")),
+      P1,
+      asCardId("card-low-blow"),
+    );
+    const declared = declarePowerBomb(opened);
+    const defender = defenderId(declared);
+    const resolved = resolvePlayed(expectOk(play(declared, P1)), []);
+    expect(damage(resolved, defender)).toBe(9);
+    expect(resolved.players[P1]?.hand.some((id) => resolved.cards[id]?.cardId === asCardId("card-low-blow"))).toBe(
+      true,
+    );
   });
 
   it("refuses Shift against Crushing Throw and Air Launcher", () => {

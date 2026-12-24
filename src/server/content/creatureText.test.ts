@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AttackDefinition } from "../model/creatures.js";
 import { asAttackId, asFaceCardId } from "../model/ids.js";
 import { secondaryMatches } from "../rules/faceActions.js";
+import { ALL_CARDS } from "./cards.js";
 import { ALL_CREATURES, MAGNUS, RYU, VEGA } from "./creatures.js";
 import { ALL_FACE_CARDS, getFaceCard, JAB } from "./faces.js";
 import { formatAttackCost, formatAttackFuel, formatAttackLine } from "./creatureText.js";
@@ -109,6 +110,15 @@ describe("English creature printing", () => {
   it("prints attack costs as Attr + Attr", () => {
     expect(formatAttackCost({ mechanical: 2 })).toBe("2 x Mechanical");
     expect(formatAttackCost({ martial: 1, toxin: 1 })).toBe("Martial + Toxin");
+  });
+
+  it("Ryu has no Throw", () => {
+    const ryu = ALL_CREATURES.find((creature) => creature.id === RYU);
+    expect(ryu?.techniques?.some((technique) => technique.combatRole === "throw")).toBe(false);
+    const ryuCards = ALL_CARDS.filter((card) => card.fighterRestriction === RYU);
+    expect(ryuCards.some((card) => card.combatRole === "throw")).toBe(false);
+    const vega = ALL_CREATURES.find((creature) => creature.id === VEGA);
+    expect(vega?.techniques?.some((technique) => technique.combatRole === "throw")).toBe(false);
   });
 
 });

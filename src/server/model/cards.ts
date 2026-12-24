@@ -349,7 +349,7 @@ export interface CardDefinition extends CardCombatPrint {
   readonly exStrike?: number;
   /** Spec `035`. Cards drawn after that Strike. */
   readonly exDraw?: number;
-  /** Spec `035`. Extra Strike for each newly drawn card of this face identity. */
+  /** Spec `035`. Extra Strike for each newly drawn card that prints Grab. */
   readonly exDrawStrike?: ExDrawStrike;
   /** Spec `035`. When the body resolves, that Fighter cannot attack on turn + 2. */
   readonly exAttackBan?: boolean;
@@ -428,11 +428,11 @@ export interface ExGate {
 }
 
 /**
- * Spec `035`. After an EX draw, each newly drawn card whose face identity
- * matches `faceCardId` deals `amount` as chain-attack damage.
+ * Spec `035`. After an EX draw, each newly drawn card that prints Grab
+ * deals `amount` as chain-attack damage.
  */
 export interface ExDrawStrike {
-  readonly faceCardId: FaceCardId;
+  readonly grab: true;
   readonly amount: number;
 }
 

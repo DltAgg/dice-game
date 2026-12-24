@@ -38,5 +38,6 @@
   "sequenceRole": "starter",
   "faceCardId": "face-power-grab",
   "combatRole": "attack",
+  "grab": true,
   "clashCost": 1
 }
