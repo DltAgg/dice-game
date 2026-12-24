@@ -1,4 +1,6 @@
 import type { CardDuration, CardInstance, CardModifyIntent } from "./cards.js";
+import type { ClashState } from "./clash.js";
+import type { CombatRole } from "./combatRole.js";
 import type { GameRulesConfig } from "./config.js";
 import type { CreatureState } from "./creatures.js";
 import type { EffectDefinition } from "./effects.js";
@@ -87,6 +89,12 @@ export interface ChainLink {
   readonly sequenceActionId?: string;
   /** Face identity of the card that declared this hit or Technique primary. */
   readonly faceCardId?: FaceCardId;
+  /** Clash role of this waiting hit or Technique. */
+  combatRole?: CombatRole;
+  /** Plain grab face hit. Defense answers it even when combatRole is attack. */
+  readonly grabHit?: boolean;
+  /** Meter already spent to commit or complete this clash action. */
+  clashCostPaid?: number;
   /** This action ends the offensive sequence and returns play to Open. */
   readonly endsSequence?: boolean;
   /** This action passes initiative. Not implied by ending the sequence. */
@@ -266,6 +274,13 @@ export interface GameState {
    * handoff spends one. `END_TURN` does not.
    */
   readonly extraActionPhases: number;
+  /** Open clash on the waiting combat action. Null when no clash is waiting. */
+  readonly clash: ClashState | null;
+  /**
+   * True while the current actions window is a stolen sequence. Its end
+   * passes the turn with the normal draw. The steal itself skipped the draw.
+   */
+  readonly stolenSequence: boolean;
   readonly winner: PlayerId | null;
   readonly log: readonly LoggedEvent[];
 

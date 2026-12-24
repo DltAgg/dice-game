@@ -16,7 +16,7 @@ import { attackBanError } from "../exCard.js";
 import { openCombatAction, sequenceActionUsed, sequenceDeclarationError } from "../offensive.js";
 import { moveCard } from "../zones.js";
 
-function techniqueDamageBonus(secondaryEffects: readonly EffectDefinition[]): number {
+export function techniqueDamageBonus(secondaryEffects: readonly EffectDefinition[]): number {
   let bonus = 0;
   for (const effect of secondaryEffects) {
     if (effect.type === "next-attack-bonus") bonus += effect.amount;
@@ -24,7 +24,7 @@ function techniqueDamageBonus(secondaryEffects: readonly EffectDefinition[]): nu
   return bonus;
 }
 
-function applyLocalDamageBonus(
+export function applyLocalDamageBonus(
   effects: readonly EffectDefinition[],
   bonus: number,
 ): readonly EffectDefinition[] {
@@ -34,21 +34,21 @@ function applyLocalDamageBonus(
   );
 }
 
-function residualSecondaryEffects(
+export function residualSecondaryEffects(
   secondaryEffects: readonly EffectDefinition[],
 ): readonly EffectDefinition[] {
   return secondaryEffects.filter((effect) => effect.type !== "next-attack-bonus");
 }
 
-function assignCardTechniqueInputs(
-  draft: Draft,
+export function assignCardTechniqueInputs(
+  state: Pick<import("../../model/state.js").GameState, "cards">,
   technique: Pick<FighterTechniqueDefinition, "primaryFaceId" | "secondary">,
   firstId: CardInstanceId,
   secondId: CardInstanceId,
 ): { primary: FaceCardDefinition; secondary: FaceCardDefinition } | null {
   if (firstId === secondId) return null;
-  const first = profileForInstance(draft, firstId);
-  const second = profileForInstance(draft, secondId);
+  const first = profileForInstance(state, firstId);
+  const second = profileForInstance(state, secondId);
   if (first === undefined || second === undefined) return null;
   if (first.face.id === technique.primaryFaceId && secondaryMatches(second.face, technique.secondary)) {
     return { primary: first.face, secondary: second.face };
@@ -149,6 +149,8 @@ export function useTechnique(
       faceCardId: assignment.primary.id,
       endsSequence: technique.endsSequence === true,
       passesInitiative: technique.passesInitiative === true,
+      cardInstanceId: primaryCardInstanceId,
+      combatRole: technique.combatRole ?? "attack",
     });
     return null;
   }

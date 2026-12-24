@@ -22,5 +22,7 @@
   "hitStrength": "medium",
   "hitType": "kick",
   "sequenceRole": "finisher",
-  "faceCardId": "face-crescent"
+  "faceCardId": "face-crescent",
+  "combatRole": "defense",
+  "clashCost": 1
 }

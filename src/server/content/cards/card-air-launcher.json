@@ -20,5 +20,7 @@
   "hitStrength": "light",
   "hitType": "kick",
   "sequenceRole": "extender",
-  "faceCardId": "face-flash-kick"
+  "faceCardId": "face-flash-kick",
+  "combatRole": "attack",
+  "clashCost": 1
 }

@@ -16,6 +16,7 @@ export * from "./rules/cards.js";
 export * from "./rules/cardBehavior.js";
 export * from "./rules/cardCombat.js";
 export * from "./rules/cardHits.js";
+export * from "./rules/clash.js";
 export * from "./rules/creatures.js";
 export * from "./rules/fighters.js";
 export * from "./rules/faceActions.js";

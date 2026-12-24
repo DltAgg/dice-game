@@ -1,7 +1,8 @@
 import type { EffectDefinition } from "../model/effects.js";
 import type { GameError } from "../model/errors.js";
 import type { HitStrength, HitType } from "../model/hitClass.js";
-import type { CreatureId, PlayerId } from "../model/ids.js";
+import type { CombatRole } from "../model/combatRole.js";
+import type { CardInstanceId, CreatureId, PlayerId } from "../model/ids.js";
 import type { SequenceRole } from "../model/offensive.js";
 import type { ChainLink } from "../model/state.js";
 import { canSpendMeter } from "../rules/meter.js";
@@ -43,6 +44,7 @@ export function beginOffensiveWindow(draft: Draft, aggressorId: PlayerId): void 
   draft.offenseSeizedBy = null;
   draft.pendingOffenseSettle = null;
   draft.endSequenceAfterChain = false;
+  draft.clash = null;
 }
 
 /**
@@ -66,12 +68,15 @@ export function openCombatAction(
     readonly faceCardId?: import("../model/ids.js").FaceCardId;
     readonly endsSequence?: boolean;
     readonly passesInitiative?: boolean;
+    readonly cardInstanceId?: CardInstanceId;
+    readonly combatRole?: CombatRole;
+    readonly grabHit?: boolean;
   },
 ): void {
   const base = buildEffectLink({
     kind: "tactic-effect",
     controllerId: args.playerId,
-    cardInstanceId: null,
+    cardInstanceId: args.cardInstanceId ?? null,
     effects: args.effects,
     sourceCreatureId: args.sourceCreatureId,
     declaredTargetCreatureId: args.declaredTargetCreatureId,
@@ -89,6 +94,8 @@ export function openCombatAction(
     ...(args.faceCardId !== undefined ? { faceCardId: args.faceCardId } : {}),
     endsSequence: args.sequenceRole === "finisher" || args.endsSequence === true,
     passesInitiative: args.passesInitiative === true,
+    combatRole: args.combatRole ?? "attack",
+    ...(args.grabHit === true ? { grabHit: true } : {}),
   });
   armLightStarterPunish(draft, args.playerId, args.sequenceRole, args.hitStrength, args.hitType);
   openReactionWindow(draft, args.playerId, "same");
@@ -302,6 +309,11 @@ export function handoffSequenceTurn(draft: Draft, actorId: PlayerId): void {
   if (draft.status === "finished") return;
   draft.usedSequenceActionIds = [];
   draft.pendingOffenseSettle = null;
+  if (draft.stolenSequence) {
+    draft.stolenSequence = false;
+    endTurn(draft, actorId);
+    return;
+  }
   if (draft.extraActionPhases > 0) {
     draft.extraActionPhases -= 1;
     beginOffensiveWindow(draft, actorId);

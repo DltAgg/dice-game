@@ -281,6 +281,26 @@ export type GameAction =
    * priority seat. Two consecutive passes drain the chain (spec `008`).
    */
   | { readonly type: "PASS_PRIORITY"; readonly playerId: PlayerId }
+  /**
+   * Commit a hand card as the clash answer and spend that card's clash cost.
+   * Legal only in the reaction window, for the player who has priority.
+   */
+  | {
+      readonly type: "CLASH_COMMIT";
+      readonly playerId: PlayerId;
+      readonly cardInstanceId: CardInstanceId;
+    }
+  /**
+   * Complete a Technique from the waiting hit card and one hand card.
+   * Spends the Technique clash cost. That completion is this player's one
+   * clash answer.
+   */
+  | {
+      readonly type: "CLASH_COMPLETE_TECHNIQUE";
+      readonly playerId: PlayerId;
+      readonly techniqueId: string;
+      readonly secondaryCardInstanceId: CardInstanceId;
+    }
   | { readonly type: "ADVANCE_PHASE"; readonly playerId: PlayerId }
   | { readonly type: "END_TURN"; readonly playerId: PlayerId };
 
