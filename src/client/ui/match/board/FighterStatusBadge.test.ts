@@ -16,7 +16,7 @@ describe("fighter status badges", () => {
     const html = renderToStaticMarkup(
       createElement(FighterNameRow, {
         name: "Vega",
-        color: "yellow",
+        colors: ["yellow"],
         statuses: fighterStatuses({ cannotTagIn: true }),
       }),
     );
@@ -28,5 +28,20 @@ describe("fighter status badges", () => {
     expect(html).toContain("rotate-[15deg]");
     expect(html).toContain("bg-red-400/40");
     expect(html).toContain("ml-auto");
+  });
+
+  it("shows every printed Fighter color", () => {
+    const html = renderToStaticMarkup(
+      createElement(FighterNameRow, {
+        name: "Magnus",
+        colors: ["red", "yellow"],
+        statuses: [],
+      }),
+    );
+    expect(html.indexOf("Magnus")).toBeLessThan(html.indexOf("Red"));
+    expect(html.indexOf("Red")).toBeLessThan(html.indexOf("Yellow"));
+    expect(html).toContain('data-fighter-color="red"');
+    expect(html).toContain('data-fighter-color="yellow"');
+    expect(html).toContain('data-fighter-colors="red yellow"');
   });
 });

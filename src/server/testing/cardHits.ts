@@ -10,9 +10,9 @@ import { expectOk, resolveOpenChain } from "./scenario.js";
 
 function stockCardFor(state: GameState, creatureId: CreatureId): CardId {
   const creature = state.creatures[creatureId];
-  const color = creature === undefined ? undefined : getCreatureDefinition(creature.definitionId)?.color;
-  if (color === "blue") return CALL_OUT;
-  if (color === "red") return SHIFT;
+  const colors = creature === undefined ? undefined : getCreatureDefinition(creature.definitionId)?.colors;
+  if (colors?.includes("blue") === true) return CALL_OUT;
+  if (colors?.includes("red") === true) return SHIFT;
   return ANCHOR;
 }
 

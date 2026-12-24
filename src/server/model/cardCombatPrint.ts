@@ -22,14 +22,21 @@ export interface CardCombatPrint {
   readonly faceCardId?: FaceCardId;
   /**
    * Colors this card prints. Omit or empty means colorless. A hit ignores
-   * color. The first Technique input must print the Active Fighter's color.
+   * color. The first Technique input must print a color the Technique asks
+   * for, or a color the Active Fighter prints when the Technique asks for
+   * no color.
    */
   readonly colors?: readonly CardColor[];
   /**
    * Clash role when this card is committed. A punch or kick hit is Attack
-   * unless this prints otherwise. Parry and Brace print Defense.
+   * unless this prints otherwise. Parry, Brace, Guard, and Cover print Defense.
    */
   readonly combatRole?: CombatRole;
+  /**
+   * When true, this card prints Grab. Omit when the card is not a grab.
+   * A rewritten card is also a Grab hit when the rewritten face is a grab face.
+   */
+  readonly grab?: boolean;
   /**
    * Meter spent to commit this card to a clash. Separate from play cost and
    * from the hit's conduct Meter. Omit when the card cannot clash.

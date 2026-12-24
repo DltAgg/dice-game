@@ -1,3 +1,4 @@
+import type { CardColor } from "./color.js";
 import type { CombatRole } from "./combatRole.js";
 import type { FaceCardId } from "./ids.js";
 import type { EffectDefinition } from "./effects.js";
@@ -34,8 +35,14 @@ export interface FighterTechniqueDefinition {
   readonly id: string;
   readonly name: string;
   /**
-   * One of the two hand cards must print the Active Fighter's color and
-   * match this class or sequence role.
+   * Colors the first input must print. Omit or empty: the first input must
+   * print a color the Active Fighter prints. Unique when present.
+   */
+  readonly colors?: readonly CardColor[];
+  /**
+   * One of the two hand cards must match this class or sequence role.
+   * Color is checked separately: Technique colors when printed, otherwise
+   * the Active Fighter's colors.
    */
   readonly primary: FighterTechniqueClass;
   /** Strength of this Technique. Paired with `hitType`. */

@@ -62,7 +62,7 @@ function openedAttack(
 
 const CALL_OUT = asCardId("card-call-out");
 const BRACE = asCardId("card-brace");
-const COUNTER = asCardId("card-counter");
+const RYU_FORM = asCardId("card-ryu-form");
 const MAGNUS = asCreatureDefinitionId("creature-magnus");
 const VEGA = asCreatureDefinitionId("creature-vega");
 const RYU = asCreatureDefinitionId("creature-ryu");
@@ -71,7 +71,7 @@ function clashDeck() {
   return [
     CALL_OUT, CALL_OUT, CALL_OUT,
     BRACE, BRACE, BRACE,
-    COUNTER, COUNTER, COUNTER,
+    RYU_FORM, RYU_FORM, RYU_FORM,
     asCardId("card-low-blow"), asCardId("card-low-blow"), asCardId("card-low-blow"),
     asCardId("card-air-launcher"), asCardId("card-air-launcher"),
     asCardId("card-anchor"), asCardId("card-anchor"), asCardId("card-anchor"),

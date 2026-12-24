@@ -16,11 +16,14 @@ import {
 const CALL_OUT = asCardId("card-call-out");
 const BRACE = asCardId("card-brace");
 const PARRY = asCardId("card-parry");
-const COUNTER = asCardId("card-counter");
+const GUARD = asCardId("card-guard");
 const LOW_BLOW = asCardId("card-low-blow");
 const AIR_LAUNCHER = asCardId("card-air-launcher");
 const SHIFT = asCardId("card-shift");
 const CRUSHING_THROW = asCardId("card-crushing-throw");
+const SHOULDER_TOSS = asCardId("card-shoulder-toss");
+const CLOSE_TOSS = asCardId("card-close-toss");
+const ANCHOR = asCardId("card-anchor");
 const MAGNUS = asCreatureDefinitionId("creature-magnus");
 const VEGA = asCreatureDefinitionId("creature-vega");
 const RYU = asCreatureDefinitionId("creature-ryu");
@@ -44,7 +47,7 @@ function clashDeck() {
     CALL_OUT, CALL_OUT, CALL_OUT,
     BRACE, BRACE, BRACE,
     PARRY, PARRY, PARRY,
-    COUNTER, COUNTER, COUNTER,
+    asCardId("card-ryu-form"), asCardId("card-ryu-form"), asCardId("card-ryu-form"),
     LOW_BLOW, LOW_BLOW, LOW_BLOW,
     SHIFT, SHIFT, SHIFT,
     AIR_LAUNCHER, AIR_LAUNCHER,
@@ -170,9 +173,30 @@ describe("clash", () => {
     expect(resolved.turn).toBe(declared.turn + 1);
   });
 
-  it("Counter cannot clash", () => {
+  it("Guard clash commit spends clash cost and stops damage", () => {
     let state = withHand(readyBoard(), P1, [CALL_OUT]);
-    state = withHand(state, P2, [COUNTER]);
+    state = withHand(state, P2, [GUARD]);
+    const target = state.players[P2]!.activeCreatureId;
+    const before = state.creatures[target]!.damage;
+    const declared = declareHit(state, P1, fighter(state, P1, VEGA));
+    const defenderTurn = pass(declared, P1);
+    const committed = expectOk(
+      advance(defenderTurn, {
+        type: "CLASH_COMMIT",
+        playerId: P2,
+        cardInstanceId: handCardIdAt(defenderTurn, P2, 0),
+      }),
+    );
+    expect(committed.players[P2]?.meter).toBe(3);
+    const resolved = resolveOpenChain(committed);
+    expect(resolved.creatures[target]?.damage).toBe(before);
+    expect(resolved.offensiveState).toBe("open");
+    expect(resolved.activePlayerId).toBe(P1);
+  });
+
+  it("Call Out cannot clash against an Attack", () => {
+    let state = withHand(readyBoard(), P1, [CALL_OUT]);
+    state = withHand(state, P2, [CALL_OUT]);
     const declared = declareHit(state, P1, fighter(state, P1, VEGA));
     const defenderTurn = pass(declared, P1);
     const denied = advance(defenderTurn, {
@@ -289,7 +313,7 @@ describe("clash", () => {
     expect(resolved.players[P1]?.meter).toBe(6);
   });
 
-  it("Collar Tie completion is legal while open, remains Attack, and does not beat Brace", () => {
+  it("Collar Tie completion is legal while open, is a starter Throw, and beats Brace", () => {
     let state = withHand(readyBoard(), P1, [LOW_BLOW, AIR_LAUNCHER]);
     state = withHand(state, P2, [BRACE]);
     const declared = rewriteWaitingHeavy(declareHit(state, P1), handCardIdAt(state, P1, 0));
@@ -309,12 +333,12 @@ describe("clash", () => {
         secondaryCardInstanceId: handCardIdAt(braced, P1, 0),
       }),
     );
-    expect(completed.chainStack.some((link) => link.combatRole === "attack")).toBe(true);
+    expect(completed.chainStack.some((link) => link.combatRole === "throw")).toBe(true);
     const target = completed.players[P2]!.activeCreatureId;
     const before = completed.creatures[target]!.damage;
     const resolved = resolveOpenChain(completed);
-    expect(resolved.creatures[target]?.damage).toBe(before);
-    expect(resolved.offensiveState).toBe("open");
+    expect(resolved.creatures[target]?.damage).toBeGreaterThan(before);
+    expect(resolved.offensiveState).toBe("combo");
   });
 
   it("a mismatched second card is refused and the clash cost is not spent", () => {
@@ -343,7 +367,7 @@ describe("clash", () => {
     let state = withHand(readyBoard(), P1, [CALL_OUT]);
     const combo = resolveOpenChain(declareHit(state, P1, fighter(state, P1, VEGA)));
     state = withHand(withMeter(combo, P1, 5), P1, [SHIFT, CALL_OUT]);
-    state = withHand(withMeter(state, P2, 5), P2, [CALL_OUT, BRACE, PARRY, COUNTER, SHIFT]);
+    state = withHand(withMeter(state, P2, 5), P2, [CALL_OUT, BRACE, PARRY, GUARD, SHIFT]);
     const throwDeclared = expectOk(
       advance(state, {
         type: "USE_TECHNIQUE",
@@ -376,5 +400,184 @@ describe("clash", () => {
     expect(ended.players[P1]?.hand.length).toBeGreaterThan(p1Hand);
     expect(ended.players[P2]?.hand.length).toBe(afterSteal.players[P2]?.hand.length);
     expect(ended.stolenSequence).toBe(false);
+  });
+
+  it("Low Blow hit is a Grab and Defense answers it", () => {
+    let state = withHand(readyBoard(), P1, [LOW_BLOW]);
+    state = withHand(state, P2, [BRACE]);
+    const declared = declareHit(state, P1);
+    expect(declared.chainStack.at(-1)?.grabHit).toBe(true);
+    expect(declared.chainStack.at(-1)?.combatRole).toBe("attack");
+    const defenderTurn = pass(declared, P1);
+    const committed = expectOk(
+      advance(defenderTurn, {
+        type: "CLASH_COMMIT",
+        playerId: P2,
+        cardInstanceId: handCardIdAt(defenderTurn, P2, 0),
+      }),
+    );
+    const target = committed.players[P2]!.activeCreatureId;
+    const before = committed.creatures[target]!.damage;
+    const resolved = resolveOpenChain(committed);
+    expect(resolved.creatures[target]?.damage).toBe(before);
+    expect(resolved.offensiveState).toBe("open");
+  });
+
+  it("Collar Tie is a starter Throw and beats Defense", () => {
+    let state = withHand(readyBoard(), P1, [SHIFT, AIR_LAUNCHER]);
+    state = withHand(state, P2, [BRACE]);
+    const declared = expectOk(
+      advance(state, {
+        type: "USE_TECHNIQUE",
+        playerId: P1,
+        creatureId: fighter(state, P1, MAGNUS),
+        techniqueId: "technique-magnus-collar-tie",
+        primaryCardInstanceId: handCardIdAt(state, P1, 0),
+        secondaryCardInstanceId: handCardIdAt(state, P1, 1),
+      }),
+    );
+    expect(declared.chainStack.at(-1)?.combatRole).toBe("throw");
+    expect(declared.chainStack.at(-1)?.sequenceRole).toBe("starter");
+    const defenderTurn = pass(declared, P1);
+    const braceDenied = advance(defenderTurn, {
+      type: "CLASH_COMMIT",
+      playerId: P2,
+      cardInstanceId: handCardIdAt(defenderTurn, P2, 0),
+    });
+    expect(braceDenied.ok).toBe(false);
+    const target = defenderTurn.players[P2]!.activeCreatureId;
+    const before = defenderTurn.creatures[target]!.damage;
+    const resolved = resolveOpenChain(defenderTurn);
+    expect(resolved.creatures[target]?.damage).toBeGreaterThan(before);
+    expect(resolved.offensiveState).toBe("combo");
+  });
+
+  it("a starter Attack answers Collar Tie", () => {
+    let state = withHand(readyBoard(), P1, [SHIFT, AIR_LAUNCHER]);
+    state = withHand(withMeter(state, P2, 4), P2, [CALL_OUT]);
+    const declared = expectOk(
+      advance(state, {
+        type: "USE_TECHNIQUE",
+        playerId: P1,
+        creatureId: fighter(state, P1, MAGNUS),
+        techniqueId: "technique-magnus-collar-tie",
+        primaryCardInstanceId: handCardIdAt(state, P1, 0),
+        secondaryCardInstanceId: handCardIdAt(state, P1, 1),
+      }),
+    );
+    const defenderTurn = pass(declared, P1);
+    const stolen = expectOk(
+      advance(defenderTurn, {
+        type: "CLASH_COMMIT",
+        playerId: P2,
+        cardInstanceId: handCardIdAt(defenderTurn, P2, 0),
+      }),
+    );
+    const afterSteal = resolveOpenChain(stolen);
+    expect(afterSteal.activePlayerId).toBe(P2);
+    expect(afterSteal.stolenSequence).toBe(true);
+  });
+
+  it("Vega can commit Shoulder Toss against Defense", () => {
+    let state = withHand(readyBoard(), P1, [CALL_OUT]);
+    state = withActive(state, P1, fighter(state, P1, VEGA));
+    state = withHand(state, P2, [BRACE]);
+    const declared = declareHit(state, P1, fighter(state, P1, VEGA));
+    const defenderTurn = pass(declared, P1);
+    const braced = expectOk(
+      advance(defenderTurn, {
+        type: "CLASH_COMMIT",
+        playerId: P2,
+        cardInstanceId: handCardIdAt(defenderTurn, P2, 0),
+      }),
+    );
+    state = withHand(braced, P1, [SHOULDER_TOSS]);
+    const answered = expectOk(
+      advance(state, {
+        type: "CLASH_COMMIT",
+        playerId: P1,
+        cardInstanceId: handCardIdAt(state, P1, 0),
+      }),
+    );
+    expect(answered.clash?.answers.some((answer) => answer.combatRole === "throw")).toBe(true);
+    const target = answered.players[P2]!.activeCreatureId;
+    const before = answered.creatures[target]!.damage;
+    const resolved = resolveOpenChain(answered);
+    expect(resolved.creatures[target]?.damage).toBeGreaterThan(before);
+  });
+
+  it("Ryu can commit Close Toss against Defense", () => {
+    let state = withHand(readyBoard(), P1, [CALL_OUT]);
+    state = withActive(state, P1, fighter(state, P1, RYU));
+    state = withHand(state, P2, [BRACE]);
+    const declared = declareHit(state, P1, fighter(state, P1, RYU));
+    const defenderTurn = pass(declared, P1);
+    const braced = expectOk(
+      advance(defenderTurn, {
+        type: "CLASH_COMMIT",
+        playerId: P2,
+        cardInstanceId: handCardIdAt(defenderTurn, P2, 0),
+      }),
+    );
+    state = withHand(braced, P1, [CLOSE_TOSS]);
+    const answered = expectOk(
+      advance(state, {
+        type: "CLASH_COMMIT",
+        playerId: P1,
+        cardInstanceId: handCardIdAt(state, P1, 0),
+      }),
+    );
+    expect(answered.clash?.answers.some((answer) => answer.combatRole === "throw")).toBe(true);
+    const target = answered.players[P2]!.activeCreatureId;
+    const before = answered.creatures[target]!.damage;
+    const resolved = resolveOpenChain(answered);
+    expect(resolved.creatures[target]?.damage).toBeGreaterThan(before);
+  });
+
+  it("Close Throw is legal for Ryu with a blue punch plus a light card", () => {
+    let state = readyBoard();
+    state = withActive(state, P1, fighter(state, P1, RYU));
+    state = withHand(state, P1, [CALL_OUT, ANCHOR]);
+    const declared = expectOk(
+      advance(state, {
+        type: "USE_TECHNIQUE",
+        playerId: P1,
+        creatureId: fighter(state, P1, RYU),
+        techniqueId: "technique-ryu-close-throw",
+        primaryCardInstanceId: handCardIdAt(state, P1, 0),
+        secondaryCardInstanceId: handCardIdAt(state, P1, 1),
+      }),
+    );
+    expect(declared.chainStack.at(-1)?.combatRole).toBe("throw");
+    expect(declared.chainStack.at(-1)?.sequenceRole).toBe("starter");
+    expect(declared.chainStack.at(-1)?.sequenceActionId).toBe("technique:technique-ryu-close-throw");
+  });
+
+  it("Crushing Throw hit is a Throw", () => {
+    let state = withHand(readyBoard(), P1, [CALL_OUT]);
+    const combo = resolveOpenChain(declareHit(state, P1, fighter(state, P1, VEGA)));
+    expect(combo.offensiveState).toBe("combo");
+    state = withHand(combo, P1, [CRUSHING_THROW]);
+    state = withHand(state, P2, [BRACE, CALL_OUT]);
+    const declared = declareHit(state, P1);
+    expect(declared.chainStack.at(-1)?.combatRole).toBe("throw");
+    expect(declared.chainStack.at(-1)?.grabHit).toBeUndefined();
+    const defenderTurn = pass(declared, P1);
+    const braceDenied = advance(defenderTurn, {
+      type: "CLASH_COMMIT",
+      playerId: P2,
+      cardInstanceId: handCardIdAt(defenderTurn, P2, 0),
+    });
+    expect(braceDenied.ok).toBe(false);
+    const answered = expectOk(
+      advance(defenderTurn, {
+        type: "CLASH_COMMIT",
+        playerId: P2,
+        cardInstanceId: handCardIdAt(defenderTurn, P2, 1),
+      }),
+    );
+    const afterSteal = resolveOpenChain(answered);
+    expect(afterSteal.stolenSequence).toBe(true);
+    expect(afterSteal.activePlayerId).toBe(P2);
   });
 });

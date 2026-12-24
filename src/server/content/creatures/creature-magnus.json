@@ -3,7 +3,7 @@
   "id": "creature-magnus",
   "name": "Magnus",
   "life": 18,
-  "color": "red",
+  "colors": ["red", "yellow"],
   "archetype": "grappler",
   "passiveRulesText": "· Grab hits you execute and Techniques you execute deal +1 damage.\n· When the opponent starts a sequence with a light action, your next attack on your next turn deals +2 damage.",
   "executedGrabOrTechniqueBonus": 1,
@@ -22,14 +22,15 @@
     {
       "id": "technique-magnus-collar-tie",
       "name": "Collar Tie",
+      "colors": ["red", "yellow"],
       "primary": { "hitStrength": "heavy" },
       "hitStrength": "light",
       "hitType": "punch",
       "secondary": { "hitType": "kick" },
       "sequenceRole": "starter",
-      "combatRole": "attack",
+      "combatRole": "throw",
       "clashCost": 1,
-      "rulesText": "Red Heavy + Kick: [Strike 3].",
+      "rulesText": "Red or Yellow Heavy + Kick: [Strike 3].",
       "effects": [
         {
           "type": "damage",

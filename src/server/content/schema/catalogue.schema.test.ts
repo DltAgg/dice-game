@@ -196,6 +196,13 @@ describe("catalogue JSON schemas", () => {
     expect(validateCard({ ...brace, combatRole: "guard" })).toBe(false);
   });
 
+  it("accepts grab true and rejects grab false", () => {
+    const lowBlow = readJson(join(CONTENT_DIR, "cards", "card-low-blow.json"));
+    expect(validateCard(lowBlow), formatErrors(validateCard.errors)).toBe(true);
+    expect(validateCard({ ...lowBlow, grab: true }), formatErrors(validateCard.errors)).toBe(true);
+    expect(validateCard({ ...lowBlow, grab: false })).toBe(false);
+  });
+
   it("accepts AST mark with a token", () => {
     expect(
       validateCard({

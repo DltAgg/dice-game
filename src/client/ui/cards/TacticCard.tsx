@@ -5,6 +5,7 @@ import {
   type CardDefinition,
 } from "@server";
 import { splitBracketParts } from "@client/ui/keywords/reminders";
+import { CardNameRow } from "./CardNameRow";
 import tacticsLayout from "./assets/tactics-layout.png";
 
 /**
@@ -38,10 +39,14 @@ export function TacticCard({ card, width = 280 }: TacticCardProps) {
         className="pointer-events-none absolute inset-0 size-full object-cover"
       />
 
-      <header className="absolute inset-x-[6.4%] top-[4.5%] flex h-[8%] items-center justify-center">
-        <h2 className="max-w-[72%] truncate text-center font-[family-name:var(--font-card)] text-[length:clamp(0.7rem,5.5cqw,1.35rem)] font-normal leading-none tracking-tight">
-          {card.name}
-        </h2>
+      <header className="absolute inset-x-[6.4%] top-[4.5%] flex h-[8%] items-center">
+        <CardNameRow
+          name={card.name}
+          {...(card.combatRole !== undefined ? { combatRole: card.combatRole } : {})}
+          className="min-w-0 flex-1 pr-[14%]"
+          nameClassName="font-[family-name:var(--font-card)] text-[length:clamp(0.7rem,5.5cqw,1.35rem)] font-normal leading-none tracking-tight"
+          roleClassName="font-[family-name:var(--font-card)] text-[length:clamp(0.5rem,3.2cqw,0.75rem)] font-normal leading-none tracking-tight"
+        />
         <div className="absolute right-0 top-[6%] flex h-[88%] w-[12%] items-center justify-center border-l-[3px] border-[#b4a79c]">
           <span className="font-[family-name:var(--font-card)] text-[length:clamp(1rem,7cqw,1.9rem)] font-normal leading-none">
             {costLabel}

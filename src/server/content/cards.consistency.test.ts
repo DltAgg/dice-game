@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CardSubtype, CardType } from "../model/cards.js";
 import { meterPlayCost } from "../rules/cards.js";
-import { ALL_CARDS } from "./cards.js";
+import { ALL_CARDS, COVER, GUARD, getCard } from "./cards.js";
 
 /**
  * A card is Modify or Response. Equipment, overload, and ritual are regions
@@ -59,6 +59,13 @@ describe("card type ↔ region consistency", () => {
     if (meterPlayCost(card) <= 0) return;
     expect(card.rulesText).not.toMatch(/spend\s+\d+\s+meter/i);
     expect(card.rulesText).not.toMatch(/costs?\s+\d+\s+meter/i);
+  });
+
+  it("prints Defense on Guard and Cover, and has no Counter card", () => {
+    expect(getCard(GUARD)?.combatRole).toBe("defense");
+    expect(getCard(COVER)?.combatRole).toBe("defense");
+    expect(ALL_CARDS.some((card) => card.id === "card-counter")).toBe(false);
+    expect(ALL_CARDS.some((card) => card.rulesText.includes("[Counter]"))).toBe(false);
   });
 
 });

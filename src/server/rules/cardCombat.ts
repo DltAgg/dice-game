@@ -76,6 +76,21 @@ export function profileForInstance(
   return combatProfileOf(definition, instance);
 }
 
+/**
+ * True when this card instance is a Grab. The card prints Grab, or a
+ * rest-of-match rewrite wrote a grab face onto it.
+ */
+export function instancePrintsGrab(
+  state: Pick<GameState, "cards">,
+  cardInstanceId: CardInstanceId,
+): boolean {
+  const instance = state.cards[cardInstanceId];
+  if (instance === undefined) return false;
+  if (getCard(instance.cardId)?.grab === true) return true;
+  if (instance.combatFaceCardId === undefined) return false;
+  return getFaceCard(instance.combatFaceCardId)?.faceType === "grab";
+}
+
 export function handCardIds(
   state: Pick<GameState, "players">,
   playerId: GameState["activePlayerId"],

@@ -1,6 +1,7 @@
 [
   "card-brace",
-  "card-counter",
+  "card-guard",
+  "card-cover",
   "card-parry",
   "card-open-palm",
   "card-reforge-grip",
@@ -11,5 +12,8 @@
   "card-call-out",
   "card-anchor",
   "card-crushing-throw",
-  "card-air-launcher"
+  "card-air-launcher",
+  "card-shoulder-toss",
+  "card-leg-catch",
+  "card-close-toss"
 ]

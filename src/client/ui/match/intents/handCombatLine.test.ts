@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   asCardId,
+  asFaceCardId,
   asPlayerId,
   createMatch,
+  instancePrintsGrab,
   TAG_FIGHTER_RULES,
   TAG_SKIRMISH_LOADOUT,
   type GameState,
@@ -13,7 +15,10 @@ const P1 = asPlayerId("p1");
 const P2 = asPlayerId("p2");
 const CALL_OUT = asCardId("card-call-out");
 const BRACE = asCardId("card-brace");
-const COUNTER = asCardId("card-counter");
+const GUARD = asCardId("card-guard");
+const LOW_BLOW = asCardId("card-low-blow");
+const CRUSHING_THROW = asCardId("card-crushing-throw");
+const POWER_GRAB = asFaceCardId("face-power-grab");
 
 function startedMatch(): GameState {
   return createMatch({
@@ -60,24 +65,58 @@ function withCardInHand(
 }
 
 describe("formatHandCombatLine", () => {
-  it("prints color, strength and strike, sequence role, combat role, and clash cost", () => {
+  it("prints color, strength and strike, sequence role, and clash cost", () => {
     const opened = withCardInHand(startedMatch(), CALL_OUT);
     expect(formatHandCombatLine(opened.state, opened.cardInstanceId)).toBe(
-      "Blue • Medium Punch • Starter • Attack • Clash 1",
+      "Blue • Medium Punch • Starter • Clash 1",
     );
   });
 
-  it("prints Colorless, Defense, and clash cost on Brace", () => {
+  it("prints Colorless and clash cost on Brace", () => {
     const opened = withCardInHand(startedMatch(), BRACE);
     expect(formatHandCombatLine(opened.state, opened.cardInstanceId)).toBe(
-      "Colorless • Medium Kick • Finisher • Defense • Clash 1",
+      "Colorless • Medium Kick • Finisher • Clash 1",
     );
   });
 
-  it("leaves Counter without a combat role or clash cost", () => {
-    const opened = withCardInHand(startedMatch(), COUNTER);
+  it("prints Colorless and clash cost on Guard", () => {
+    const opened = withCardInHand(startedMatch(), GUARD);
     expect(formatHandCombatLine(opened.state, opened.cardInstanceId)).toBe(
-      "Colorless • Heavy Kick • Finisher",
+      "Colorless • Light Kick • Extender • Clash 1",
+    );
+  });
+
+  it("prints Grab on Low Blow after the sequence role", () => {
+    const opened = withCardInHand(startedMatch(), LOW_BLOW);
+    expect(instancePrintsGrab(opened.state, opened.cardInstanceId)).toBe(true);
+    expect(formatHandCombatLine(opened.state, opened.cardInstanceId)).toBe(
+      "Red • Medium Punch • Starter • Grab • Clash 1",
+    );
+  });
+
+  it("keeps Grab off Crushing Throw and prints clash cost", () => {
+    const opened = withCardInHand(startedMatch(), CRUSHING_THROW);
+    expect(instancePrintsGrab(opened.state, opened.cardInstanceId)).toBe(false);
+    expect(formatHandCombatLine(opened.state, opened.cardInstanceId)).toBe(
+      "Red • Heavy Punch • Finisher • Clash 2",
+    );
+  });
+
+  it("prints Grab when a rewrite makes the instance a grab", () => {
+    const opened = withCardInHand(startedMatch(), CALL_OUT);
+    const rewritten: GameState = {
+      ...opened.state,
+      cards: {
+        ...opened.state.cards,
+        [opened.cardInstanceId]: {
+          ...opened.state.cards[opened.cardInstanceId]!,
+          combatFaceCardId: POWER_GRAB,
+        },
+      },
+    };
+    expect(instancePrintsGrab(rewritten, opened.cardInstanceId)).toBe(true);
+    expect(formatHandCombatLine(rewritten, opened.cardInstanceId)).toBe(
+      "Blue • Medium Punch • Starter • Grab • Clash 1",
     );
   });
 });

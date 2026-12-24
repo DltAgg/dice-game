@@ -72,7 +72,7 @@ Hand-author catalogue data. No CSV ingest unless the user asks for tooling.
 
 ## Hard rules
 
-- Two card behaviors. `[Block N]`, `[Counter]`, `[Parry]`, and redirect are
+- Two card behaviors. `[Block N]`, `[Parry]`, and redirect are
   effects. Dodge is not current print. `modifySubject` is `face`,
   `moveset`, `target`, or `tag`.
 - No generic Guard, Block, Dodge, or Counter face. No natural/synthetic

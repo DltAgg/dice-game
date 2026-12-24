@@ -62,10 +62,11 @@ export interface CreatureDefinition {
   readonly name: string;
   readonly life: number;
   /**
-   * Fighter color. The first Technique input must print this color when this
-   * Fighter is Active. A hit ignores color.
+   * Colors this Fighter prints. At least one, unique. When this Fighter is
+   * Active, a Technique that asks for no color uses these colors for the
+   * first input. A hit ignores color.
    */
-  readonly color: CardColor;
+  readonly colors: readonly CardColor[];
   /**
    * Catalogue flag from the previous commander-win design. Unused for
    * match termination (no automatic win condition until the 3v3 design).

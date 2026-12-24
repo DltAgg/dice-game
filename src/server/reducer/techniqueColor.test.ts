@@ -10,6 +10,12 @@ import {
 import type { GameState } from "../model/state.js";
 import { matchingTechniques } from "../rules/faceActions.js";
 import { createMatch } from "../setup/createMatch.js";
+import {
+  asTestCardId,
+  asTestCreatureId,
+  testCard,
+  testCreature,
+} from "../testing/fixtures/index.js";
 import { expectOk, handCardIdAt, P1, P2, resolveOpenChain, withHand } from "../testing/scenario.js";
 import { advance } from "./reduce.js";
 
@@ -23,6 +29,76 @@ const VEGA = asCreatureDefinitionId("creature-vega");
 const MAGNUS = asCreatureDefinitionId("creature-magnus");
 const RYU = asCreatureDefinitionId("creature-ryu");
 const SQUAD = [VEGA, MAGNUS, RYU] as const;
+const FLASH_KICK = asFaceCardId("face-flash-kick");
+const JAB = asFaceCardId("face-jab");
+const DUAL = asTestCreatureId("dual-color");
+const ASKS_RED = asTestCreatureId("asks-red");
+const BLUE_KICK = asTestCardId("blue-kick");
+const RED_KICK = asTestCardId("red-kick");
+const LIGHT_PUNCH = asTestCardId("light-punch");
+
+testCard({
+  id: BLUE_KICK,
+  name: "Blue Kick",
+  colors: ["blue"],
+  hitStrength: "light",
+  hitType: "kick",
+  sequenceRole: "extender",
+  faceCardId: FLASH_KICK,
+});
+testCard({
+  id: RED_KICK,
+  name: "Red Kick",
+  colors: ["red"],
+  hitStrength: "light",
+  hitType: "kick",
+  sequenceRole: "extender",
+  faceCardId: FLASH_KICK,
+});
+testCard({
+  id: LIGHT_PUNCH,
+  name: "Light Punch",
+  colors: ["yellow"],
+  hitStrength: "light",
+  hitType: "punch",
+  sequenceRole: "starter",
+  faceCardId: JAB,
+});
+testCreature({
+  id: DUAL,
+  name: "Dual",
+  colors: ["yellow", "blue"],
+  techniques: [
+    {
+      id: "technique-dual-kick",
+      name: "Dual Kick",
+      primary: { hitType: "kick" },
+      hitStrength: "light",
+      hitType: "kick",
+      secondary: { hitStrength: "light" },
+      sequenceRole: "starter",
+      effects: [{ type: "damage", amount: 2, target: { kind: "declared-target" } }],
+    },
+  ],
+});
+testCreature({
+  id: ASKS_RED,
+  name: "Asks Red",
+  colors: ["yellow"],
+  techniques: [
+    {
+      id: "technique-asks-red-kick",
+      name: "Asks Red Kick",
+      colors: ["red"],
+      primary: { hitType: "kick" },
+      hitStrength: "light",
+      hitType: "kick",
+      secondary: { hitStrength: "light" },
+      sequenceRole: "starter",
+      effects: [{ type: "damage", amount: 2, target: { kind: "declared-target" } }],
+    },
+  ],
+});
 const DECK = [
   ANCHOR, ANCHOR, ANCHOR,
   AIR_LAUNCHER, AIR_LAUNCHER,
@@ -30,7 +106,7 @@ const DECK = [
   CALL_OUT, CALL_OUT, CALL_OUT,
   SHIFT, SHIFT, SHIFT,
   asCardId("card-parry"), asCardId("card-parry"),
-  asCardId("card-counter"), asCardId("card-counter"),
+  asCardId("card-shoulder-toss"), asCardId("card-shoulder-toss"),
   asCardId("card-open-palm"), asCardId("card-open-palm"),
   asCardId("card-low-blow"), asCardId("card-low-blow"),
   asCardId("card-reforge-grip"), asCardId("card-reforge-grip"),
@@ -38,14 +114,14 @@ const DECK = [
   asCardId("card-ryu-form"), asCardId("card-ryu-form"),
 ];
 
-function tagMatch(): GameState {
+function tagMatch(squad: readonly CreatureDefinitionId[] = SQUAD): GameState {
   return createMatch({
     matchId: "technique-color",
     seed: 3,
     config: { ...TAG_FIGHTER_RULES, deckMinCards: 0, deckOutEnabled: false },
     players: [
-      { id: P1, squad: SQUAD, deck: DECK },
-      { id: P2, squad: SQUAD, deck: DECK },
+      { id: P1, squad, deck: DECK },
+      { id: P2, squad, deck: DECK },
     ],
   });
 }
@@ -205,5 +281,59 @@ describe("Technique color matching", () => {
     );
     expect(completed.chainStack.some((link) => link.combatRole === "throw")).toBe(true);
     expect(completed.usedSequenceActionIds).toContain("technique:technique-magnus-lariat-throw");
+  });
+
+  it("lets a two-color Fighter take a primary card of either printed color", () => {
+    const squad = [DUAL, MAGNUS, RYU] as const;
+    let yellow = withActive(tagMatch(squad), fighter(tagMatch(squad), DUAL));
+    yellow = withHand(yellow, P1, [AIR_LAUNCHER, LIGHT_PUNCH]);
+    const dual = fighter(yellow, DUAL);
+    expect(
+      matchingTechniques(yellow, P1, dual).map((row) => row.techniqueId),
+    ).toContain("technique-dual-kick");
+
+    let blue = withActive(tagMatch(squad), fighter(tagMatch(squad), DUAL));
+    blue = withHand(blue, P1, [BLUE_KICK, LIGHT_PUNCH]);
+    expect(
+      matchingTechniques(blue, P1, fighter(blue, DUAL)).map((row) => row.techniqueId),
+    ).toContain("technique-dual-kick");
+  });
+
+  it("lets a Technique that prints its own colors take a matching card the Fighter does not print", () => {
+    const squad = [ASKS_RED, MAGNUS, RYU] as const;
+    let state = withActive(tagMatch(squad), fighter(tagMatch(squad), ASKS_RED));
+    state = withHand(state, P1, [RED_KICK, LIGHT_PUNCH]);
+    const asksRed = fighter(state, ASKS_RED);
+    const match = matchingTechniques(state, P1, asksRed).find(
+      (row) => row.techniqueId === "technique-asks-red-kick",
+    );
+    expect(match).toBeDefined();
+    const declared = expectOk(
+      advance(state, {
+        type: "USE_TECHNIQUE",
+        playerId: P1,
+        creatureId: asksRed,
+        techniqueId: "technique-asks-red-kick",
+        primaryCardInstanceId: match!.primaryCardInstanceId,
+        secondaryCardInstanceId: match!.secondaryCardInstanceId,
+      }),
+    );
+    expect(declared.chainStack.at(-1)?.sequenceActionId).toBe("technique:technique-asks-red-kick");
+  });
+
+  it("refuses a primary card that prints none of the required colors", () => {
+    const dualSquad = [DUAL, MAGNUS, RYU] as const;
+    let dualState = withActive(tagMatch(dualSquad), fighter(tagMatch(dualSquad), DUAL));
+    dualState = withHand(dualState, P1, [RED_KICK, LIGHT_PUNCH]);
+    expect(
+      matchingTechniques(dualState, P1, fighter(dualState, DUAL)).map((row) => row.techniqueId),
+    ).not.toContain("technique-dual-kick");
+
+    const asksSquad = [ASKS_RED, MAGNUS, RYU] as const;
+    let asksState = withActive(tagMatch(asksSquad), fighter(tagMatch(asksSquad), ASKS_RED));
+    asksState = withHand(asksState, P1, [AIR_LAUNCHER, LIGHT_PUNCH]);
+    expect(
+      matchingTechniques(asksState, P1, fighter(asksState, ASKS_RED)).map((row) => row.techniqueId),
+    ).not.toContain("technique-asks-red-kick");
   });
 });

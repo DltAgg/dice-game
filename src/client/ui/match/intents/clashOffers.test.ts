@@ -22,7 +22,7 @@ const P1 = asPlayerId("p1");
 const P2 = asPlayerId("p2");
 const CALL_OUT = asCardId("card-call-out");
 const BRACE = asCardId("card-brace");
-const COUNTER = asCardId("card-counter");
+const RYU_FORM = asCardId("card-ryu-form");
 const LOW_BLOW = asCardId("card-low-blow");
 const AIR_LAUNCHER = asCardId("card-air-launcher");
 const SHIFT = asCardId("card-shift");
@@ -35,7 +35,7 @@ function clashDeck() {
   return [
     CALL_OUT, CALL_OUT, CALL_OUT,
     BRACE, BRACE, BRACE,
-    COUNTER, COUNTER, COUNTER,
+    RYU_FORM, RYU_FORM, RYU_FORM,
     LOW_BLOW, LOW_BLOW, LOW_BLOW,
     AIR_LAUNCHER, AIR_LAUNCHER,
     asCardId("card-anchor"), asCardId("card-anchor"), asCardId("card-anchor"),
@@ -92,8 +92,8 @@ function defenderTurnAfterCallOut(p2Hand: readonly (typeof BRACE)[]): GameState 
 }
 
 describe("clashOffersFor", () => {
-  it("lists Brace and omits Counter, matching legalClashCommits", () => {
-    const defenderTurn = defenderTurnAfterCallOut([BRACE, COUNTER]);
+  it("lists Brace and omits Shift, matching legalClashCommits", () => {
+    const defenderTurn = defenderTurnAfterCallOut([BRACE, SHIFT]);
     const braceId = handCardIdAt(defenderTurn, P2, 0);
     const offers = clashOffersFor(defenderTurn, P2);
     expect(offers.commits).toEqual(legalClashCommits(defenderTurn, P2));

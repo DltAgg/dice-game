@@ -155,7 +155,7 @@ export function aggregateFighting(recordings: readonly MatchRecording[]): Fighti
       "EX plays": sum((counts) => counts.exPlays),
     },
     defenseMix: {
-      Counter: counters,
+      "Card negates": counters,
       Parry: parries,
       Brace: braces,
       Shift: shifts,
@@ -212,7 +212,7 @@ export function fightingInsights(recordings: readonly MatchRecording[]): Insight
       id: "chains-unchallenged",
       severity: "info",
       title: "Chains are passed through",
-      detail: `${String(agg.defenseAnswers)} Counters, Parries, Braces, and Shifts across ${String(agg.reactionWindows)} reaction windows. Priority is being passed, not answered.`,
+      detail: `${String(agg.defenseAnswers)} Parries, Braces, Guards, Covers, and Shifts across ${String(agg.reactionWindows)} reaction windows. Priority is being passed, not answered.`,
       evidence: { defenseAnswers: agg.defenseAnswers, reactionWindows: agg.reactionWindows },
     });
   }

@@ -46,7 +46,7 @@ rules modules — reuse them; do not add a Tag card type or an Assist card.
 ## Hard rules
 
 1. **Two card behaviors.** `type` is `"response"` or `"modify"`. `[Block N]`,
-   `[Counter]`, `[Parry]`, and redirect are effects on a Response. Dodge is
+   `[Parry]` and redirect are effects on a Response. Dodge is
    not current print. Face, moveset, target, and tag are `modifySubject`
    values, not types. Do not mint `TagCard`, `AssistCard`, or `SituationCard`.
 2. **Face identity lives on the card.** A face has a name, a type, a primary

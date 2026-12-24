@@ -9,6 +9,7 @@ import {
   type FaceCardDefinition,
 } from "@server";
 import { UI_CONFIG } from "@client/ui/config";
+import { CardNameRow } from "@client/ui/cards/CardNameRow";
 import { FaceCard } from "@client/ui/cards/FaceCard";
 import { faceRulesLines } from "@client/ui/cards/faceRulesLines";
 import { TacticCard } from "@client/ui/cards/TacticCard";
@@ -63,9 +64,12 @@ function TacticDossier({ card }: { card: CardDefinition }) {
   return (
     <div className="space-y-3 pb-2 text-sm text-stone-200">
       <header>
-        <h3 className="font-[family-name:var(--font-display)] text-xl leading-tight text-[var(--ink)]">
-          {card.name}
-        </h3>
+        <CardNameRow
+          name={card.name}
+          {...(card.combatRole !== undefined ? { combatRole: card.combatRole } : {})}
+          nameClassName="font-[family-name:var(--font-display)] text-xl leading-tight text-[var(--ink)]"
+          roleClassName="text-xs font-semibold uppercase tracking-[0.12em] text-amber-100/80"
+        />
         <p className="mt-1 font-mono text-xs text-stone-500">{card.id}</p>
       </header>
 

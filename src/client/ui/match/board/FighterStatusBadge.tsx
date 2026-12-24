@@ -70,19 +70,19 @@ export function FighterNameRow({
   name,
   nameClassName = "text-stone-100",
   afterName,
-  color,
+  colors,
   statuses,
 }: {
   name: string;
   nameClassName?: string;
   afterName?: ReactNode;
-  color?: CardColor;
+  colors?: readonly CardColor[];
   statuses: readonly FighterStatus[];
 }) {
   return (
     <p className="flex items-center gap-2">
       <span className={`min-w-0 truncate font-medium ${nameClassName}`}>{name}</span>
-      {color !== undefined ? <FighterColorLabel color={color} /> : null}
+      {colors !== undefined && colors.length > 0 ? <FighterColorLabel colors={colors} /> : null}
       {afterName}
       {statuses.length > 0 && (
         <span className="ml-auto flex shrink-0 flex-wrap justify-end gap-1">

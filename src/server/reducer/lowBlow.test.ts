@@ -62,6 +62,8 @@ describe("Low Blow", () => {
   it("rewrites a hand card to Power Grab and strikes 4, plus the light kick's +1", () => {
     const definition = getCard(LOW_BLOW);
     expect(definition?.name).toBe("Low Blow");
+    expect(definition?.grab).toBe(true);
+    expect(definition?.combatRole).toBe("attack");
     expect(definition?.rulesText).toBe(
       "Stays on Fighter.\n[Replace] a card in your hand to Power Grab. [Moveset Low Blow].\nLow Blow · Medium Punch · Starter\nRed Heavy + Light: [Strike 4].",
     );

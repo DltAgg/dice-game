@@ -41,13 +41,12 @@ const RUSH = asFaceCardId("face-blitz-rush");
 const LARIAT = asFaceCardId("face-lariat");
 const JAB = asFaceCardId("face-jab");
 const RYU_FORWARD_RUSH = asFaceCardId("face-forward-rush");
-const COUNTER = asCardId("card-counter");
 const PARRY = asCardId("card-parry");
 const BRACE = asCardId("card-brace");
 const CRUSHING_THROW = asCardId("card-crushing-throw");
 const AIR_LAUNCHER = asCardId("card-air-launcher");
 const POWER_BOMB = "technique-magnus-power-bomb";
-const CHASE_KICK = "technique-vega-chase-kick";
+const CONFIRM_KICK = "technique-vega-confirm-kick";
 const BAN_FIGHTER = asCreatureDefinitionId("creature-test-ex-ban");
 
 const THROW = testCard({
@@ -60,7 +59,7 @@ const THROW = testCard({
   exGate: { sequenceRole: "finisher", hitType: "punch", hitStrength: "heavy" },
   exStrike: 6,
   exDraw: 2,
-  exDrawStrike: { faceCardId: GRAB, amount: 2 },
+  exDrawStrike: { grab: true, amount: 2 },
   exAttackBan: true,
   rulesText: "Heavy Punch Finisher.",
 });
@@ -319,20 +318,20 @@ function declarePowerBomb(state: GameState): GameState {
   return useTechnique(state, fighter(state, P1, MAGNUS), POWER_BOMB, fighter(state, P1, RYU));
 }
 
-function chaseWindow(cards: readonly CardId[]): GameState {
+function confirmKickWindow(cards: readonly CardId[]): GameState {
   const opened = actions();
   const vega = fighter(opened, P1, VEGA);
   const magnus = fighter(opened, P1, MAGNUS);
   const held = withHand(withMeter(opened, P1, 8), P1, cards);
-  const shown = show(show(held, vega, VEGA_FLASH_KICK), magnus, HEAVY);
+  const shown = show(show(held, vega, VEGA_FLASH_KICK), magnus, asFaceCardId("face-focus"));
   return { ...shown, offensiveState: "combo" };
 }
 
-function declareChase(state: GameState): GameState {
-  return useTechnique(state, fighter(state, P1, VEGA), CHASE_KICK, fighter(state, P1, MAGNUS));
+function declareConfirmKick(state: GameState): GameState {
+  return useTechnique(state, fighter(state, P1, VEGA), CONFIRM_KICK, fighter(state, P1, MAGNUS));
 }
 
-/** Vega's heavy kick finisher, which Air Launcher can replace. Chase Kick is an extender. */
+/** Vega's heavy kick finisher, which Air Launcher can replace. Confirm Kick is an extender. */
 function kickFinisherWindow(cards: readonly CardId[]): GameState {
   const opened = actions();
   const vega = fighter(opened, P1, VEGA);
@@ -415,6 +414,21 @@ describe("spec 035 EX cards", () => {
     expect(damage(resolved, defender)).toBe(7);
   });
 
+  it("Crushing Throw draw bonus counts a drawn Low Blow", () => {
+    const opened = withDeckTop(
+      withDeckTop(powerBombWindow(8, [CRUSHING_THROW]), P1, asCardId("card-call-out")),
+      P1,
+      asCardId("card-low-blow"),
+    );
+    const declared = declarePowerBomb(opened);
+    const defender = defenderId(declared);
+    const resolved = resolvePlayed(expectOk(play(declared, P1)), []);
+    expect(damage(resolved, defender)).toBe(9);
+    expect(resolved.players[P1]?.hand.some((id) => resolved.cards[id]?.cardId === asCardId("card-low-blow"))).toBe(
+      true,
+    );
+  });
+
   it("refuses Shift against Crushing Throw and Air Launcher", () => {
     for (const card of [THROW, LAUNCH]) {
       const opened = actions();
@@ -493,7 +507,7 @@ describe("spec 035 EX cards", () => {
     expect(wrongJab.ok).toBe(false);
     expect(wrongJab.state).toBe(light);
 
-    const kick = declareChase(chaseWindow([THROW.id]));
+    const kick = declareConfirmKick(confirmKickWindow([THROW.id]));
     const wrongKick = play(kick, P1);
     expect(wrongKick.ok).toBe(false);
     expect(wrongKick.state).toBe(kick);
@@ -520,31 +534,18 @@ describe("spec 035 EX cards", () => {
     expect(meterOf(first, P1)).toBe(0);
   });
 
-  it("lets Counter answer an ordinary card and refuses it on an EX card or a hit", () => {
+  it("lets Parry answer an EX-replaced hit and refuses Brace on an ordinary card", () => {
     const opened = withHand(withMeter(actions(), P1, 0), P1, [STRIKE_MOD.id]);
     const defender = defenderId(opened);
     const played = expectOk(play(opened, P1, 0, defender));
-    const countered = expectOk(play(withHand(played, P2, [COUNTER]), P2));
-    const drained = resolveOpenChain(countered);
-    expect(damage(drained, defender)).toBe(0);
-
-    const hit = declarePowerBomb(powerBombWindow(0, []));
-    const passed = pass(hit, P1);
-    const armed = withHand(passed, P2, [COUNTER]);
-    const onHit = play(armed, P2);
-    expect(onHit.ok).toBe(false);
-    expect(onHit.state).toBe(armed);
+    const braceArmed = withHand(played, P2, [BRACE]);
+    const onCard = play(braceArmed, P2);
+    expect(onCard.ok).toBe(false);
+    expect(onCard.state).toBe(braceArmed);
 
     const exHit = declarePowerBomb(powerBombWindow());
     const exPlayed = expectOk(play(exHit, P1));
     const exPassed = pass(exPlayed, P1);
-    const exArmed = withHand(exPassed, P2, [COUNTER]);
-    const onEx = play(exArmed, P2);
-    expect(onEx.ok).toBe(false);
-    expect(onEx.state).toBe(exArmed);
-    expect(exArmed.chainStack.every((link) => link.negated === false)).toBe(true);
-    expect(meterOf(exArmed, P2)).toBe(0);
-
     const parryHand = withHand(exPassed, P2, [PARRY]);
     const parried = expectOk(play(parryHand, P2));
     expect(parried.chainStack.some((link) => link.kind === "combat-action" && link.negated)).toBe(

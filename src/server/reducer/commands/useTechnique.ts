@@ -76,7 +76,7 @@ export function useTechnique(
     technique,
     primaryCardInstanceId,
     secondaryCardInstanceId,
-    definition?.color,
+    definition?.colors,
   );
   if (assignment === null) return "ATTACK_NOT_FUELLED";
 

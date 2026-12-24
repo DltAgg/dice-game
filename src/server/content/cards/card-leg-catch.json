@@ -1,0 +1,16 @@
+{
+  "$schema": "../schema/card.schema.json",
+  "id": "card-leg-catch",
+  "name": "Leg Catch",
+  "type": "modify",
+  "subtypes": [],
+  "lifecycle": "one-shot",
+  "rulesText": "Yellow · Light Kick · Starter. Throw. Clash 1.",
+  "colors": ["yellow"],
+  "hitStrength": "light",
+  "hitType": "kick",
+  "sequenceRole": "starter",
+  "faceCardId": "face-shin",
+  "combatRole": "throw",
+  "clashCost": 1
+}

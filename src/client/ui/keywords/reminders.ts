@@ -219,12 +219,6 @@ const STEM_RULES: readonly StemRule[] = [
     display: "[Block N]",
   },
   {
-    test: (body) => /^Counter$/i.test(body),
-    reminder:
-      "Negates the previous chain card and does not end the sequence. Does not negate a hit. Not legal when the top object is an EX card.",
-    display: "[Counter]",
-  },
-  {
     test: (body) => /^Parry$/i.test(body),
     reminder:
       "Negates a hit, including a hit an EX card replaced. Leaves you offensive and ends the sequence.",

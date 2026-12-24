@@ -33,7 +33,7 @@ export function matchingTechniques(
     ...(creature.addedTechniques ?? []),
   ];
   if (techniques.length === 0) return [];
-  const fighterColor = definition?.color;
+  const fighterColors = definition?.colors;
 
   const hand = player.hand;
   const out: MatchingTechnique[] = [];
@@ -51,7 +51,7 @@ export function matchingTechniques(
         const a = profileForInstance(state, first);
         const b = profileForInstance(state, second);
         if (a === undefined || b === undefined) continue;
-        const assigned = assignTechniqueProfiles(a, b, technique, fighterColor);
+        const assigned = assignTechniqueProfiles(a, b, technique, fighterColors);
         if (assigned === null) continue;
         out.push({
           techniqueId: technique.id,

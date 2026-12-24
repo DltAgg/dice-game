@@ -5,7 +5,7 @@ import type { CombatRole } from "../model/combatRole.js";
 import type { GameError } from "../model/errors.js";
 import type { CardInstanceId, PlayerId } from "../model/ids.js";
 import type { ChainLink } from "../model/state.js";
-import { profileForInstance, strikeFromStrength } from "../rules/cardCombat.js";
+import { instancePrintsGrab, profileForInstance, strikeFromStrength } from "../rules/cardCombat.js";
 import {
   cardClashCost,
   cardClashRole,
@@ -106,7 +106,7 @@ export function clashCompleteTechnique(
     technique,
     firstId,
     secondaryCardInstanceId,
-    definition?.color,
+    definition?.colors,
   );
   if (assignment === null) return "ATTACK_NOT_FUELLED";
   const spent = spendMeter(draft, playerId, cost);
@@ -257,7 +257,7 @@ function stealSequence(draft: Draft, waiting: ChainLink, answer: ClashAnswer): v
     faceCardId: profile.faceCardId,
     endsSequence: false,
     combatRole: definition?.combatRole ?? "attack",
-    grabHit: profile.face.faceType === "grab",
+    grabHit: instancePrintsGrab(draft, answer.cardInstanceId),
     negated: false,
   };
 }

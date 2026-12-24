@@ -73,32 +73,32 @@ function withActive(state: GameState, creatureId: CreatureId): GameState {
 }
 
 describe("playtest hits and techniques", () => {
-  it("lets Vega Chase Kick from Flash Kick and Power Grab once the sequence is in combo", () => {
+  it("lets Vega Confirm Kick from Flash Kick and Focus once the sequence is in combo", () => {
     let state = inActions();
     const vega = fighter(state, VEGA);
     const magnus = fighter(state, MAGNUS);
     state = show(show(state, vega, VEGA_FLASH_KICK), magnus, MAGNUS_POWER_GRAB);
     expect(state.players[P1]?.activeCreatureId).toBe(vega);
     expect(matchingTechniques(state, P1, vega).map((match) => match.techniqueId)).not.toContain(
-      "technique-vega-chase-kick",
+      "technique-vega-confirm-kick",
     );
     const combo = resolveOpenChain(
       expectOk(declareFaceHit(state, P1, magnus)),
     );
     expect(combo.offensiveState).toBe("combo");
-    const chased = show(combo, magnus, JAB);
-    const chase = matchingTechniques(chased, P1, vega).find(
-      (match) => match.techniqueId === "technique-vega-chase-kick",
+    const confirmed = show(combo, magnus, FOCUS);
+    const confirm = matchingTechniques(confirmed, P1, vega).find(
+      (match) => match.techniqueId === "technique-vega-confirm-kick",
     );
-    expect(chase).toBeDefined();
+    expect(confirm).toBeDefined();
     const declared = expectOk(
-      advance(chased, {
+      advance(confirmed, {
         type: "USE_TECHNIQUE",
         playerId: P1,
         creatureId: vega,
-        techniqueId: "technique-vega-chase-kick",
-        primaryCardInstanceId: chase!.primaryCardInstanceId,
-        secondaryCardInstanceId: chase!.secondaryCardInstanceId,
+        techniqueId: "technique-vega-confirm-kick",
+        primaryCardInstanceId: confirm!.primaryCardInstanceId,
+        secondaryCardInstanceId: confirm!.secondaryCardInstanceId,
       }),
     );
     expect(declared.chainStack.at(-1)).toMatchObject({
@@ -107,36 +107,32 @@ describe("playtest hits and techniques", () => {
     });
   });
 
-  it("lets Projectile fuel Focused Shot and then Charged Shot", () => {
+  it("lets Projectile fuel Check Focus and then Charged Shot", () => {
     let state = inActions();
     const ryu = fighter(state, RYU);
     const magnus = fighter(state, MAGNUS);
     const vega = fighter(state, VEGA);
     state = withActive(
-      show(show(show(state, ryu, PROJECTILE), magnus, MAGNUS_POWER_GRAB), vega, VEGA_FLASH_KICK),
+      show(show(show(state, ryu, PROJECTILE), magnus, FOCUS), vega, VEGA_FLASH_KICK),
       ryu,
     );
-    const combo = resolveOpenChain(
-      expectOk(declareFaceHit(state, P1, magnus)),
+    const check = matchingTechniques(state, P1, ryu).find(
+      (match) => match.techniqueId === "technique-ryu-check-fire",
     );
-    const focusedReady = show(combo, ryu, JAB);
-    const focused = matchingTechniques(focusedReady, P1, ryu).find(
-      (match) => match.techniqueId === "technique-ryu-focused-shot",
-    );
-    expect(focused).toBeDefined();
-    const afterFocused = resolveOpenChain(
+    expect(check).toBeDefined();
+    const afterCheck = resolveOpenChain(
       expectOk(
-        advance(focusedReady, {
+        advance(state, {
           type: "USE_TECHNIQUE",
           playerId: P1,
           creatureId: ryu,
-          techniqueId: "technique-ryu-focused-shot",
-          primaryCardInstanceId: focused!.primaryCardInstanceId,
-        secondaryCardInstanceId: focused!.secondaryCardInstanceId,
+          techniqueId: "technique-ryu-check-fire",
+          primaryCardInstanceId: check!.primaryCardInstanceId,
+          secondaryCardInstanceId: check!.secondaryCardInstanceId,
         }),
       ),
     );
-    const chargedReady = show(show(afterFocused, ryu, PROJECTILE), vega, VEGA_FLASH_KICK);
+    const chargedReady = show(show(afterCheck, ryu, PROJECTILE), vega, VEGA_FLASH_KICK);
     const charged = matchingTechniques(chargedReady, P1, ryu).find(
       (match) => match.techniqueId === "technique-ryu-charged-shot",
     );
@@ -193,7 +189,7 @@ describe("playtest hits and techniques", () => {
     expect(declared.chainStack.at(-1)?.sequenceActionId).toBe("technique:technique-magnus-lariat-throw");
   });
 
-  it("lets Chase Kick use Flash Kick after that face already hit", () => {
+  it("lets Confirm Kick use Flash Kick after that face already hit", () => {
     let state = inActions();
     const vega = fighter(state, VEGA);
     const magnus = fighter(state, MAGNUS);
@@ -205,22 +201,22 @@ describe("playtest hits and techniques", () => {
       expectOk(declareFaceHit(combo, P1, vega)),
     );
     expect(hit.usedSequenceActionIds).toContain("face:face-flash-kick");
-    const chased = show(hit, magnus, JAB);
-    const chase = matchingTechniques(chased, P1, vega).find(
-      (match) => match.techniqueId === "technique-vega-chase-kick",
+    const confirmed = show(show(hit, vega, VEGA_FLASH_KICK), magnus, FOCUS);
+    const confirm = matchingTechniques(confirmed, P1, vega).find(
+      (match) => match.techniqueId === "technique-vega-confirm-kick",
     );
-    expect(chase).toBeDefined();
+    expect(confirm).toBeDefined();
     const declared = expectOk(
-      advance(chased, {
+      advance(confirmed, {
         type: "USE_TECHNIQUE",
         playerId: P1,
         creatureId: vega,
-        techniqueId: "technique-vega-chase-kick",
-        primaryCardInstanceId: chase!.primaryCardInstanceId,
-        secondaryCardInstanceId: chase!.secondaryCardInstanceId,
+        techniqueId: "technique-vega-confirm-kick",
+        primaryCardInstanceId: confirm!.primaryCardInstanceId,
+        secondaryCardInstanceId: confirm!.secondaryCardInstanceId,
       }),
     );
-    expect(declared.chainStack.at(-1)?.sequenceActionId).toBe("technique:technique-vega-chase-kick");
+    expect(declared.chainStack.at(-1)?.sequenceActionId).toBe("technique:technique-vega-confirm-kick");
   });
 
   it("enters Combo from a lone starter face, then leaves it when the sequence ends", () => {
@@ -296,20 +292,20 @@ describe("playtest hits and techniques", () => {
     expect(combo.offensiveState).toBe("combo");
     expect(combo.players[P1]?.comboCount).toBe(1);
 
-    const continued = show(withActive(combo, ryu), ryu, PROJECTILE);
-    const shot = matchingTechniques(continued, P1, ryu).find(
-      (match) => match.techniqueId === "technique-ryu-focused-shot",
+    const continued = show(show(combo, vega, VEGA_FLASH_KICK), ryu, FOCUS);
+    const confirm = matchingTechniques(continued, P1, vega).find(
+      (match) => match.techniqueId === "technique-vega-confirm-kick",
     );
-    expect(shot).toBeDefined();
+    expect(confirm).toBeDefined();
     const extended = resolveOpenChain(
       expectOk(
         advance(continued, {
           type: "USE_TECHNIQUE",
           playerId: P1,
-          creatureId: ryu,
-          techniqueId: shot!.techniqueId,
-          primaryCardInstanceId: shot!.primaryCardInstanceId,
-        secondaryCardInstanceId: shot!.secondaryCardInstanceId,
+          creatureId: vega,
+          techniqueId: confirm!.techniqueId,
+          primaryCardInstanceId: confirm!.primaryCardInstanceId,
+          secondaryCardInstanceId: confirm!.secondaryCardInstanceId,
         }),
       ),
     );

@@ -1,0 +1,16 @@
+{
+  "$schema": "../schema/card.schema.json",
+  "id": "card-close-toss",
+  "name": "Close Toss",
+  "type": "modify",
+  "subtypes": [],
+  "lifecycle": "one-shot",
+  "rulesText": "Blue · Light Punch · Starter. Throw. Clash 1.",
+  "colors": ["blue"],
+  "hitStrength": "light",
+  "hitType": "punch",
+  "sequenceRole": "starter",
+  "faceCardId": "face-jab",
+  "combatRole": "throw",
+  "clashCost": 1
+}
