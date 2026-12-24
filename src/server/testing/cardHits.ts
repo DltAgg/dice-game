@@ -1,4 +1,6 @@
-import { asCardId, asCardInstanceId, type CardInstanceId, type CreatureId, type FaceCardId, type PlayerId } from "../model/ids.js";
+import { ANCHOR, CALL_OUT, SHIFT } from "../content/cards.js";
+import { getCreatureDefinition } from "../content/creatures.js";
+import { asCardInstanceId, type CardId, type CardInstanceId, type CreatureId, type FaceCardId, type PlayerId } from "../model/ids.js";
 import type { CardInstance } from "../model/cards.js";
 import type { GameState } from "../model/state.js";
 import { matchingTechniques } from "../rules/faceActions.js";
@@ -6,7 +8,13 @@ import { advance } from "../reducer/reduce.js";
 import type { GameAction } from "../reducer/actions.js";
 import { expectOk, resolveOpenChain } from "./scenario.js";
 
-const HIT_STOCK = asCardId("card-anchor");
+function stockCardFor(state: GameState, creatureId: CreatureId): CardId {
+  const creature = state.creatures[creatureId];
+  const color = creature === undefined ? undefined : getCreatureDefinition(creature.definitionId)?.color;
+  if (color === "blue") return CALL_OUT;
+  if (color === "red") return SHIFT;
+  return ANCHOR;
+}
 
 /** Puts a hand card whose rewritten face identity is `faceId`, marked for `creatureId`. */
 export function showFaceCard(
@@ -24,7 +32,7 @@ export function showFaceCard(
   );
   const instance: CardInstance = {
     id,
-    cardId: HIT_STOCK,
+    cardId: stockCardFor(state, creatureId),
     ownerId: playerId,
     zone: "hand",
     attachedToCreatureId: creatureId,

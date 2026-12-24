@@ -8,8 +8,8 @@ import type { SequenceRole } from "../model/offensive.js";
 import type { ChainLink, GameState } from "../model/state.js";
 import { profileForInstance } from "./cardCombat.js";
 import { opponentOf } from "./creatures.js";
-import type { FighterTechniqueDefinition } from "../model/fighterTechniques.js";
-import { findTechnique, secondaryMatches } from "./faceActions.js";
+import { findTechnique } from "./faceActions.js";
+import { techniqueInputsMatch } from "./techniqueMatch.js";
 import { fighterAttackBanned, isActiveFighter } from "./fighters.js";
 import { canSpendMeter } from "./meter.js";
 import { sequenceActionUsed, sequenceRoleFits } from "./offensive.js";
@@ -152,22 +152,6 @@ export function clashCommitError(
   return null;
 }
 
-function techniqueInputsMatch(
-  state: Pick<GameState, "cards">,
-  technique: Pick<FighterTechniqueDefinition, "primaryFaceId" | "secondary">,
-  firstId: CardInstanceId,
-  secondId: CardInstanceId,
-): boolean {
-  if (firstId === secondId) return false;
-  const first = profileForInstance(state, firstId);
-  const second = profileForInstance(state, secondId);
-  if (first === undefined || second === undefined) return false;
-  if (first.face.id === technique.primaryFaceId && secondaryMatches(second.face, technique.secondary)) {
-    return true;
-  }
-  return second.face.id === technique.primaryFaceId && secondaryMatches(first.face, technique.secondary);
-}
-
 /** Same legality `CLASH_COMPLETE_TECHNIQUE` uses, before Meter is spent. */
 export function clashCompleteTechniqueError(
   state: GameState,
@@ -207,7 +191,7 @@ export function clashCompleteTechniqueError(
   if (!sequenceRoleFits(state.offensiveState, role)) return "INVALID_TARGET";
   const sequenceActionId = `technique:${technique.id}`;
   if (sequenceActionUsed(state, sequenceActionId)) return "ALREADY_USED";
-  if (!techniqueInputsMatch(state, technique, firstId, secondaryCardInstanceId)) {
+  if (!techniqueInputsMatch(state, technique, firstId, secondaryCardInstanceId, definition?.color)) {
     return "ATTACK_NOT_FUELLED";
   }
   if (!canSpendMeter(state, playerId, cost)) return "INSUFFICIENT_METER";

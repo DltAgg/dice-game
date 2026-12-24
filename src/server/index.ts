@@ -20,6 +20,7 @@ export * from "./rules/clash.js";
 export * from "./rules/creatures.js";
 export * from "./rules/fighters.js";
 export * from "./rules/faceActions.js";
+export * from "./rules/techniqueMatch.js";
 export * from "./rules/loadout.js";
 export * from "./rules/meter.js";
 export * from "./rules/offensive.js";

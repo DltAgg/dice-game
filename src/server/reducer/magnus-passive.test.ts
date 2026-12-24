@@ -223,9 +223,9 @@ describe("Magnus passive", () => {
     const again = resolveOpenChain(
       expectOk(
         advance(
-          showFace(showFace(whiff, magnus, GRAB), vega, KICK),
+          showFace(showFace(whiff, magnus, asFaceCardId("face-heavy")), vega, KICK),
           techniqueAction(
-            showFace(showFace(whiff, magnus, GRAB), vega, KICK),
+            showFace(showFace(whiff, magnus, asFaceCardId("face-heavy")), vega, KICK),
             P2,
             magnus,
             "technique-magnus-collar-tie",

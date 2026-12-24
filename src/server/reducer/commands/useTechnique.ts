@@ -7,10 +7,7 @@ import {
   defaultFaceActionTarget,
   findTechnique,
 } from "../../rules/faceActions.js";
-import { profileForInstance } from "../../rules/cardCombat.js";
-import { secondaryMatches } from "../../rules/faceActions.js";
-import type { FaceCardDefinition } from "../../model/faceCards.js";
-import type { FighterTechniqueDefinition } from "../../model/fighterTechniques.js";
+import { assignCardTechniqueInputs } from "../../rules/techniqueMatch.js";
 import { emit, type Draft } from "../draft.js";
 import { attackBanError } from "../exCard.js";
 import { openCombatAction, sequenceActionUsed, sequenceDeclarationError } from "../offensive.js";
@@ -40,24 +37,7 @@ export function residualSecondaryEffects(
   return secondaryEffects.filter((effect) => effect.type !== "next-attack-bonus");
 }
 
-export function assignCardTechniqueInputs(
-  state: Pick<import("../../model/state.js").GameState, "cards">,
-  technique: Pick<FighterTechniqueDefinition, "primaryFaceId" | "secondary">,
-  firstId: CardInstanceId,
-  secondId: CardInstanceId,
-): { primary: FaceCardDefinition; secondary: FaceCardDefinition } | null {
-  if (firstId === secondId) return null;
-  const first = profileForInstance(state, firstId);
-  const second = profileForInstance(state, secondId);
-  if (first === undefined || second === undefined) return null;
-  if (first.face.id === technique.primaryFaceId && secondaryMatches(second.face, technique.secondary)) {
-    return { primary: first.face, secondary: second.face };
-  }
-  if (second.face.id === technique.primaryFaceId && secondaryMatches(first.face, technique.secondary)) {
-    return { primary: second.face, secondary: first.face };
-  }
-  return null;
-}
+export { assignCardTechniqueInputs } from "../../rules/techniqueMatch.js";
 
 export function useTechnique(
   draft: Draft,
@@ -96,6 +76,7 @@ export function useTechnique(
     technique,
     primaryCardInstanceId,
     secondaryCardInstanceId,
+    definition?.color,
   );
   if (assignment === null) return "ATTACK_NOT_FUELLED";
 

@@ -20,10 +20,24 @@ const COUNTER = asCardId("card-counter");
 const LOW_BLOW = asCardId("card-low-blow");
 const AIR_LAUNCHER = asCardId("card-air-launcher");
 const SHIFT = asCardId("card-shift");
+const CRUSHING_THROW = asCardId("card-crushing-throw");
 const MAGNUS = asCreatureDefinitionId("creature-magnus");
 const VEGA = asCreatureDefinitionId("creature-vega");
 const RYU = asCreatureDefinitionId("creature-ryu");
-const POWER_GRAB = asFaceCardId("face-power-grab");
+const HAYMAKER = asFaceCardId("face-haymaker");
+
+function rewriteWaitingHeavy(state: GameState, cardInstanceId: ReturnType<typeof handCardIdAt>): GameState {
+  return {
+    ...state,
+    cards: {
+      ...state.cards,
+      [cardInstanceId]: { ...state.cards[cardInstanceId]!, combatFaceCardId: HAYMAKER },
+    },
+    chainStack: state.chainStack.map((link) =>
+      link.cardInstanceId === cardInstanceId ? { ...link, faceCardId: HAYMAKER } : link,
+    ),
+  };
+}
 
 function clashDeck() {
   return [
@@ -38,6 +52,7 @@ function clashDeck() {
     asCardId("card-reforge-grip"), asCardId("card-reforge-grip"),
     asCardId("card-open-palm"), asCardId("card-open-palm"), asCardId("card-open-palm"),
     asCardId("card-vega-drill"), asCardId("card-vega-drill"), asCardId("card-vega-drill"),
+    CRUSHING_THROW,
   ];
 }
 
@@ -245,16 +260,7 @@ describe("clash", () => {
         sourceCreatureId: fighter(state, P1, MAGNUS),
       }),
     );
-    const waiting: GameState = {
-      ...declaredShift,
-      cards: {
-        ...declaredShift.cards,
-        [shift]: { ...declaredShift.cards[shift]!, combatFaceCardId: POWER_GRAB },
-      },
-      chainStack: declaredShift.chainStack.map((link) =>
-        link.cardInstanceId === shift ? { ...link, faceCardId: POWER_GRAB, grabHit: true } : link,
-      ),
-    };
+    const waiting: GameState = declaredShift;
     const defenderTurn = pass(waiting, P1);
     const braced = expectOk(
       advance(defenderTurn, {
@@ -286,7 +292,7 @@ describe("clash", () => {
   it("Collar Tie completion is legal while open, remains Attack, and does not beat Brace", () => {
     let state = withHand(readyBoard(), P1, [LOW_BLOW, AIR_LAUNCHER]);
     state = withHand(state, P2, [BRACE]);
-    const declared = declareHit(state, P1);
+    const declared = rewriteWaitingHeavy(declareHit(state, P1), handCardIdAt(state, P1, 0));
     const defenderTurn = pass(declared, P1);
     const braced = expectOk(
       advance(defenderTurn, {
@@ -314,7 +320,7 @@ describe("clash", () => {
   it("a mismatched second card is refused and the clash cost is not spent", () => {
     let state = withHand(readyBoard(), P1, [LOW_BLOW, CALL_OUT]);
     state = withHand(state, P2, [BRACE]);
-    const declared = declareHit(state, P1);
+    const declared = rewriteWaitingHeavy(declareHit(state, P1), handCardIdAt(state, P1, 0));
     const defenderTurn = pass(declared, P1);
     const braced = expectOk(
       advance(defenderTurn, {
@@ -336,7 +342,7 @@ describe("clash", () => {
   it("steal passes the turn with no draw; after the stolen sequence ends the other player draws up to 5", () => {
     let state = withHand(readyBoard(), P1, [CALL_OUT]);
     const combo = resolveOpenChain(declareHit(state, P1, fighter(state, P1, VEGA)));
-    state = withHand(withMeter(combo, P1, 5), P1, [LOW_BLOW, CALL_OUT]);
+    state = withHand(withMeter(combo, P1, 5), P1, [SHIFT, CALL_OUT]);
     state = withHand(withMeter(state, P2, 5), P2, [CALL_OUT, BRACE, PARRY, COUNTER, SHIFT]);
     const throwDeclared = expectOk(
       advance(state, {

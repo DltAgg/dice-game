@@ -1,4 +1,5 @@
 import type { StandingTrigger } from "./cards.js";
+import type { CardColor } from "./color.js";
 import type { EffectDefinition } from "./effects.js";
 import type { FighterTechniqueDefinition } from "./fighterTechniques.js";
 import type {
@@ -60,6 +61,11 @@ export interface CreatureDefinition {
   readonly id: CreatureDefinitionId;
   readonly name: string;
   readonly life: number;
+  /**
+   * Fighter color. The first Technique input must print this color when this
+   * Fighter is Active. A hit ignores color.
+   */
+  readonly color: CardColor;
   /**
    * Catalogue flag from the previous commander-win design. Unused for
    * match termination (no automatic win condition until the 3v3 design).

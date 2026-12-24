@@ -15,7 +15,6 @@ import {
 
 const ANCHOR = asCardId("card-anchor");
 const OPEN_PALM = asCardId("card-open-palm");
-const VEGA_DRILL = asCardId("card-vega-drill");
 
 function tagMatch() {
   return createMatch({
@@ -75,7 +74,7 @@ describe("card hits", () => {
     expect(played.offensiveState).toBe("open");
   });
 
-  it("uses Vega Drill and Anchor as a Dash Technique", () => {
+  it("uses Air Launcher and Anchor as a Yellow Kick Technique", () => {
     let state = tagMatch();
     const vega = state.players[P1]!.creatureIds.find(
       (id) => state.creatures[id]?.definitionId === asCreatureDefinitionId("creature-vega"),
@@ -87,7 +86,7 @@ describe("card hits", () => {
         [P1]: { ...state.players[P1]!, activeCreatureId: vega },
       },
     };
-    const ready = withHand(state, P1, [VEGA_DRILL, ANCHOR]);
+    const ready = withHand(state, P1, [asCardId("card-air-launcher"), ANCHOR]);
     const drill = handCardIdAt(ready, P1, 0);
     const anchor = handCardIdAt(ready, P1, 1);
     const declared = expectOk(

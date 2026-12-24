@@ -9,6 +9,7 @@
   "lifecycle": "one-shot",
   "modifySubject": "target",
   "rulesText": "[Redirect] that hit onto the Fighter you choose.",
+  "colors": ["red"],
   "hitStrength": "heavy",
   "hitType": "punch",
   "sequenceRole": "extender",

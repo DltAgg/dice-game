@@ -9,7 +9,7 @@ import {
   TAG_FIGHTER_RULES,
   type GameState,
 } from "@server";
-import { expectOk, handCardIdAt, withHand } from "@server/testing/scenario.js";
+import { expectOk, handCardIdAt, resolveOpenChain, withHand } from "@server/testing/scenario.js";
 import {
   clashCommitAction,
   clashCommitLabel,
@@ -25,6 +25,8 @@ const BRACE = asCardId("card-brace");
 const COUNTER = asCardId("card-counter");
 const LOW_BLOW = asCardId("card-low-blow");
 const AIR_LAUNCHER = asCardId("card-air-launcher");
+const SHIFT = asCardId("card-shift");
+const OPEN_PALM = asCardId("card-open-palm");
 const MAGNUS = asCreatureDefinitionId("creature-magnus");
 const VEGA = asCreatureDefinitionId("creature-vega");
 const RYU = asCreatureDefinitionId("creature-ryu");
@@ -105,9 +107,31 @@ describe("clashOffersFor", () => {
     });
   });
 
-  it("lists Collar Tie completion after Brace, matching the engine query", () => {
-    let state = withHand(readyBoard(), P1, [LOW_BLOW, AIR_LAUNCHER]);
+  it("lists Power Bomb completion after Brace, matching the engine query", () => {
+    let state = withHand(readyBoard(), P1, [CALL_OUT]);
+    const vega = state.players[P1]!.creatureIds.find(
+      (id) => state.creatures[id]?.definitionId === VEGA,
+    )!;
+    const opened = resolveOpenChain(
+      expectOk(
+        advance(state, {
+          type: "USE_CARD_HIT",
+          playerId: P1,
+          cardInstanceId: handCardIdAt(state, P1, 0),
+          sourceCreatureId: vega,
+        }),
+      ),
+    );
+    state = withHand(opened, P1, [SHIFT, OPEN_PALM]);
     state = withHand(state, P2, [BRACE]);
+    state = {
+      ...state,
+      players: {
+        ...state.players,
+        [P1]: { ...state.players[P1]!, meter: 4 },
+        [P2]: { ...state.players[P2]!, meter: 4 },
+      },
+    };
     const magnus = state.players[P1]!.activeCreatureId;
     const declared = expectOk(
       advance(state, {
@@ -125,21 +149,21 @@ describe("clashOffersFor", () => {
         cardInstanceId: handCardIdAt(defenderTurn, P2, 0),
       }),
     );
-    const kickId = handCardIdAt(braced, P1, 0);
+    const punchId = handCardIdAt(braced, P1, 0);
     const offers = clashOffersFor(braced, P1);
     expect(offers.completions).toEqual([
-      { techniqueId: "technique-magnus-collar-tie", secondaryCardInstanceId: kickId },
+      { techniqueId: "technique-magnus-power-bomb", secondaryCardInstanceId: punchId },
     ]);
     expect(clashCompletionLabel(braced, P1, offers.completions[0]!)).toBe(
-      "Complete Collar Tie with Air Launcher",
+      "Complete Power Bomb with Open Palm",
     );
     expect(
-      clashCompleteTechniqueAction(P1, "technique-magnus-collar-tie", kickId),
+      clashCompleteTechniqueAction(P1, "technique-magnus-power-bomb", punchId),
     ).toEqual({
       type: "CLASH_COMPLETE_TECHNIQUE",
       playerId: P1,
-      techniqueId: "technique-magnus-collar-tie",
-      secondaryCardInstanceId: kickId,
+      techniqueId: "technique-magnus-power-bomb",
+      secondaryCardInstanceId: punchId,
     });
   });
 });

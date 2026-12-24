@@ -73,6 +73,7 @@ export function testCreature(overrides: WithStringId<CreatureDefinition> = {}): 
   return registerOverlayCreature({
     name: "Test Creature",
     life: 10,
+    color: "yellow",
     passiveRulesText: "",
     attacks: [
       testAttack({

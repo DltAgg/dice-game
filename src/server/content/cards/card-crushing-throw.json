@@ -21,6 +21,7 @@
   },
   "exAttackBan": true,
   "rulesText": "Requires: Magnus as Active Fighter and a Punch Finisher Attack.\n[Strike 6].\n[Draw 2]. [Strike 2] for each of those cards that is Power Grab.\nMagnus cannot attack during your next turn.\nShift cannot [Redirect] this hit.",
+  "colors": ["red"],
   "hitStrength": "heavy",
   "hitType": "punch",
   "sequenceRole": "finisher",

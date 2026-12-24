@@ -101,7 +101,13 @@ export function clashCompleteTechnique(
   const role = technique.sequenceRole;
   if (role === undefined) return "INVALID_TARGET";
   const sequenceActionId = `technique:${technique.id}`;
-  const assignment = assignCardTechniqueInputs(draft, technique, firstId, secondaryCardInstanceId);
+  const assignment = assignCardTechniqueInputs(
+    draft,
+    technique,
+    firstId,
+    secondaryCardInstanceId,
+    definition?.color,
+  );
   if (assignment === null) return "ATTACK_NOT_FUELLED";
   const spent = spendMeter(draft, playerId, cost);
   if (spent !== null) return spent;

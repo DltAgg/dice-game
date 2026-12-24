@@ -156,7 +156,7 @@ describe("Ryu starter guard", () => {
     expect(whiff.usedSequenceActionIds).toContain(`face:${GRAB}`);
     expect(whiff.usedSequenceActionIds).toContain(starterWhiffMark(ryu, whiff.turn));
 
-    const kicking = showFace(showFace(whiff, magnus, GRAB), vega, KICK);
+    const kicking = showFace(showFace(whiff, magnus, HEAVY), vega, KICK);
     const before = damageOf(kicking, ryu);
     const hit = resolveOpenChain(
       expectOk(

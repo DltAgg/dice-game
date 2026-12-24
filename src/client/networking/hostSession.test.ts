@@ -19,6 +19,7 @@ import {
   expectOk,
   handCardIdAt,
   newMatch,
+  resolveOpenChain,
   withPile,
   withHand,
   withPhase,
@@ -1002,6 +1003,8 @@ describe("host/client clash intents (P2 guest)", () => {
   const BRACE = asCardId("card-brace");
   const LOW_BLOW = asCardId("card-low-blow");
   const AIR_LAUNCHER = asCardId("card-air-launcher");
+  const SHIFT = asCardId("card-shift");
+  const OPEN_PALM = asCardId("card-open-palm");
   const MAGNUS = asCreatureDefinitionId("creature-magnus");
   const VEGA = asCreatureDefinitionId("creature-vega");
   const RYU = asCreatureDefinitionId("creature-ryu");
@@ -1121,9 +1124,31 @@ describe("host/client clash intents (P2 guest)", () => {
     clientSession.destroy();
   });
 
-  it("lets the host complete Collar Tie after the guest commits Brace", () => {
-    let ready = withHand(readyClashBoard(), P1, [LOW_BLOW, AIR_LAUNCHER]);
+  it("lets the host complete Power Bomb after the guest commits Brace", () => {
+    let ready = withHand(readyClashBoard(), P1, [CALL_OUT]);
+    const vega = ready.players[P1]!.creatureIds.find(
+      (id) => ready.creatures[id]?.definitionId === VEGA,
+    )!;
+    const opened = resolveOpenChain(
+      expectOk(
+        advance(ready, {
+          type: "USE_CARD_HIT",
+          playerId: P1,
+          cardInstanceId: handCardIdAt(ready, P1, 0),
+          sourceCreatureId: vega,
+        }),
+      ),
+    );
+    ready = withHand(opened, P1, [SHIFT, OPEN_PALM]);
     ready = withHand(ready, P2, [BRACE]);
+    ready = {
+      ...ready,
+      players: {
+        ...ready.players,
+        [P1]: { ...ready.players[P1]!, meter: 4 },
+        [P2]: { ...ready.players[P2]!, meter: 4 },
+      },
+    };
     const magnus = ready.players[P1]!.activeCreatureId;
     const declared = expectOk(
       advance(ready, {
@@ -1141,7 +1166,7 @@ describe("host/client clash intents (P2 guest)", () => {
         cardInstanceId: handCardIdAt(defenderTurn, P2, 0),
       }),
     );
-    const kickId = handCardIdAt(braced, P1, 0);
+    const punchId = handCardIdAt(braced, P1, 0);
     const { hostSession, clientSession, hostBox, lastError } = connectClash(
       "CLASH2",
       "g-clash-2",
@@ -1151,8 +1176,8 @@ describe("host/client clash intents (P2 guest)", () => {
     const ok = hostSession.submitLocalAction({
       type: "CLASH_COMPLETE_TECHNIQUE",
       playerId: P2,
-      techniqueId: "technique-magnus-collar-tie",
-      secondaryCardInstanceId: kickId,
+      techniqueId: "technique-magnus-power-bomb",
+      secondaryCardInstanceId: punchId,
     });
     expect(ok).toBe(true);
     expect(lastError()).toBeNull();

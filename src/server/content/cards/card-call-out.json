@@ -8,6 +8,7 @@
   "modifySubject": "tag",
   "exceptionalMeterCost": 2,
   "rulesText": "[Tag in] a Reserve Fighter.",
+  "colors": ["blue"],
   "hitStrength": "medium",
   "hitType": "punch",
   "sequenceRole": "starter",

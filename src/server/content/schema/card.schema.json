@@ -145,6 +145,12 @@
       "description": "Face identity this card carries when used as a hit or Technique input.",
       "$ref": "defs.schema.json#/$defs/faceId"
     },
+    "colors": {
+      "description": "Colors this card prints. Omit or empty means colorless. A hit ignores color. The first Technique input must print the Active Fighter's color.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "defs.schema.json#/$defs/cardColor" }
+    },
     "combatRole": { "$ref": "defs.schema.json#/$defs/combatRole" },
     "clashCost": {
       "type": "integer",

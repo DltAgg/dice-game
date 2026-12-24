@@ -2,6 +2,7 @@ import { getCard } from "../content/cards.js";
 import { getFaceCard } from "../content/faces.js";
 import type { CardDefinition, CardInstance } from "../model/cards.js";
 import type { FaceCardDefinition } from "../model/faceCards.js";
+import type { CardColor } from "../model/color.js";
 import type { HitStrength, HitType } from "../model/hitClass.js";
 import type { CardInstanceId, FaceCardId } from "../model/ids.js";
 import type { SequenceRole } from "../model/offensive.js";
@@ -20,6 +21,7 @@ export interface CardCombatProfile {
   readonly sequenceRole: SequenceRole;
   readonly faceCardId: FaceCardId;
   readonly face: FaceCardDefinition;
+  readonly colors: readonly CardColor[];
 }
 
 export function faceIdOf(
@@ -59,6 +61,7 @@ export function combatProfileOf(
       hitType,
       sequenceRole,
     },
+    colors: definition.colors ?? [],
   };
 }
 

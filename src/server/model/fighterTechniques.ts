@@ -6,29 +6,38 @@ import type { HitStrength, HitType } from "./hitClass.js";
 import type { SequenceRole } from "./offensive.js";
 
 /**
- * Two-face Fighter move (spec `029`). Not a combo chain and not spec `028`
+ * Two-card Fighter move (spec `029`). Not a combo chain and not spec `028`
  * `Technique` (face category).
  */
 /**
- * The other rolled face. A named face, any face of a type, any face with
- * that sequence role, or a strike class such as a light kick.
- * Strength and kick/punch may be required together or one at a time.
+ * A class or sequence-role requirement. Strength and kick/punch may be
+ * required together or one at a time.
  */
-export type FighterTechniqueSecondary =
-  | { readonly faceId: FaceCardId }
-  | { readonly faceType: FaceType }
+export type FighterTechniqueClass =
   | { readonly sequenceRole: SequenceRole }
   | { readonly hitStrength: HitStrength; readonly hitType: HitType }
   | { readonly hitStrength: HitStrength }
   | { readonly hitType: HitType };
 
+/**
+ * The other hand card. A named face, any face of a type, any card with
+ * that sequence role, or a strike class such as a light kick.
+ * Strength and kick/punch may be required together or one at a time.
+ * Color is not required.
+ */
+export type FighterTechniqueSecondary =
+  | FighterTechniqueClass
+  | { readonly faceId: FaceCardId }
+  | { readonly faceType: FaceType };
+
 export interface FighterTechniqueDefinition {
   readonly id: string;
   readonly name: string;
   /**
-   * One of the two hand cards must carry this face identity.
+   * One of the two hand cards must print the Active Fighter's color and
+   * match this class or sequence role.
    */
-  readonly primaryFaceId: FaceCardId;
+  readonly primary: FighterTechniqueClass;
   /** Strength of this Technique. Paired with `hitType`. */
   readonly hitStrength: HitStrength;
   /** Kick or punch. Paired with `hitStrength`. */
@@ -37,7 +46,7 @@ export interface FighterTechniqueDefinition {
   readonly effects: readonly EffectDefinition[];
   /**
    * When set, `USE_TECHNIQUE` is a sequence action (spec `030`). The technique
-   * role wins over any `sequenceRole` on the primary face. Omit for spec `029`
+   * role wins over any `sequenceRole` on the primary card. Omit for spec `029`
    * immediate resolution.
    */
   readonly sequenceRole?: SequenceRole;

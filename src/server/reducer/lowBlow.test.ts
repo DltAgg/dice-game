@@ -63,13 +63,13 @@ describe("Low Blow", () => {
     const definition = getCard(LOW_BLOW);
     expect(definition?.name).toBe("Low Blow");
     expect(definition?.rulesText).toBe(
-      "Stays on Fighter.\n[Replace] a card in your hand to Power Grab. [Moveset Low Blow].\nLow Blow · Medium Punch · Starter\nPower Grab + Light: [Strike 4].",
+      "Stays on Fighter.\n[Replace] a card in your hand to Power Grab. [Moveset Low Blow].\nLow Blow · Medium Punch · Starter\nRed Heavy + Light: [Strike 4].",
     );
     expect(definition?.addedTechnique).toMatchObject({
       sequenceRole: "starter",
       hitStrength: "medium",
       hitType: "punch",
-      primaryFaceId: MAGNUS_POWER_GRAB,
+      primary: { hitStrength: "heavy" },
       secondary: { hitStrength: "light" },
       effects: [{ type: "damage", amount: 4, target: { kind: "declared-target" } }],
     });
@@ -77,7 +77,11 @@ describe("Low Blow", () => {
     const opened = skirmishActions();
     const magnus = fighterOf(opened, MAGNUS_ID);
     const vega = fighterOf(opened, VEGA_ID);
-    const stocked = showFaceCard(showFaceCard(opened, vega, VEGA_FLASH_KICK), magnus, asFaceCardId("face-jab"));
+    const stocked = showFaceCard(
+      showFaceCard(showFaceCard(opened, vega, VEGA_FLASH_KICK), magnus, asFaceCardId("face-heavy")),
+      magnus,
+      asFaceCardId("face-jab"),
+    );
     const rewriteId = stocked.players[P1]!.hand.at(-1)!;
     const handed = withHand(stocked, P1, [LOW_BLOW]);
     const withStock = {

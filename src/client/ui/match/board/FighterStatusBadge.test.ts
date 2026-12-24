@@ -16,11 +16,14 @@ describe("fighter status badges", () => {
     const html = renderToStaticMarkup(
       createElement(FighterNameRow, {
         name: "Vega",
+        color: "yellow",
         statuses: fighterStatuses({ cannotTagIn: true }),
       }),
     );
     expect(html.indexOf("Vega")).toBeGreaterThan(-1);
-    expect(html.indexOf("Vega")).toBeLessThan(html.indexOf("Tag in"));
+    expect(html.indexOf("Vega")).toBeLessThan(html.indexOf("Yellow"));
+    expect(html.indexOf("Yellow")).toBeLessThan(html.indexOf("Tag in"));
+    expect(html).toContain('data-fighter-color="yellow"');
     expect(html).toContain('aria-label="Cannot Tag in"');
     expect(html).toContain("rotate-[15deg]");
     expect(html).toContain("bg-red-400/40");

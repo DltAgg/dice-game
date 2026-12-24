@@ -1,31 +1,13 @@
 import { getCreatureDefinition } from "../content/creatures.js";
-import type { FaceCardDefinition } from "../model/faceCards.js";
-import {
-  secondaryRequiresFaceId,
-  secondaryRequiresFaceType,
-  secondaryRequiresHitClass,
-  secondaryRequiresSequenceRole,
-  type FighterTechniqueDefinition,
-  type FighterTechniqueSecondary,
-} from "../model/fighterTechniques.js";
+import type { FighterTechniqueDefinition } from "../model/fighterTechniques.js";
 import type { CardInstanceId, CreatureId, PlayerId } from "../model/ids.js";
 import { profileForInstance } from "./cardCombat.js";
 import type { GameState } from "../model/state.js";
 import { fighterAttackBanned, isActiveFighter, opponentActiveId } from "./fighters.js";
 import { sequenceActionUsed, sequenceMeterAffordable, sequenceRoleFits } from "./offensive.js";
+import { assignTechniqueProfiles } from "./techniqueMatch.js";
 
-export function secondaryMatches(
-  face: FaceCardDefinition,
-  secondary: FighterTechniqueSecondary,
-): boolean {
-  if (secondaryRequiresFaceId(secondary)) return face.id === secondary.faceId;
-  if (secondaryRequiresFaceType(secondary)) return face.faceType === secondary.faceType;
-  if (secondaryRequiresSequenceRole(secondary)) return face.sequenceRole === secondary.sequenceRole;
-  if (!secondaryRequiresHitClass(secondary)) return false;
-  const strengthOk = !("hitStrength" in secondary) || face.hitStrength === secondary.hitStrength;
-  const strikeOk = !("hitType" in secondary) || face.hitType === secondary.hitType;
-  return strengthOk && strikeOk;
-}
+export { secondaryMatches } from "./techniqueMatch.js";
 
 export interface MatchingTechnique {
   readonly techniqueId: string;
@@ -51,6 +33,7 @@ export function matchingTechniques(
     ...(creature.addedTechniques ?? []),
   ];
   if (techniques.length === 0) return [];
+  const fighterColor = definition?.color;
 
   const hand = player.hand;
   const out: MatchingTechnique[] = [];
@@ -68,15 +51,12 @@ export function matchingTechniques(
         const a = profileForInstance(state, first);
         const b = profileForInstance(state, second);
         if (a === undefined || b === undefined) continue;
-        const firstPrimary =
-          a.face.id === technique.primaryFaceId && secondaryMatches(b.face, technique.secondary);
-        const secondPrimary =
-          b.face.id === technique.primaryFaceId && secondaryMatches(a.face, technique.secondary);
-        if (!firstPrimary && !secondPrimary) continue;
+        const assigned = assignTechniqueProfiles(a, b, technique, fighterColor);
+        if (assigned === null) continue;
         out.push({
           techniqueId: technique.id,
-          primaryCardInstanceId: firstPrimary ? first : second,
-          secondaryCardInstanceId: firstPrimary ? second : first,
+          primaryCardInstanceId: assigned.primary === a ? first : second,
+          secondaryCardInstanceId: assigned.primary === a ? second : first,
         });
       }
     }
