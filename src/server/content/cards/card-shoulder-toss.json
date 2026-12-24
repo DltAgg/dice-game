@@ -1,0 +1,16 @@
+{
+  "$schema": "../schema/card.schema.json",
+  "id": "card-shoulder-toss",
+  "name": "Shoulder Toss",
+  "type": "modify",
+  "subtypes": [],
+  "lifecycle": "one-shot",
+  "rulesText": "Red · Medium Punch · Starter. Throw. Clash 1.",
+  "colors": ["red"],
+  "hitStrength": "medium",
+  "hitType": "punch",
+  "sequenceRole": "starter",
+  "faceCardId": "face-projectile",
+  "combatRole": "throw",
+  "clashCost": 1
+}

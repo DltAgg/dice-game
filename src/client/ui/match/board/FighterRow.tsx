@@ -65,7 +65,7 @@ function DefeatedFighterCard({
       </p>
       <p className="mt-1 flex items-center gap-2 font-medium text-stone-400">
         <span>{def.name}</span>
-        <FighterColorLabel color={def.color} />
+        <FighterColorLabel colors={def.colors} />
       </p>
       <p className="text-xs text-stone-600">HP 0/{def.life}</p>
       <AttachedCards state={state} creature={creature} />
@@ -154,7 +154,7 @@ export function FighterRow({
             <FighterNameRow
               name={def?.name ?? "Fighter"}
               nameClassName="text-stone-300"
-              {...(def?.color !== undefined ? { color: def.color } : {})}
+              {...(def?.colors !== undefined ? { colors: def.colors } : {})}
               statuses={fighterStatuses({
                 cannotTagIn,
                 silenced: isCreatureSilenced(state, creatureId),

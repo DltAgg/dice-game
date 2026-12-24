@@ -22,11 +22,11 @@
     },
     {
       "cardId": "card-open-palm",
-      "copies": 3
+      "copies": 2
     },
     {
       "cardId": "card-vega-drill",
-      "copies": 2
+      "copies": 1
     },
     {
       "cardId": "card-ryu-form",
@@ -34,19 +34,19 @@
     },
     {
       "cardId": "card-low-blow",
-      "copies": 3
-    },
-    {
-      "cardId": "card-shift",
       "copies": 2
     },
     {
+      "cardId": "card-shift",
+      "copies": 1
+    },
+    {
       "cardId": "card-call-out",
-      "copies": 3
+      "copies": 2
     },
     {
       "cardId": "card-anchor",
-      "copies": 3
+      "copies": 2
     },
     {
       "cardId": "card-crushing-throw",
@@ -55,6 +55,18 @@
     {
       "cardId": "card-air-launcher",
       "copies": 2
+    },
+    {
+      "cardId": "card-shoulder-toss",
+      "copies": 3
+    },
+    {
+      "cardId": "card-leg-catch",
+      "copies": 2
+    },
+    {
+      "cardId": "card-close-toss",
+      "copies": 1
     }
   ]
 }

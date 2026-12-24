@@ -23,7 +23,7 @@ import {
 describe("validateTacticsDeck", () => {
   it("accepts the Tag Skirmish tactics list under TAG_FIGHTER_RULES", () => {
     expect(TAG_SKIRMISH_LOADOUT.deck).toHaveLength(30);
-    expect(responseCombatCount(TAG_SKIRMISH_LOADOUT.deck)).toBe(7);
+    expect(responseCombatCount(TAG_SKIRMISH_LOADOUT.deck)).toBe(6);
     expect(validateTacticsDeck(TAG_SKIRMISH_LOADOUT.deck, TAG_FIGHTER_RULES)).toEqual({
       ok: true,
     });

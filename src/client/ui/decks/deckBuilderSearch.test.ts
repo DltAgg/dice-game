@@ -10,6 +10,9 @@ import {
 const COUNTER = getCard(asCardId("card-counter"));
 const BRACE = getCard(asCardId("card-brace"));
 const CRUSHING_THROW = getCard(asCardId("card-crushing-throw"));
+const SHOULDER_TOSS = getCard(asCardId("card-shoulder-toss"));
+const LEG_CATCH = getCard(asCardId("card-leg-catch"));
+const CLOSE_TOSS = getCard(asCardId("card-close-toss"));
 const CALL_OUT = getCard(asCardId("card-call-out"));
 
 describe("deck builder catalogue filters", () => {
@@ -48,12 +51,27 @@ describe("deck builder catalogue filters", () => {
     expect(CALL_OUT).toBeDefined();
     expect(BRACE).toBeDefined();
     expect(CRUSHING_THROW).toBeDefined();
-    if (CALL_OUT === undefined || BRACE === undefined || CRUSHING_THROW === undefined) return;
+    expect(SHOULDER_TOSS).toBeDefined();
+    expect(LEG_CATCH).toBeDefined();
+    expect(CLOSE_TOSS).toBeDefined();
+    if (
+      CALL_OUT === undefined ||
+      BRACE === undefined ||
+      CRUSHING_THROW === undefined ||
+      SHOULDER_TOSS === undefined ||
+      LEG_CATCH === undefined ||
+      CLOSE_TOSS === undefined
+    ) {
+      return;
+    }
     expect(matchesCatalogueFilter(CALL_OUT, "attack")).toBe(true);
     expect(matchesCatalogueFilter(BRACE, "defense")).toBe(true);
     expect(matchesCatalogueFilter(CRUSHING_THROW, "throw")).toBe(true);
+    expect(matchesCatalogueFilter(SHOULDER_TOSS, "throw")).toBe(true);
+    expect(matchesCatalogueFilter(LEG_CATCH, "throw")).toBe(true);
+    expect(matchesCatalogueFilter(CLOSE_TOSS, "throw")).toBe(true);
     expect(ALL_CARDS.filter((card) => matchesCatalogueFilter(card, "throw")).map((card) => card.id)).toEqual(
-      ["card-crushing-throw"],
+      ["card-crushing-throw", "card-shoulder-toss", "card-leg-catch", "card-close-toss"],
     );
   });
 

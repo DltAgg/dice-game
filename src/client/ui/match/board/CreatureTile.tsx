@@ -62,7 +62,7 @@ export function CreatureTile({
       <button type="button" className="w-full text-left" onClick={() => onCreatureClick(creature)}>
         <FighterNameRow
           name={def.name}
-          color={def.color}
+          colors={def.colors}
           afterName={isLegendary ? <LegendaryBadge /> : undefined}
           statuses={fighterStatuses({
             cannotTagIn: tagInLocked(state, creature.id),

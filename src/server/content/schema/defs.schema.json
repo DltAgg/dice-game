@@ -1257,13 +1257,13 @@
     },
     "cardColor": {
       "title": "CardColor",
-      "description": "Fighter or card color. A Technique's first input must print the Active Fighter's color.",
+      "description": "Fighter, Technique, or card color. A Technique's first input must print a color the Technique asks for, or a color the Active Fighter prints when the Technique asks for no color.",
       "type": "string",
       "enum": ["yellow", "blue", "red"]
     },
     "fighterTechniquePrimary": {
       "title": "FighterTechniquePrimary",
-      "description": "Primary requirement: a sequence role, or a strike class such as a kick or a heavy. Color is checked separately against the Active Fighter.",
+      "description": "Primary requirement: a sequence role, or a strike class such as a kick or a heavy. Color is checked separately: Technique colors when printed, otherwise the Active Fighter's colors.",
       "oneOf": [
         {
           "type": "object",
@@ -1368,6 +1368,13 @@
           "pattern": "^technique-"
         },
         "name": { "type": "string", "minLength": 1 },
+        "colors": {
+          "description": "Colors the first Technique input must print. Omit when the first input uses the Active Fighter's colors.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/cardColor" }
+        },
         "primary": { "$ref": "#/$defs/fighterTechniquePrimary" },
         "hitStrength": { "$ref": "#/$defs/hitStrength" },
         "hitType": { "$ref": "#/$defs/hitType" },

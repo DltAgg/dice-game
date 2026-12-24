@@ -22,7 +22,9 @@ export interface CardCombatPrint {
   readonly faceCardId?: FaceCardId;
   /**
    * Colors this card prints. Omit or empty means colorless. A hit ignores
-   * color. The first Technique input must print the Active Fighter's color.
+   * color. The first Technique input must print a color the Technique asks
+   * for, or a color the Active Fighter prints when the Technique asks for
+   * no color.
    */
   readonly colors?: readonly CardColor[];
   /**

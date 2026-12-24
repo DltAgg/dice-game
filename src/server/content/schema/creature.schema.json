@@ -5,14 +5,17 @@
   "description": "One creature JSON document (src/server/content/creatures/<creature-id>.json). Creatures have no ATK/DEF — an attack is a pile cost plus an effect. Every legal squad has exactly one legendary.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["id", "name", "life", "color", "passiveRulesText", "attacks"],
+  "required": ["id", "name", "life", "colors", "passiveRulesText", "attacks"],
   "properties": {
     "$schema": { "type": "string" },
     "id": { "$ref": "defs.schema.json#/$defs/creatureId" },
     "name": { "type": "string", "minLength": 1 },
-    "color": {
-      "description": "Fighter color. The first Technique input must print this color when this Fighter is Active.",
-      "$ref": "defs.schema.json#/$defs/cardColor"
+    "colors": {
+      "description": "Colors this Fighter prints. At least one, unique. A Technique that asks for no color uses these colors for the first input when this Fighter is Active.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "defs.schema.json#/$defs/cardColor" }
     },
     "life": {
       "type": "integer",

@@ -7,14 +7,23 @@ const TONE: Record<CardColor, string> = {
   red: "text-rose-300/90",
 };
 
-/** Fighter color beside a name already shown on the match board. */
-export function FighterColorLabel({ color }: { color: CardColor }) {
+/** Every printed Fighter color beside a name already shown on the match board. */
+export function FighterColorLabel({ colors }: { colors: readonly CardColor[] }) {
+  if (colors.length === 0) return null;
   return (
     <span
-      className={`shrink-0 text-[0.6rem] font-semibold uppercase tracking-[0.12em] ${TONE[color]}`}
-      data-fighter-color={color}
+      className="inline-flex shrink-0 items-center gap-1"
+      data-fighter-colors={colors.join(" ")}
     >
-      {formatColorName(color)}
+      {colors.map((color) => (
+        <span
+          key={color}
+          className={`text-[0.6rem] font-semibold uppercase tracking-[0.12em] ${TONE[color]}`}
+          data-fighter-color={color}
+        >
+          {formatColorName(color)}
+        </span>
+      ))}
     </span>
   );
 }

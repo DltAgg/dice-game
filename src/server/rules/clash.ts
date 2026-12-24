@@ -189,7 +189,7 @@ export function clashCompleteTechniqueError(
   if (!sequenceRoleFits(state.offensiveState, role)) return "INVALID_TARGET";
   const sequenceActionId = `technique:${technique.id}`;
   if (sequenceActionUsed(state, sequenceActionId)) return "ALREADY_USED";
-  if (!techniqueInputsMatch(state, technique, firstId, secondaryCardInstanceId, definition?.color)) {
+  if (!techniqueInputsMatch(state, technique, firstId, secondaryCardInstanceId, definition?.colors)) {
     return "ATTACK_NOT_FUELLED";
   }
   if (!canSpendMeter(state, playerId, cost)) return "INSUFFICIENT_METER";

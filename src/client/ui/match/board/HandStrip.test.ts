@@ -72,28 +72,34 @@ function renderHand(state: GameState): string {
   );
 }
 
+function nameRowFor(html: string, name: string): string {
+  const nameAt = html.indexOf(`>${name}<`);
+  expect(nameAt).toBeGreaterThan(-1);
+  const rowEnd = html.indexOf("</p>", nameAt);
+  expect(rowEnd).toBeGreaterThan(nameAt);
+  return html.slice(nameAt, rowEnd);
+}
+
 describe("HandStrip name row", () => {
   it("puts Attack on the Low Blow name row and keeps Grab on the combat line", () => {
     const html = renderHand(withCardsInHand(startedMatch(), [LOW_BLOW]));
-    const nameAt = html.indexOf("Low Blow");
-    const attackAt = html.indexOf("Attack", nameAt);
+    const nameRow = nameRowFor(html, "Low Blow");
     const grabLine = "Red • Medium Punch • Starter • Grab • Clash 1";
-    expect(nameAt).toBeGreaterThan(-1);
-    expect(attackAt).toBeGreaterThan(nameAt);
-    expect(html).toContain('data-combat-role="attack"');
+    expect(nameRow).toContain('data-combat-role="attack"');
+    expect(nameRow).toContain(">Attack<");
     expect(html).toContain(grabLine);
     expect(html).not.toContain("Grab • Attack");
   });
 
-  it("puts Throw on Crushing Throw and leaves Counter without a role label", () => {
+  it("puts Throw on a dealt Throw card and leaves Counter without a role label", () => {
     const html = renderHand(withCardsInHand(startedMatch(), [CRUSHING_THROW, COUNTER]));
-    expect(html.indexOf("Crushing Throw")).toBeLessThan(html.indexOf("Throw"));
-    expect(html).toContain('data-combat-role="throw"');
+    const throwRow = nameRowFor(html, "Crushing Throw");
+    expect(throwRow).toContain('data-combat-role="throw"');
+    expect(throwRow).toContain(">Throw<");
     expect(html).toContain("Red • Heavy Punch • Finisher • Clash 2");
-    const counterAt = html.indexOf(">Counter<");
-    expect(counterAt).toBeGreaterThan(-1);
-    const afterCounter = html.slice(counterAt, html.indexOf("Play", counterAt));
-    expect(afterCounter).not.toContain("data-combat-role");
-    expect(afterCounter).not.toContain("Attack");
+    const counterRow = nameRowFor(html, "Counter");
+    expect(counterRow).not.toContain("data-combat-role");
+    expect(counterRow).not.toContain("Attack");
+    expect(counterRow).not.toContain("Throw");
   });
 });

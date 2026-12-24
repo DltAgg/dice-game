@@ -3,7 +3,7 @@
   "id": "creature-vega",
   "name": "Vega",
   "life": 14,
-  "color": "yellow",
+  "colors": ["yellow"],
   "archetype": "rushdown",
   "passiveRulesText": "When an opponent's effect would end your sequence, you start a new sequence if you can still declare a starter. The sequence is open, so the next hit must be a starter. Hits and Techniques already used stay spent, including the hit they stopped.",
   "restartSequenceAfterOpponentEnd": true,
@@ -74,6 +74,25 @@
         {
           "type": "damage",
           "amount": 3,
+          "target": { "kind": "declared-target" }
+        }
+      ]
+    },
+    {
+      "id": "technique-vega-rolling-throw",
+      "name": "Rolling Throw",
+      "primary": { "hitType": "kick" },
+      "hitStrength": "light",
+      "hitType": "punch",
+      "secondary": { "hitStrength": "light" },
+      "sequenceRole": "starter",
+      "combatRole": "throw",
+      "clashCost": 1,
+      "rulesText": "Yellow Kick + Light: [Strike 2].",
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 2,
           "target": { "kind": "declared-target" }
         }
       ]

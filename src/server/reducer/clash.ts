@@ -106,7 +106,7 @@ export function clashCompleteTechnique(
     technique,
     firstId,
     secondaryCardInstanceId,
-    definition?.color,
+    definition?.colors,
   );
   if (assignment === null) return "ATTACK_NOT_FUELLED";
   const spent = spendMeter(draft, playerId, cost);

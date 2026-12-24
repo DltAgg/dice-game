@@ -3,7 +3,7 @@
   "id": "creature-ryu",
   "name": "Ryu",
   "life": 12,
-  "color": "blue",
+  "colors": ["blue"],
   "archetype": "zoner",
   "passiveRulesText": "· Starter attacks deal half damage to Ryu.\n· Grappler fighters need to use 2 starters, the 1st Starter attack does not hit, to enter combo against Ryu.",
   "halveStarterDamage": true,
@@ -75,6 +75,25 @@
         {
           "type": "damage",
           "amount": 4,
+          "target": { "kind": "declared-target" }
+        }
+      ]
+    },
+    {
+      "id": "technique-ryu-close-throw",
+      "name": "Close Throw",
+      "primary": { "hitType": "punch" },
+      "hitStrength": "light",
+      "hitType": "punch",
+      "secondary": { "hitStrength": "light" },
+      "sequenceRole": "starter",
+      "combatRole": "throw",
+      "clashCost": 1,
+      "rulesText": "Blue Punch + Light: [Strike 2].",
+      "effects": [
+        {
+          "type": "damage",
+          "amount": 2,
           "target": { "kind": "declared-target" }
         }
       ]

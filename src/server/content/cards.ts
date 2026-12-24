@@ -23,6 +23,9 @@ export const CALL_OUT: CardId = asCardId("card-call-out");
 export const ANCHOR: CardId = asCardId("card-anchor");
 export const CRUSHING_THROW: CardId = asCardId("card-crushing-throw");
 export const AIR_LAUNCHER: CardId = asCardId("card-air-launcher");
+export const SHOULDER_TOSS: CardId = asCardId("card-shoulder-toss");
+export const LEG_CATCH: CardId = asCardId("card-leg-catch");
+export const CLOSE_TOSS: CardId = asCardId("card-close-toss");
 
 const cardModules = import.meta.glob("./cards/card-*.json", { eager: true, import: "default" });
 const loadedCards = catalogueFromModules<CardDefinition>(cardModules, cardOrder);

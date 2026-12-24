@@ -112,13 +112,36 @@ describe("English creature printing", () => {
     expect(formatAttackCost({ martial: 1, toxin: 1 })).toBe("Martial + Toxin");
   });
 
-  it("Ryu has no Throw", () => {
+  it("gives every Fighter a Throw Technique and leaves Throw cards unrestricted", () => {
     const ryu = ALL_CREATURES.find((creature) => creature.id === RYU);
-    expect(ryu?.techniques?.some((technique) => technique.combatRole === "throw")).toBe(false);
-    const ryuCards = ALL_CARDS.filter((card) => card.fighterRestriction === RYU);
-    expect(ryuCards.some((card) => card.combatRole === "throw")).toBe(false);
+    const closeThrow = ryu?.techniques?.find((technique) => technique.id === "technique-ryu-close-throw");
+    expect(closeThrow?.name).toBe("Close Throw");
+    expect(closeThrow?.combatRole).toBe("throw");
+    expect(closeThrow?.primary).toEqual({ hitType: "punch" });
+    expect(closeThrow?.secondary).toEqual({ hitStrength: "light" });
+    expect(closeThrow?.rulesText).toBe("Blue Punch + Light: [Strike 2].");
     const vega = ALL_CREATURES.find((creature) => creature.id === VEGA);
-    expect(vega?.techniques?.some((technique) => technique.combatRole === "throw")).toBe(false);
+    const rollingThrow = vega?.techniques?.find(
+      (technique) => technique.id === "technique-vega-rolling-throw",
+    );
+    expect(rollingThrow?.name).toBe("Rolling Throw");
+    expect(rollingThrow?.combatRole).toBe("throw");
+    expect(rollingThrow?.colors).toBeUndefined();
+    expect(rollingThrow?.rulesText).toBe("Yellow Kick + Light: [Strike 2].");
+    const magnus = ALL_CREATURES.find((creature) => creature.id === MAGNUS);
+    expect(magnus?.colors).toEqual(["red", "yellow"]);
+    const collar = magnus?.techniques?.find((technique) => technique.id === "technique-magnus-collar-tie");
+    expect(collar?.colors).toEqual(["red", "yellow"]);
+    expect(collar?.rulesText).toBe("Red or Yellow Heavy + Kick: [Strike 3].");
+    const throwCards = ALL_CARDS.filter((card) =>
+      ["card-shoulder-toss", "card-leg-catch", "card-close-toss"].includes(card.id),
+    );
+    expect(throwCards).toHaveLength(3);
+    for (const card of throwCards) {
+      expect(card.combatRole).toBe("throw");
+      expect(card.fighterRestriction).toBeUndefined();
+      expect(card.clashCost).toBe(1);
+    }
   });
 
 });
