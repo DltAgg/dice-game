@@ -8,6 +8,7 @@
   "modifySubject": "face",
   "fighterRestriction": "creature-magnus",
   "rulesText": "Rewrite the face identity of one card in your hand. That identity stays for the rest of the match.",
+  "colors": ["red"],
   "hitStrength": "heavy",
   "hitType": "kick",
   "sequenceRole": "finisher",

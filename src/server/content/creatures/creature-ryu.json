@@ -3,6 +3,7 @@
   "id": "creature-ryu",
   "name": "Ryu",
   "life": 12,
+  "color": "blue",
   "archetype": "zoner",
   "passiveRulesText": "· Starter attacks deal half damage to Ryu.\n· Grappler fighters need to use 2 starters, the 1st Starter attack does not hit, to enter combo against Ryu.",
   "halveStarterDamage": true,
@@ -24,14 +25,14 @@
     {
       "id": "technique-ryu-check-fire",
       "name": "Check Focus",
-      "primaryFaceId": "face-focus",
+      "primary": { "hitType": "punch" },
       "hitStrength": "light",
       "hitType": "punch",
       "secondary": { "sequenceRole": "extender" },
       "sequenceRole": "starter",
       "combatRole": "attack",
       "clashCost": 1,
-      "rulesText": "Focus + Extender: [Strike 2].",
+      "rulesText": "Blue Punch + Extender: [Strike 2].",
       "effects": [
         {
           "type": "damage",
@@ -43,14 +44,14 @@
     {
       "id": "technique-ryu-focused-shot",
       "name": "Focused Shot",
-      "primaryFaceId": "face-projectile",
+      "primary": { "hitType": "punch" },
       "hitStrength": "medium",
       "hitType": "punch",
       "secondary": { "hitType": "punch" },
       "sequenceRole": "extender",
       "combatRole": "attack",
       "clashCost": 1,
-      "rulesText": "Projectile + Punch: [Strike 3].",
+      "rulesText": "Blue Punch + Punch: [Strike 3].",
       "effects": [
         {
           "type": "damage",
@@ -62,14 +63,14 @@
     {
       "id": "technique-ryu-charged-shot",
       "name": "Charged Shot",
-      "primaryFaceId": "face-projectile",
+      "primary": { "hitType": "punch" },
       "hitStrength": "heavy",
       "hitType": "punch",
       "secondary": { "hitType": "kick" },
       "sequenceRole": "finisher",
       "combatRole": "attack",
       "clashCost": 2,
-      "rulesText": "Projectile + Kick: [Strike 4].",
+      "rulesText": "Blue Punch + Kick: [Strike 4].",
       "effects": [
         {
           "type": "damage",

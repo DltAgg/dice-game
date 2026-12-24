@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { TAG_FIGHTER_RULES } from "../model/config.js";
-import { asCardId, asCreatureDefinitionId } from "../model/ids.js";
+import { asCardId, asCreatureDefinitionId, asFaceCardId } from "../model/ids.js";
 import type { GameState } from "../model/state.js";
 import { createMatch } from "../setup/createMatch.js";
 import { advance } from "../reducer/reduce.js";
@@ -112,14 +112,26 @@ describe("clash legality queries", () => {
     let state = withHand(readyBoard(), P1, [LOW_BLOW, AIR_LAUNCHER, CALL_OUT]);
     state = withHand(state, P2, [BRACE]);
     const magnus = state.players[P1]!.activeCreatureId;
-    const declared = expectOk(
+    const hitId = handCardIdAt(state, P1, 0);
+    const declaredHit = expectOk(
       advance(state, {
         type: "USE_CARD_HIT",
         playerId: P1,
-        cardInstanceId: handCardIdAt(state, P1, 0),
+        cardInstanceId: hitId,
         sourceCreatureId: magnus,
       }),
     );
+    const haymaker = asFaceCardId("face-haymaker");
+    const declared: GameState = {
+      ...declaredHit,
+      cards: {
+        ...declaredHit.cards,
+        [hitId]: { ...declaredHit.cards[hitId]!, combatFaceCardId: haymaker },
+      },
+      chainStack: declaredHit.chainStack.map((link) =>
+        link.cardInstanceId === hitId ? { ...link, faceCardId: haymaker } : link,
+      ),
+    };
     const defenderTurn = pass(declared, P1);
     const braced = expectOk(
       advance(defenderTurn, {

@@ -16,7 +16,7 @@ const P2 = asPlayerId("p2");
 const ANCHOR = asCardId("card-anchor");
 const CALL_OUT = asCardId("card-call-out");
 const SHIFT = asCardId("card-shift");
-const VEGA_DRILL = asCardId("card-vega-drill");
+const AIR_LAUNCHER = asCardId("card-air-launcher");
 
 function startedMatch(): GameState {
   return createMatch({
@@ -70,9 +70,9 @@ describe("stagedAttackOffer", () => {
   });
 
   it("offers a Technique when two staged cards match the Active Fighter", () => {
-    const withDash = takeToHand(startedMatch(), VEGA_DRILL);
-    const withLight = takeToHand(withDash.state, ANCHOR);
-    const offer = stagedAttackOffer(withLight.state, P1, [withDash.id, withLight.id]);
+    const withKick = takeToHand(startedMatch(), AIR_LAUNCHER);
+    const withLight = takeToHand(withKick.state, ANCHOR);
+    const offer = stagedAttackOffer(withLight.state, P1, [withKick.id, withLight.id]);
     expect(offer?.kind).toBe("technique");
   });
 

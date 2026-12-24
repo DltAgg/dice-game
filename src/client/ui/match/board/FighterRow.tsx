@@ -12,6 +12,7 @@ import {
   type PlayerId,
 } from "@server";
 import { CreatureTile } from "./CreatureTile";
+import { FighterColorLabel } from "./FighterColorLabel";
 import { FighterNameRow, fighterStatuses } from "./FighterStatusBadge";
 import { FighterInspectHover } from "./FighterInspectTooltip";
 import { ReserveTagAssist } from "./TagAssistBar";
@@ -62,7 +63,10 @@ function DefeatedFighterCard({
       <p className="text-[0.6rem] font-semibold uppercase tracking-[0.14em] text-red-400/80">
         KO · {role}
       </p>
-      <p className="mt-1 font-medium text-stone-400">{def.name}</p>
+      <p className="mt-1 flex items-center gap-2 font-medium text-stone-400">
+        <span>{def.name}</span>
+        <FighterColorLabel color={def.color} />
+      </p>
       <p className="text-xs text-stone-600">HP 0/{def.life}</p>
       <AttachedCards state={state} creature={creature} />
     </div>
@@ -150,6 +154,7 @@ export function FighterRow({
             <FighterNameRow
               name={def?.name ?? "Fighter"}
               nameClassName="text-stone-300"
+              {...(def?.color !== undefined ? { color: def.color } : {})}
               statuses={fighterStatuses({
                 cannotTagIn,
                 silenced: isCreatureSilenced(state, creatureId),

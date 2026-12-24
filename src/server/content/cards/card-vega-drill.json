@@ -7,11 +7,12 @@
   "lifecycle": "persistent",
   "modifySubject": "moveset",
   "fighterRestriction": "creature-vega",
-  "rulesText": "Stays on Fighter.\n[Moveset Drill].\nDrill \u00b7 Heavy Punch \u00b7 Finisher\nDash + Heavy: [Strike 2]. [Tag out] the opponent's Active Fighter and it cannot [Tag in] until the end of its next turn.",
+  "colors": ["yellow"],
+  "rulesText": "Stays on Fighter.\n[Moveset Drill].\nDrill \u00b7 Heavy Punch \u00b7 Finisher\nYellow Heavy + Heavy: [Strike 2]. [Tag out] the opponent's Active Fighter and it cannot [Tag in] until the end of its next turn.",
   "addedTechnique": {
     "id": "technique-vega-drill",
     "name": "Drill",
-    "primaryFaceId": "face-dash",
+    "primary": { "hitStrength": "heavy" },
     "hitStrength": "heavy",
     "hitType": "punch",
     "sequenceRole": "finisher",
@@ -36,7 +37,7 @@
         "preventTagIn": true
       }
     ],
-    "rulesText": "Heavy punch. Finisher. Dash + Heavy: [Strike 2]. [Tag out] the opponent's Active Fighter and it cannot [Tag in] until the end of its next turn."
+    "rulesText": "Heavy punch. Finisher. Yellow Heavy + Heavy: [Strike 2]. [Tag out] the opponent's Active Fighter and it cannot [Tag in] until the end of its next turn."
   },
   "hitStrength": "heavy",
   "hitType": "punch",

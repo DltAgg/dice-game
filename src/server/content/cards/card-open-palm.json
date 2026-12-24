@@ -8,6 +8,7 @@
   "modifySubject": "face",
   "meterCost": 2,
   "rulesText": "[Choose face] of a card in your hand.",
+  "colors": ["blue"],
   "hitStrength": "light",
   "hitType": "punch",
   "sequenceRole": "extender",

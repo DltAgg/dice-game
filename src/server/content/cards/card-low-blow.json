@@ -8,11 +8,12 @@
   "modifySubject": "moveset",
   "fighterRestriction": "creature-magnus",
   "replaceFaceId": "face-power-grab",
-  "rulesText": "Stays on Fighter.\n[Replace] a card in your hand to Power Grab. [Moveset Low Blow].\nLow Blow \u00b7 Medium Punch \u00b7 Starter\nPower Grab + Light: [Strike 4].",
+  "colors": ["red"],
+  "rulesText": "Stays on Fighter.\n[Replace] a card in your hand to Power Grab. [Moveset Low Blow].\nLow Blow \u00b7 Medium Punch \u00b7 Starter\nRed Heavy + Light: [Strike 4].",
   "addedTechnique": {
     "id": "technique-magnus-low-blow",
     "name": "Low Blow",
-    "primaryFaceId": "face-power-grab",
+    "primary": { "hitStrength": "heavy" },
     "hitStrength": "medium",
     "hitType": "punch",
     "secondary": {
@@ -30,7 +31,7 @@
         }
       }
     ],
-    "rulesText": "Power Grab + Light: [Strike 4]."
+    "rulesText": "Red Heavy + Light: [Strike 4]."
   },
   "hitStrength": "medium",
   "hitType": "punch",

@@ -1,6 +1,7 @@
 export * from "./attributes.js";
 export * from "./cards.js";
 export * from "./cardCombatPrint.js";
+export * from "./color.js";
 export * from "./combatRole.js";
 export * from "./config.js";
 export * from "./creatures.js";

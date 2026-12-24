@@ -18,6 +18,7 @@ import {
 } from "@server";
 import { KeywordRichText } from "@client/ui/keywords/KeywordReminders";
 import { LegendaryBadge } from "@client/ui/cards/LegendaryBadge";
+import { FighterColorLabel } from "./FighterColorLabel";
 import { formatCostDetail } from "../intents/format";
 import {
   CREATURE_TOOLTIP_GAP_PX,
@@ -118,6 +119,7 @@ function FighterInspectPair({
       >
         <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-stone-100">
           <span>{def.name}</span>
+          <FighterColorLabel color={def.color} />
           {isLegendary && <LegendaryBadge />}
         </p>
         <p className="mt-1 text-xs text-stone-400">

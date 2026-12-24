@@ -158,7 +158,7 @@ describe("playtest hits and techniques", () => {
     let state = inActions();
     const magnus = fighter(state, MAGNUS);
     const vega = fighter(state, VEGA);
-    state = withActive(show(show(state, magnus, MAGNUS_POWER_GRAB), vega, DASH), magnus);
+    state = withActive(show(show(state, magnus, asFaceCardId("face-heavy")), vega, DASH), magnus);
     const collar = matchingTechniques(state, P1, magnus).find(
       (match) => match.techniqueId === "technique-magnus-collar-tie",
     );
@@ -175,7 +175,7 @@ describe("playtest hits and techniques", () => {
         }),
       ),
     );
-    const thrownReady = show(show(combo, magnus, MAGNUS_POWER_GRAB), vega, PROJECTILE);
+    const thrownReady = show(show(combo, magnus, asFaceCardId("face-heavy")), vega, CRESCENT);
     const thrown = matchingTechniques(thrownReady, P1, magnus).find(
       (match) => match.techniqueId === "technique-magnus-lariat-throw",
     );

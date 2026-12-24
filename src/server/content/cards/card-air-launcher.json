@@ -17,6 +17,7 @@
   "exDraw": 3,
   "exExtraActionPhase": true,
   "rulesText": "Requires: Vega as Active Fighter and a Kick Finisher Attack.\n[Strike 3].\n[Draw 3]. Take an extra actions phase.\nShift cannot [Redirect] this hit.",
+  "colors": ["yellow"],
   "hitStrength": "light",
   "hitType": "kick",
   "sequenceRole": "extender",

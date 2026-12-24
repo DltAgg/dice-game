@@ -101,7 +101,7 @@ function installGrapplerCatalogue(): void {
       {
         id: "technique-grappler-power-lariat",
         name: "Power Lariat",
-        primaryFaceId: LARIAT,
+        primary: { hitType: "punch" },
         hitStrength: "heavy",
         hitType: "punch",
         secondary: { faceType: "grab" },
@@ -111,7 +111,7 @@ function installGrapplerCatalogue(): void {
       {
         id: "technique-grappler-lariat-guard",
         name: "Lariat Guard",
-        primaryFaceId: LARIAT,
+        primary: { hitType: "punch" },
         hitStrength: "medium",
         hitType: "punch",
         secondary: { faceType: "guard" },
@@ -121,7 +121,7 @@ function installGrapplerCatalogue(): void {
       {
         id: "technique-grappler-jab-command",
         name: "Jab Command",
-        primaryFaceId: JAB,
+        primary: { hitType: "punch" },
         hitStrength: "light",
         hitType: "punch",
         secondary: { faceId: COMMAND_GRAB },
@@ -414,7 +414,7 @@ describe("029 fighter combat core", () => {
         {
           id: "technique-fixture-striker-power-slash",
           name: "Power Slash",
-          primaryFaceId: strikerFace as FaceCardId,
+          primary: { hitType: "punch" },
           hitStrength: "heavy",
           hitType: "punch",
           secondary: { faceType: "grab" },

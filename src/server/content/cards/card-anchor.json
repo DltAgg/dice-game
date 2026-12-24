@@ -43,6 +43,7 @@
       }
     ]
   },
+  "colors": ["yellow"],
   "hitStrength": "light",
   "hitType": "punch",
   "sequenceRole": "starter",

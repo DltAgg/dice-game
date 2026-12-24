@@ -1,3 +1,4 @@
+import type { CardColor } from "./color.js";
 import type { CombatRole } from "./combatRole.js";
 import type { HitStrength, HitType } from "./hitClass.js";
 import type { FaceCardId } from "./ids.js";
@@ -19,6 +20,11 @@ export interface CardCombatPrint {
    * secondary effects.
    */
   readonly faceCardId?: FaceCardId;
+  /**
+   * Colors this card prints. Omit or empty means colorless. A hit ignores
+   * color. The first Technique input must print the Active Fighter's color.
+   */
+  readonly colors?: readonly CardColor[];
   /**
    * Clash role when this card is committed. A punch or kick hit is Attack
    * unless this prints otherwise. Parry and Brace print Defense.

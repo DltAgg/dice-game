@@ -82,7 +82,7 @@ function install(): void {
       {
         id: "technique-seq-meter-medium",
         name: "Medium Punch",
-        primaryFaceId: HEAVY_FACE,
+        primary: { hitType: "kick" },
         hitStrength: "medium",
         hitType: "punch",
         secondary: { hitType: "punch" },

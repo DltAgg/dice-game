@@ -60,24 +60,24 @@ function withCardInHand(
 }
 
 describe("formatHandCombatLine", () => {
-  it("prints fighter, face, strength and strike, sequence role, combat role, and clash cost", () => {
+  it("prints color, strength and strike, sequence role, combat role, and clash cost", () => {
     const opened = withCardInHand(startedMatch(), CALL_OUT);
     expect(formatHandCombatLine(opened.state, opened.cardInstanceId)).toBe(
-      "Ryu • Projectile • Medium Punch • Starter • Attack • Clash 1",
+      "Blue • Medium Punch • Starter • Attack • Clash 1",
     );
   });
 
-  it("prints Defense and clash cost on Brace", () => {
+  it("prints Colorless, Defense, and clash cost on Brace", () => {
     const opened = withCardInHand(startedMatch(), BRACE);
     expect(formatHandCombatLine(opened.state, opened.cardInstanceId)).toBe(
-      "Vega • Crescent • Medium Kick • Finisher • Defense • Clash 1",
+      "Colorless • Medium Kick • Finisher • Defense • Clash 1",
     );
   });
 
   it("leaves Counter without a combat role or clash cost", () => {
     const opened = withCardInHand(startedMatch(), COUNTER);
     expect(formatHandCombatLine(opened.state, opened.cardInstanceId)).toBe(
-      "Vega • Forward Rush • Heavy Kick • Finisher",
+      "Colorless • Heavy Kick • Finisher",
     );
   });
 });

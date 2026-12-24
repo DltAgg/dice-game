@@ -159,7 +159,7 @@ function install(): void {
       {
         id: "technique-seq-lariat-grab",
         name: "Lariat Grab",
-        primaryFaceId: LARIAT,
+        primary: { hitType: "punch" },
         hitStrength: "heavy",
         hitType: "punch",
         secondary: { faceType: "grab" },
@@ -169,7 +169,7 @@ function install(): void {
       {
         id: "technique-seq-lariat-finish",
         name: "Lariat Finish",
-        primaryFaceId: LARIAT,
+        primary: { hitType: "punch" },
         hitStrength: "heavy",
         hitType: "punch",
         secondary: { faceId: FINISH },
@@ -179,7 +179,7 @@ function install(): void {
       {
         id: "technique-seq-lariat-extend",
         name: "Lariat Extend",
-        primaryFaceId: LARIAT,
+        primary: { hitType: "punch" },
         hitStrength: "medium",
         hitType: "punch",
         secondary: { faceType: "grab" },
@@ -189,7 +189,7 @@ function install(): void {
       {
         id: "technique-seq-power-bomb",
         name: "Power Bomb",
-        primaryFaceId: LARIAT,
+        primary: { hitType: "punch" },
         hitStrength: "heavy",
         hitType: "punch",
         secondary: { faceType: "grab" },
@@ -369,7 +369,6 @@ describe("030 offensive control", () => {
         const event = entry.event;
         return (
           event.type === "technique-used" &&
-          event.primaryFaceCardId === LARIAT &&
           event.secondaryFaceCardId === GRAB
         );
       }),

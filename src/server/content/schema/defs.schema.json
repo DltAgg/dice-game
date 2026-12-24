@@ -1255,9 +1255,54 @@
       "type": "string",
       "enum": ["kick", "punch"]
     },
+    "cardColor": {
+      "title": "CardColor",
+      "description": "Fighter or card color. A Technique's first input must print the Active Fighter's color.",
+      "type": "string",
+      "enum": ["yellow", "blue", "red"]
+    },
+    "fighterTechniquePrimary": {
+      "title": "FighterTechniquePrimary",
+      "description": "Primary requirement: a sequence role, or a strike class such as a kick or a heavy. Color is checked separately against the Active Fighter.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["sequenceRole"],
+          "properties": {
+            "sequenceRole": { "$ref": "#/$defs/sequenceRole" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["hitStrength", "hitType"],
+          "properties": {
+            "hitStrength": { "$ref": "#/$defs/hitStrength" },
+            "hitType": { "$ref": "#/$defs/hitType" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["hitStrength"],
+          "properties": {
+            "hitStrength": { "$ref": "#/$defs/hitStrength" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["hitType"],
+          "properties": {
+            "hitType": { "$ref": "#/$defs/hitType" }
+          }
+        }
+      ]
+    },
     "fighterTechniqueSecondary": {
       "title": "FighterTechniqueSecondary",
-      "description": "Secondary requirement: a named face, a face type, a sequence role, or a strike class such as a light kick.",
+      "description": "Secondary requirement: a named face, a face type, a sequence role, or a strike class such as a light kick. Color is not required.",
       "oneOf": [
         {
           "type": "object",
@@ -1315,7 +1360,7 @@
       "description": "Two-face Fighter move (spec 029). Not a combo system.",
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "name", "primaryFaceId", "hitStrength", "hitType", "secondary", "effects"],
+      "required": ["id", "name", "primary", "hitStrength", "hitType", "secondary", "effects"],
       "properties": {
         "id": {
           "type": "string",
@@ -1323,7 +1368,7 @@
           "pattern": "^technique-"
         },
         "name": { "type": "string", "minLength": 1 },
-        "primaryFaceId": { "$ref": "#/$defs/faceId" },
+        "primary": { "$ref": "#/$defs/fighterTechniquePrimary" },
         "hitStrength": { "$ref": "#/$defs/hitStrength" },
         "hitType": { "$ref": "#/$defs/hitType" },
         "secondary": { "$ref": "#/$defs/fighterTechniqueSecondary" },

@@ -79,7 +79,7 @@ const DIE_MOD = testCard({
 const ADDED = {
   id: "technique-beh-added",
   name: "Added",
-  primaryFaceId: LARIAT,
+  primary: { hitType: "punch" as const },
   hitStrength: "heavy" as const,
   hitType: "punch" as const,
   secondary: { faceId: GUARD },
@@ -109,7 +109,7 @@ const TAG_OUT_MOD = testCard({
   addedTechnique: {
     id: "technique-beh-tag-out",
     name: "Tag Out",
-    primaryFaceId: JAB,
+    primary: { hitType: "punch" },
     hitStrength: "heavy",
     hitType: "punch",
     secondary: { faceId: LARIAT },
@@ -129,7 +129,7 @@ const LOCK_TAG_OUT = testCard({
   addedTechnique: {
     id: "technique-beh-tag-out-lock",
     name: "Tag Out Lock",
-    primaryFaceId: JAB,
+    primary: { hitType: "punch" },
     hitStrength: "heavy",
     hitType: "punch",
     secondary: { faceId: LARIAT },
@@ -152,7 +152,7 @@ const REPLACE_MOD = testCard({
   addedTechnique: {
     id: "technique-beh-replaced",
     name: "Replaced",
-    primaryFaceId: GUARD,
+    primary: { hitType: "punch" },
     hitStrength: "medium",
     hitType: "punch",
     secondary: { faceId: JAB },
@@ -257,7 +257,7 @@ function install(): void {
       {
         id: "technique-beh-lariat-grab",
         name: "Lariat Grab",
-        primaryFaceId: LARIAT,
+        primary: { hitType: "punch" },
         hitStrength: "heavy",
         hitType: "punch",
         secondary: { faceType: "grab" },
