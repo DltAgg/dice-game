@@ -16,7 +16,7 @@ import {
 const CALL_OUT = asCardId("card-call-out");
 const BRACE = asCardId("card-brace");
 const PARRY = asCardId("card-parry");
-const COUNTER = asCardId("card-counter");
+const GUARD = asCardId("card-guard");
 const LOW_BLOW = asCardId("card-low-blow");
 const AIR_LAUNCHER = asCardId("card-air-launcher");
 const SHIFT = asCardId("card-shift");
@@ -47,7 +47,7 @@ function clashDeck() {
     CALL_OUT, CALL_OUT, CALL_OUT,
     BRACE, BRACE, BRACE,
     PARRY, PARRY, PARRY,
-    COUNTER, COUNTER, COUNTER,
+    asCardId("card-ryu-form"), asCardId("card-ryu-form"), asCardId("card-ryu-form"),
     LOW_BLOW, LOW_BLOW, LOW_BLOW,
     SHIFT, SHIFT, SHIFT,
     AIR_LAUNCHER, AIR_LAUNCHER,
@@ -173,9 +173,30 @@ describe("clash", () => {
     expect(resolved.turn).toBe(declared.turn + 1);
   });
 
-  it("Counter cannot clash", () => {
+  it("Guard clash commit spends clash cost and stops damage", () => {
     let state = withHand(readyBoard(), P1, [CALL_OUT]);
-    state = withHand(state, P2, [COUNTER]);
+    state = withHand(state, P2, [GUARD]);
+    const target = state.players[P2]!.activeCreatureId;
+    const before = state.creatures[target]!.damage;
+    const declared = declareHit(state, P1, fighter(state, P1, VEGA));
+    const defenderTurn = pass(declared, P1);
+    const committed = expectOk(
+      advance(defenderTurn, {
+        type: "CLASH_COMMIT",
+        playerId: P2,
+        cardInstanceId: handCardIdAt(defenderTurn, P2, 0),
+      }),
+    );
+    expect(committed.players[P2]?.meter).toBe(3);
+    const resolved = resolveOpenChain(committed);
+    expect(resolved.creatures[target]?.damage).toBe(before);
+    expect(resolved.offensiveState).toBe("open");
+    expect(resolved.activePlayerId).toBe(P1);
+  });
+
+  it("Call Out cannot clash against an Attack", () => {
+    let state = withHand(readyBoard(), P1, [CALL_OUT]);
+    state = withHand(state, P2, [CALL_OUT]);
     const declared = declareHit(state, P1, fighter(state, P1, VEGA));
     const defenderTurn = pass(declared, P1);
     const denied = advance(defenderTurn, {
@@ -346,7 +367,7 @@ describe("clash", () => {
     let state = withHand(readyBoard(), P1, [CALL_OUT]);
     const combo = resolveOpenChain(declareHit(state, P1, fighter(state, P1, VEGA)));
     state = withHand(withMeter(combo, P1, 5), P1, [SHIFT, CALL_OUT]);
-    state = withHand(withMeter(state, P2, 5), P2, [CALL_OUT, BRACE, PARRY, COUNTER, SHIFT]);
+    state = withHand(withMeter(state, P2, 5), P2, [CALL_OUT, BRACE, PARRY, GUARD, SHIFT]);
     const throwDeclared = expectOk(
       advance(state, {
         type: "USE_TECHNIQUE",

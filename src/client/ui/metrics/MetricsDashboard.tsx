@@ -202,7 +202,7 @@ export function MetricsDashboard() {
             <ChartPanel title="What players committed to" caption="Card hits, Techniques, Assists, Tags, and ending the sequence.">
               <BarList items={fighting.commitmentMix} />
             </ChartPanel>
-            <ChartPanel title="Chain answers" caption="Counter, Parry, Brace, and Shift against reaction windows.">
+            <ChartPanel title="Chain answers" caption="Parry, Brace, Guard, Cover, and Shift against reaction windows.">
               <BarList items={fighting.defenseMix} />
             </ChartPanel>
             <ChartPanel title="Declared hits" caption="Face, Technique, and Assist names.">

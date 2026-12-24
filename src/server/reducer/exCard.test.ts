@@ -41,7 +41,6 @@ const RUSH = asFaceCardId("face-blitz-rush");
 const LARIAT = asFaceCardId("face-lariat");
 const JAB = asFaceCardId("face-jab");
 const RYU_FORWARD_RUSH = asFaceCardId("face-forward-rush");
-const COUNTER = asCardId("card-counter");
 const PARRY = asCardId("card-parry");
 const BRACE = asCardId("card-brace");
 const CRUSHING_THROW = asCardId("card-crushing-throw");
@@ -535,31 +534,18 @@ describe("spec 035 EX cards", () => {
     expect(meterOf(first, P1)).toBe(0);
   });
 
-  it("lets Counter answer an ordinary card and refuses it on an EX card or a hit", () => {
+  it("lets Parry answer an EX-replaced hit and refuses Brace on an ordinary card", () => {
     const opened = withHand(withMeter(actions(), P1, 0), P1, [STRIKE_MOD.id]);
     const defender = defenderId(opened);
     const played = expectOk(play(opened, P1, 0, defender));
-    const countered = expectOk(play(withHand(played, P2, [COUNTER]), P2));
-    const drained = resolveOpenChain(countered);
-    expect(damage(drained, defender)).toBe(0);
-
-    const hit = declarePowerBomb(powerBombWindow(0, []));
-    const passed = pass(hit, P1);
-    const armed = withHand(passed, P2, [COUNTER]);
-    const onHit = play(armed, P2);
-    expect(onHit.ok).toBe(false);
-    expect(onHit.state).toBe(armed);
+    const braceArmed = withHand(played, P2, [BRACE]);
+    const onCard = play(braceArmed, P2);
+    expect(onCard.ok).toBe(false);
+    expect(onCard.state).toBe(braceArmed);
 
     const exHit = declarePowerBomb(powerBombWindow());
     const exPlayed = expectOk(play(exHit, P1));
     const exPassed = pass(exPlayed, P1);
-    const exArmed = withHand(exPassed, P2, [COUNTER]);
-    const onEx = play(exArmed, P2);
-    expect(onEx.ok).toBe(false);
-    expect(onEx.state).toBe(exArmed);
-    expect(exArmed.chainStack.every((link) => link.negated === false)).toBe(true);
-    expect(meterOf(exArmed, P2)).toBe(0);
-
     const parryHand = withHand(exPassed, P2, [PARRY]);
     const parried = expectOk(play(parryHand, P2));
     expect(parried.chainStack.some((link) => link.kind === "combat-action" && link.negated)).toBe(

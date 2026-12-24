@@ -178,7 +178,6 @@ describe("lookupKeywordReminders", () => {
   it("recognizes the tag-fighter keywords on current print", () => {
     const print = [
       "[Block 2].",
-      "[Counter].",
       "[Parry].",
       "[Replace] to Grab. [Moveset Low Blow].",
       "[Tag in] a Reserve Fighter.",
@@ -190,7 +189,6 @@ describe("lookupKeywordReminders", () => {
     const rows = lookupKeywordReminders(print);
     expect(rows.map((row) => row.token)).toEqual([
       "[Block N]",
-      "[Counter]",
       "[Parry]",
       "[Replace]",
       "[Moveset X]",

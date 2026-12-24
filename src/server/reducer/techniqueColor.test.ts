@@ -106,7 +106,7 @@ const DECK = [
   CALL_OUT, CALL_OUT, CALL_OUT,
   SHIFT, SHIFT, SHIFT,
   asCardId("card-parry"), asCardId("card-parry"),
-  asCardId("card-counter"), asCardId("card-counter"),
+  asCardId("card-shoulder-toss"), asCardId("card-shoulder-toss"),
   asCardId("card-open-palm"), asCardId("card-open-palm"),
   asCardId("card-low-blow"), asCardId("card-low-blow"),
   asCardId("card-reforge-grip"), asCardId("card-reforge-grip"),

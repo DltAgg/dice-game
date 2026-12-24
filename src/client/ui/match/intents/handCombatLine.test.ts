@@ -15,7 +15,7 @@ const P1 = asPlayerId("p1");
 const P2 = asPlayerId("p2");
 const CALL_OUT = asCardId("card-call-out");
 const BRACE = asCardId("card-brace");
-const COUNTER = asCardId("card-counter");
+const GUARD = asCardId("card-guard");
 const LOW_BLOW = asCardId("card-low-blow");
 const CRUSHING_THROW = asCardId("card-crushing-throw");
 const POWER_GRAB = asFaceCardId("face-power-grab");
@@ -79,10 +79,10 @@ describe("formatHandCombatLine", () => {
     );
   });
 
-  it("leaves Counter without a clash cost", () => {
-    const opened = withCardInHand(startedMatch(), COUNTER);
+  it("prints Colorless and clash cost on Guard", () => {
+    const opened = withCardInHand(startedMatch(), GUARD);
     expect(formatHandCombatLine(opened.state, opened.cardInstanceId)).toBe(
-      "Colorless • Heavy Kick • Finisher",
+      "Colorless • Light Kick • Extender • Clash 1",
     );
   });
 

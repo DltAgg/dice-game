@@ -13,12 +13,16 @@
       "copies": 3
     },
     {
-      "cardId": "card-counter",
-      "copies": 3
-    },
-    {
       "cardId": "card-parry",
       "copies": 2
+    },
+    {
+      "cardId": "card-guard",
+      "copies": 2
+    },
+    {
+      "cardId": "card-cover",
+      "copies": 1
     },
     {
       "cardId": "card-open-palm",

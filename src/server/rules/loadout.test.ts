@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL_CARDS, AIR_LAUNCHER, BRACE, CRUSHING_THROW, COUNTER, OPEN_PALM, PARRY, SHIFT, getCard } from "../content/cards.js";
+import { ALL_CARDS, AIR_LAUNCHER, BRACE, COVER, CRUSHING_THROW, GUARD, OPEN_PALM, PARRY, SHIFT, getCard } from "../content/cards.js";
 import { MAGNUS, RYU, VEGA } from "../content/creatures.js";
 import {
   AGGRO_LOADOUT,
@@ -23,7 +23,7 @@ import {
 describe("validateTacticsDeck", () => {
   it("accepts the Tag Skirmish tactics list under TAG_FIGHTER_RULES", () => {
     expect(TAG_SKIRMISH_LOADOUT.deck).toHaveLength(30);
-    expect(responseCombatCount(TAG_SKIRMISH_LOADOUT.deck)).toBe(6);
+    expect(responseCombatCount(TAG_SKIRMISH_LOADOUT.deck)).toBe(9);
     expect(validateTacticsDeck(TAG_SKIRMISH_LOADOUT.deck, TAG_FIGHTER_RULES)).toEqual({
       ok: true,
     });
@@ -97,7 +97,7 @@ describe("validateTacticsDeck", () => {
     const three = (id: typeof PARRY) => [id, id, id];
     const nine = [...three(PARRY), ...three(BRACE), ...three(SHIFT)];
     const filler = [
-      asCardId("card-counter"),
+      asCardId("card-shoulder-toss"),
       asCardId("card-reforge-grip"),
       asCardId("card-vega-drill"),
       asCardId("card-ryu-form"),
@@ -129,7 +129,7 @@ describe("validateTacticsDeck", () => {
     });
   });
 
-  it("keeps Parry, Brace, and Shift playable as before, with subtype combat", () => {
+  it("keeps Parry, Brace, Guard, Cover, and Shift playable as before, with subtype combat", () => {
     expect(getCard(PARRY)).toMatchObject({
       type: "response",
       subtypes: ["combat"],
@@ -171,10 +171,30 @@ describe("validateTacticsDeck", () => {
     });
     expect(shift?.effect).toBeUndefined();
 
-    const counter = getCard(COUNTER);
-    expect(counter?.type).toBe("response");
-    expect(counter?.subtypes).toEqual([]);
-    expect(counter?.subtypes.includes("combat")).toBe(false);
+    expect(getCard(GUARD)).toMatchObject({
+      type: "response",
+      subtypes: ["combat"],
+      lifecycle: "one-shot",
+      rulesText: "[Block 1].",
+      combatRole: "defense",
+      clashCost: 1,
+      hitStrength: "light",
+      hitType: "kick",
+      sequenceRole: "extender",
+      faceCardId: "face-kick",
+    });
+    expect(getCard(COVER)).toMatchObject({
+      type: "response",
+      subtypes: ["combat"],
+      lifecycle: "one-shot",
+      rulesText: "[Block 3].",
+      combatRole: "defense",
+      clashCost: 2,
+      hitStrength: "heavy",
+      hitType: "punch",
+      sequenceRole: "finisher",
+      faceCardId: "face-heavy",
+    });
   });
 
   it("includes every Tag Skirmish deck card in the catalogue", () => {

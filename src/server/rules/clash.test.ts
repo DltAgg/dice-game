@@ -21,7 +21,6 @@ import { hasLegalReactionOffer } from "./reactions.js";
 
 const CALL_OUT = asCardId("card-call-out");
 const BRACE = asCardId("card-brace");
-const COUNTER = asCardId("card-counter");
 const LOW_BLOW = asCardId("card-low-blow");
 const AIR_LAUNCHER = asCardId("card-air-launcher");
 const MAGNUS = asCreatureDefinitionId("creature-magnus");
@@ -32,7 +31,7 @@ function clashDeck() {
   return [
     CALL_OUT, CALL_OUT, CALL_OUT,
     BRACE, BRACE, BRACE,
-    COUNTER, COUNTER, COUNTER,
+    asCardId("card-ryu-form"), asCardId("card-ryu-form"), asCardId("card-ryu-form"),
     LOW_BLOW, LOW_BLOW, LOW_BLOW,
     AIR_LAUNCHER, AIR_LAUNCHER,
     asCardId("card-anchor"), asCardId("card-anchor"), asCardId("card-anchor"),
@@ -77,9 +76,9 @@ function pass(state: GameState, playerId: typeof P1): GameState {
 }
 
 describe("clash legality queries", () => {
-  it("lists Brace and not Counter after the defender receives priority", () => {
+  it("lists Brace and not Call Out after the defender receives priority", () => {
     let state = withHand(readyBoard(), P1, [CALL_OUT]);
-    state = withHand(state, P2, [BRACE, COUNTER]);
+    state = withHand(state, P2, [BRACE, CALL_OUT]);
     const source = state.players[P1]!.creatureIds.find(
       (id) => state.creatures[id]?.definitionId === VEGA,
     )!;

@@ -1,0 +1,28 @@
+{
+  "$schema": "../schema/card.schema.json",
+  "id": "card-guard",
+  "name": "Guard",
+  "type": "response",
+  "subtypes": [
+    "combat"
+  ],
+  "lifecycle": "one-shot",
+  "rulesText": "[Block 1].",
+  "effect": {
+    "effects": [
+      {
+        "type": "reduce-damage",
+        "amount": 1,
+        "target": {
+          "kind": "chain-attack-target"
+        }
+      }
+    ]
+  },
+  "hitStrength": "light",
+  "hitType": "kick",
+  "sequenceRole": "extender",
+  "faceCardId": "face-kick",
+  "combatRole": "defense",
+  "clashCost": 1
+}

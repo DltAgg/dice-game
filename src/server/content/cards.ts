@@ -11,7 +11,8 @@ import { lookupOverlayCard } from "./runtimeOverlay.js";
  */
 
 export const BRACE: CardId = asCardId("card-brace");
-export const COUNTER: CardId = asCardId("card-counter");
+export const GUARD: CardId = asCardId("card-guard");
+export const COVER: CardId = asCardId("card-cover");
 export const PARRY: CardId = asCardId("card-parry");
 export const OPEN_PALM: CardId = asCardId("card-open-palm");
 export const REFORGE_GRIP: CardId = asCardId("card-reforge-grip");

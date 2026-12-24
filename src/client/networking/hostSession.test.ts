@@ -1013,7 +1013,7 @@ describe("host/client clash intents (P2 guest)", () => {
     return [
       CALL_OUT, CALL_OUT, CALL_OUT,
       BRACE, BRACE, BRACE,
-      asCardId("card-counter"), asCardId("card-counter"), asCardId("card-counter"),
+      asCardId("card-ryu-form"), asCardId("card-ryu-form"), asCardId("card-ryu-form"),
       LOW_BLOW, LOW_BLOW, LOW_BLOW,
       AIR_LAUNCHER, AIR_LAUNCHER,
       asCardId("card-anchor"), asCardId("card-anchor"), asCardId("card-anchor"),

@@ -29,7 +29,7 @@ export interface CardCombatPrint {
   readonly colors?: readonly CardColor[];
   /**
    * Clash role when this card is committed. A punch or kick hit is Attack
-   * unless this prints otherwise. Parry and Brace print Defense.
+   * unless this prints otherwise. Parry, Brace, Guard, and Cover print Defense.
    */
   readonly combatRole?: CombatRole;
   /**

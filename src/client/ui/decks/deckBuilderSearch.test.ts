@@ -7,8 +7,10 @@ import {
   matchesCatalogueFilter,
 } from "./deckBuilderSearch.js";
 
-const COUNTER = getCard(asCardId("card-counter"));
 const BRACE = getCard(asCardId("card-brace"));
+const GUARD = getCard(asCardId("card-guard"));
+const COVER = getCard(asCardId("card-cover"));
+const PARRY = getCard(asCardId("card-parry"));
 const CRUSHING_THROW = getCard(asCardId("card-crushing-throw"));
 const SHOULDER_TOSS = getCard(asCardId("card-shoulder-toss"));
 const LEG_CATCH = getCard(asCardId("card-leg-catch"));
@@ -36,20 +38,12 @@ describe("deck builder catalogue filters", () => {
     expect(catalogueSearchLabel("throw")).toBe("Search throws…");
   });
 
-  it("shows Counter only under All and Response", () => {
-    expect(COUNTER).toBeDefined();
-    if (COUNTER === undefined) return;
-    expect(matchesCatalogueFilter(COUNTER, "all")).toBe(true);
-    expect(matchesCatalogueFilter(COUNTER, "response")).toBe(true);
-    expect(matchesCatalogueFilter(COUNTER, "modify")).toBe(false);
-    expect(matchesCatalogueFilter(COUNTER, "attack")).toBe(false);
-    expect(matchesCatalogueFilter(COUNTER, "defense")).toBe(false);
-    expect(matchesCatalogueFilter(COUNTER, "throw")).toBe(false);
-  });
-
   it("filters Attack, Defense, and Throw by printed combat role", () => {
     expect(CALL_OUT).toBeDefined();
     expect(BRACE).toBeDefined();
+    expect(GUARD).toBeDefined();
+    expect(COVER).toBeDefined();
+    expect(PARRY).toBeDefined();
     expect(CRUSHING_THROW).toBeDefined();
     expect(SHOULDER_TOSS).toBeDefined();
     expect(LEG_CATCH).toBeDefined();
@@ -57,6 +51,9 @@ describe("deck builder catalogue filters", () => {
     if (
       CALL_OUT === undefined ||
       BRACE === undefined ||
+      GUARD === undefined ||
+      COVER === undefined ||
+      PARRY === undefined ||
       CRUSHING_THROW === undefined ||
       SHOULDER_TOSS === undefined ||
       LEG_CATCH === undefined ||
@@ -66,6 +63,12 @@ describe("deck builder catalogue filters", () => {
     }
     expect(matchesCatalogueFilter(CALL_OUT, "attack")).toBe(true);
     expect(matchesCatalogueFilter(BRACE, "defense")).toBe(true);
+    expect(matchesCatalogueFilter(GUARD, "defense")).toBe(true);
+    expect(matchesCatalogueFilter(COVER, "defense")).toBe(true);
+    expect(matchesCatalogueFilter(PARRY, "defense")).toBe(true);
+    expect(ALL_CARDS.filter((card) => matchesCatalogueFilter(card, "defense")).map((card) => card.id)).toEqual(
+      ["card-brace", "card-guard", "card-cover", "card-parry"],
+    );
     expect(matchesCatalogueFilter(CRUSHING_THROW, "throw")).toBe(true);
     expect(matchesCatalogueFilter(SHOULDER_TOSS, "throw")).toBe(true);
     expect(matchesCatalogueFilter(LEG_CATCH, "throw")).toBe(true);

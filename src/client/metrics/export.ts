@@ -11,7 +11,7 @@ import type { MatchRecording } from "./types.js";
 
 export const METRICS_PROMPT_PREAMBLE = `You are reading Dice Skirmish tag-fighter match metrics.
 
-The match is a 3v3 tag fighter. Each player has three Fighters, one shared deck, and one shared Meter pool (cap 8). Play is a sequence: starter, then extender, then finisher. Tag and Assist bring the bench in. Responses answer the Chain (Counter, Parry, Brace, Shift). EX replaces a matching hit. How it plays is docs/RULEBOOK.md. This dump is not the rules.
+The match is a 3v3 tag fighter. Each player has three Fighters, one shared deck, and one shared Meter pool (cap 8). Play is a sequence: starter, then extender, then finisher. Tag and Assist bring the bench in. Responses answer the Chain (Parry, Brace, Guard, Cover, Shift). EX replaces a matching hit. How it plays is docs/RULEBOOK.md. This dump is not the rules.
 
 The dump is an observer outside reduce()/advance(). It never changes GameState. Wall-clock think time is time between observations. Guest think times include network delay; prefer recordedAs host / local / local-ai. Deduped by matchId (richer sample wins).
 
@@ -28,7 +28,7 @@ Read behavior from schema 2 when it is present:
 - Sequence shape: starters, extenders, finishers, and end-sequence. A finisher should close the turn. Ending early is a choice.
 - Meter: gained on hits versus spent on cards, Assists, and EX. Unspent Meter and INSUFFICIENT_METER rejects are different problems.
 - Bench: Tags per match, Assists per match, which Fighter took the actions and the damage.
-- Chain: reaction windows versus Counter, Parry, Brace, and Shift. Many passes with tiny think is window spam.
+- Chain: reaction windows versus Parry, Brace, Guard, Cover, and Shift. Many passes with tiny think is window spam.
 - Close: first KO. Turns 1–3 are early for three Fighters. After turn ${String(BASELINE_TURNS)}, or never, the close is not arriving.
 
 Please:

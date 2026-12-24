@@ -21,7 +21,7 @@ Drawing a card when your deck is empty loses. There is no reshuffle. Milling car
 
 ## 2. What you bring
 
-Each player brings three Fighters and one shared deck of 30 to 40 cards. A deck has at most 3 copies of one card. A tag-fighter deck may include at most 9 Combat cards in total. Parry, Brace (the Block card), and Shift count. Counter does not. Shift stays a Modify; its play does not change. The opening hand is 5. There is no maximum hand size.
+Each player brings three Fighters and one shared deck of 30 to 40 cards. A deck has at most 3 copies of one card. A tag-fighter deck may include at most 9 Combat cards in total. Parry, Brace, Guard, Cover, and Shift count. Shift stays a Modify; its play does not change. The opening hand is 5. There is no maximum hand size.
 
 A deck may also include at most 2 EX cards for each Fighter, counted separately. Two for Magnus and two for Vega are allowed. Three copies of one EX card are not, even though another card may still have 3 copies. An EX card may name a Fighter who is not in your squad. You still cannot play it unless that Fighter is on your squad, alive, and your Active Fighter.
 
@@ -67,7 +67,7 @@ A sequence hit’s Meter is a different payment. It is spent when that hit resol
 
 A clash cost is a third Meter payment. It is the Meter printed on the card or Technique you commit to a clash. Missing clash cost means that card or Technique cannot clash. Cost 0 is legal. The player who commits the answer pays it. The original hit does not pay a clash cost just for being declared. Spent clash Meter stays spent.
 
-Crushing Throw and Air Launcher each cost 8 Meter, the whole pool, paid when you play them. Open Palm costs 2 Meter whenever you play it. You choose a card in your hand, then `[Choose face]` writes a face identity onto that card. Call Out spends 2 Meter. That is an exceptional cost. A later Parry or Counter does not give that Meter back. You cannot spend the same Meter twice.
+Crushing Throw and Air Launcher each cost 8 Meter, the whole pool, paid when you play them. Open Palm costs 2 Meter whenever you play it. You choose a card in your hand, then `[Choose face]` writes a face identity onto that card. Call Out spends 2 Meter. That is an exceptional cost. A later Parry does not give that Meter back. You cannot spend the same Meter twice.
 
 ## 7. The sequence
 
@@ -123,7 +123,7 @@ The player who added the object acts first. That player may add another legal ob
 
 While the Chain is waiting, the player with priority may pass, play a Response, play a Modify that names what it changes, declare an Assist that is not a hit, or play an EX card when section 13 says that play is legal. A card hit, a Technique from two hand cards, ending the sequence, and Tag are not legal then. Clash uses this same window.
 
-A clash may open on a waiting sequence hit or Technique. The hit is face up. A punch or kick card hit is Attack unless the card prints Throw. Grab is printed on the card. A plain Grab hit prints Grab and does not print Throw. Defense answers that Grab even when the hit’s combat role is Attack. Low Blow prints Grab. A Technique uses its printed combat role. Throw is printed on the card or Technique. Collar Tie and Crushing Throw print Throw. Power Grab Throw prints Throw. Shoulder Toss, Leg Catch, and Close Toss print Throw. Rolling Throw and Close Throw print Throw. Any Fighter can commit a Throw card. Magnus prints red and yellow. Collar Tie asks for red or yellow. Parry and Brace are Defense when committed to a clash. Counter is not Defense. A card played for its effect declares no combat role.
+A clash may open on a waiting sequence hit or Technique. The hit is face up. A punch or kick card hit is Attack unless the card prints Throw. Grab is printed on the card. A plain Grab hit prints Grab and does not print Throw. Defense answers that Grab even when the hit’s combat role is Attack. Low Blow prints Grab. A Technique uses its printed combat role. Throw is printed on the card or Technique. Collar Tie and Crushing Throw print Throw. Power Grab Throw prints Throw. Shoulder Toss, Leg Catch, and Close Toss print Throw. Rolling Throw and Close Throw print Throw. Any Fighter can commit a Throw card. Magnus prints red and yellow. Collar Tie asks for red or yellow. Parry, Brace, Guard, and Cover print Defense when committed to a clash. A card played for its effect declares no combat role.
 
 The defender may pass. Two passes resolve the hit as today, including Meter gain, combo, Ryu, Magnus, and Vega.
 
@@ -133,7 +133,7 @@ Each player answers at most once in one clash. Defense beats Attack. A starter A
 
 One clash may open on each hit. There is no once-per-sequence cap. Clash cost is the limit.
 
-A Response is legal only when an opponent’s object is on the Chain and is not already negated. `[Counter]` negates the top card. It does not negate a hit, and it does not end the sequence. It is also not legal when the top object is an EX card. `[Parry]` negates a hit that would damage your Fighter, including a hit an EX card replaced, and leaves you offensive. It ends the sequence, so the turn is handed to the opponent, unless an extra actions phase is waiting. When Vega is the Active Fighter of the sequence and she can still declare a starter, that handoff starts a new sequence instead, as section 7 describes. `[Block N]` uses the same target. Brace is `[Block 2]`. It lowers the next damage by N. It does not cancel the hit. Other Responses and Modifies are unchanged.
+A Response is legal only when an opponent’s object is on the Chain and is not already negated. `[Parry]` negates a hit that would damage your Fighter, including a hit an EX card replaced, and leaves you offensive. It ends the sequence, so the turn is handed to the opponent, unless an extra actions phase is waiting. When Vega is the Active Fighter of the sequence and she can still declare a starter, that handoff starts a new sequence instead, as section 7 describes. `[Block N]` uses the same target. Brace is `[Block 2]`. Guard is `[Block 1]`. Cover is `[Block 3]`. `[Block N]` lowers the next damage by N. It does not cancel the hit. Other Responses and Modifies are unchanged.
 
 A card’s Meter is spent when you play it, and only if that play is legal. A hit’s Meter is spent when the hit resolves and is not negated. A hit an EX card replaced does not spend or grant that hit Meter. Meter spent on the EX card is not returned if the hit is later negated.
 
@@ -164,7 +164,7 @@ The card names one Fighter. That Fighter must be your Active Fighter. The hit yo
 
 Playing it spends its Meter, then puts the EX card on the Chain above the hit. You keep priority. The hit’s printed Strike does not happen. If the hit is a finisher, the sequence still ends. Shift cannot aim that hit. That play is illegal, and the hit stays where it was.
 
-`[Parry]` can still negate that hit. If it does, the EX card’s effect does not happen. The Meter you spent stays spent. `[Counter]` is illegal while an EX card is the top of the Chain. Counter remains illegal against a hit.
+`[Parry]` can still negate that hit. If it does, the EX card’s effect does not happen. The Meter you spent stays spent.
 
 **Crushing Throw** is Magnus’s EX card. It costs 8 Meter. Magnus must be your Active Fighter, and the hit must be Magnus’s heavy punch finisher. The printed Strike is replaced by `[Strike 6]`, then you `[Draw 2]`, then `[Strike 2]` for each of those newly drawn cards that prints Grab. Then Magnus cannot attack on your next turn.
 

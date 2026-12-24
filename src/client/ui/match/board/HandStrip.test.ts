@@ -15,7 +15,7 @@ import { HandStrip } from "./HandStrip";
 const P1 = asPlayerId("p1");
 const P2 = asPlayerId("p2");
 const LOW_BLOW = asCardId("card-low-blow");
-const COUNTER = asCardId("card-counter");
+const GUARD = asCardId("card-guard");
 const CRUSHING_THROW = asCardId("card-crushing-throw");
 
 function startedMatch(): GameState {
@@ -91,15 +91,14 @@ describe("HandStrip name row", () => {
     expect(html).not.toContain("Grab • Attack");
   });
 
-  it("puts Throw on a dealt Throw card and leaves Counter without a role label", () => {
-    const html = renderHand(withCardsInHand(startedMatch(), [CRUSHING_THROW, COUNTER]));
+  it("puts Throw on a dealt Throw card and Defense on Guard", () => {
+    const html = renderHand(withCardsInHand(startedMatch(), [CRUSHING_THROW, GUARD]));
     const throwRow = nameRowFor(html, "Crushing Throw");
     expect(throwRow).toContain('data-combat-role="throw"');
     expect(throwRow).toContain(">Throw<");
     expect(html).toContain("Red • Heavy Punch • Finisher • Clash 2");
-    const counterRow = nameRowFor(html, "Counter");
-    expect(counterRow).not.toContain("data-combat-role");
-    expect(counterRow).not.toContain("Attack");
-    expect(counterRow).not.toContain("Throw");
+    const guardRow = nameRowFor(html, "Guard");
+    expect(guardRow).toContain('data-combat-role="defense"');
+    expect(guardRow).toContain(">Defense<");
   });
 });

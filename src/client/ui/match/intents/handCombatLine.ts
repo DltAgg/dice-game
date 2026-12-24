@@ -19,8 +19,7 @@ function titleCaseRole(role: SequenceRole): string {
  * when that field exists. Printed combat role sits on the name row.
  * Example: `Blue • Medium Punch • Starter • Clash 1`.
  * Low Blow: `Red • Medium Punch • Starter • Grab • Clash 1`.
- * Colorless cards print `Colorless`. Counter prints no clash cost, so
- * the line stays shorter for that card.
+ * Colorless cards print `Colorless`. Clash cost appears when that field exists.
  */
 export function formatHandCombatLine(
   state: GameState,

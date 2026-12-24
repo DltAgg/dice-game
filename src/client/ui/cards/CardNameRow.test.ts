@@ -31,12 +31,11 @@ describe("CardNameRow", () => {
     expect(html).toContain('data-combat-role="throw"');
   });
 
-  it("leaves the right side empty when the card prints no combat role", () => {
-    const html = renderToStaticMarkup(createElement(CardNameRow, { name: "Counter" }));
-    expect(html).toContain("Counter");
-    expect(html).not.toContain("data-combat-role");
-    expect(html).not.toContain("Attack");
-    expect(html).not.toContain("Defense");
-    expect(html).not.toContain("Throw");
+  it("shows Defense on a Guard name row", () => {
+    const html = renderToStaticMarkup(
+      createElement(CardNameRow, { name: "Guard", combatRole: "defense" }),
+    );
+    expect(html.indexOf("Guard")).toBeLessThan(html.indexOf("Defense"));
+    expect(html).toContain('data-combat-role="defense"');
   });
 });
