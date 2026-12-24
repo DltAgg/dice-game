@@ -21,6 +21,7 @@ import {
   type GameState,
   type PlayerId,
 } from "@server";
+import { CardNameRow } from "@client/ui/cards/CardNameRow";
 import { KeywordRemindersTooltip, KeywordRichText } from "@client/ui/keywords/KeywordReminders";
 import { tacticPrintText } from "@client/ui/keywords/reminders";
 import {
@@ -193,7 +194,11 @@ export function HandStrip({
               onMouseEnter={() => setHoveredId(card.id)}
               onMouseLeave={() => setHoveredId((current) => (current === card.id ? null : current))}
             >
-              <p className="truncate text-sm font-medium text-stone-100">{def.name}</p>
+              <CardNameRow
+                name={def.name}
+                {...(def.combatRole !== undefined ? { combatRole: def.combatRole } : {})}
+                nameClassName="text-sm font-medium text-stone-100"
+              />
               {combatLine !== null ? (
                 <p
                   className="mt-1 whitespace-normal break-words text-[0.65rem] leading-snug text-amber-100/80"
@@ -249,7 +254,11 @@ export function HandStrip({
               style={fixedTooltipPairStyle(pairPos, "primary")}
               role="tooltip"
             >
-              <p className="text-sm font-medium text-stone-100">{hoveredDef.name}</p>
+              <CardNameRow
+                name={hoveredDef.name}
+                {...(hoveredDef.combatRole !== undefined ? { combatRole: hoveredDef.combatRole } : {})}
+                nameClassName="text-sm font-medium text-stone-100"
+              />
               {hoveredCard !== undefined && formatHandCombatLine(state, hoveredCard.id) !== null ? (
                 <p className="mt-1 whitespace-normal break-words text-xs text-amber-100/80">
                   {formatHandCombatLine(state, hoveredCard.id)}

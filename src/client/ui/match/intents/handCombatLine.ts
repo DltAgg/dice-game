@@ -4,24 +4,23 @@ import {
   instancePrintsGrab,
   profileForInstance,
   type CardInstanceId,
-  type CombatRole,
   type GameState,
   type SequenceRole,
 } from "@server";
 import { formatCardColors } from "./colorPrint";
 
-function titleCaseRole(role: SequenceRole | CombatRole): string {
+function titleCaseRole(role: SequenceRole): string {
   return role.charAt(0).toUpperCase() + role.slice(1);
 }
 
 /**
  * Hand combat line: card color, strength and strike, sequence role,
- * Grab when the engine treats the instance as a grab, then printed
- * combat role and clash cost when those fields exist.
- * Example: `Blue • Medium Punch • Starter • Attack • Clash 1`.
- * Low Blow: `Red • Medium Punch • Starter • Grab • Attack • Clash 1`.
- * Colorless cards print `Colorless`. Counter prints no combat role and no
- * clash cost, so the line stays shorter for that card.
+ * Grab when the engine treats the instance as a grab, then clash cost
+ * when that field exists. Printed combat role sits on the name row.
+ * Example: `Blue • Medium Punch • Starter • Clash 1`.
+ * Low Blow: `Red • Medium Punch • Starter • Grab • Clash 1`.
+ * Colorless cards print `Colorless`. Counter prints no clash cost, so
+ * the line stays shorter for that card.
  */
 export function formatHandCombatLine(
   state: GameState,
@@ -35,14 +34,12 @@ export function formatHandCombatLine(
     hitStrength: profile.hitStrength,
     hitType: profile.hitType,
   });
-  const combatRole = definition?.combatRole;
   const clashCost = definition?.clashCost;
   const parts = [
     formatCardColors(profile.colors),
     hitClass,
     titleCaseRole(profile.sequenceRole),
     instancePrintsGrab(state, cardInstanceId) ? "Grab" : null,
-    combatRole !== undefined ? titleCaseRole(combatRole) : null,
     clashCost !== undefined ? `Clash ${String(clashCost)}` : null,
   ].filter((part): part is string => part !== null && part.length > 0);
   return parts.join(" • ");

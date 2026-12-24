@@ -65,40 +65,40 @@ function withCardInHand(
 }
 
 describe("formatHandCombatLine", () => {
-  it("prints color, strength and strike, sequence role, combat role, and clash cost", () => {
+  it("prints color, strength and strike, sequence role, and clash cost", () => {
     const opened = withCardInHand(startedMatch(), CALL_OUT);
     expect(formatHandCombatLine(opened.state, opened.cardInstanceId)).toBe(
-      "Blue • Medium Punch • Starter • Attack • Clash 1",
+      "Blue • Medium Punch • Starter • Clash 1",
     );
   });
 
-  it("prints Colorless, Defense, and clash cost on Brace", () => {
+  it("prints Colorless and clash cost on Brace", () => {
     const opened = withCardInHand(startedMatch(), BRACE);
     expect(formatHandCombatLine(opened.state, opened.cardInstanceId)).toBe(
-      "Colorless • Medium Kick • Finisher • Defense • Clash 1",
+      "Colorless • Medium Kick • Finisher • Clash 1",
     );
   });
 
-  it("leaves Counter without a combat role or clash cost", () => {
+  it("leaves Counter without a clash cost", () => {
     const opened = withCardInHand(startedMatch(), COUNTER);
     expect(formatHandCombatLine(opened.state, opened.cardInstanceId)).toBe(
       "Colorless • Heavy Kick • Finisher",
     );
   });
 
-  it("prints Grab on Low Blow between sequence role and Attack", () => {
+  it("prints Grab on Low Blow after the sequence role", () => {
     const opened = withCardInHand(startedMatch(), LOW_BLOW);
     expect(instancePrintsGrab(opened.state, opened.cardInstanceId)).toBe(true);
     expect(formatHandCombatLine(opened.state, opened.cardInstanceId)).toBe(
-      "Red • Medium Punch • Starter • Grab • Attack • Clash 1",
+      "Red • Medium Punch • Starter • Grab • Clash 1",
     );
   });
 
-  it("prints Throw on Crushing Throw from the card combat role", () => {
+  it("keeps Grab off Crushing Throw and prints clash cost", () => {
     const opened = withCardInHand(startedMatch(), CRUSHING_THROW);
     expect(instancePrintsGrab(opened.state, opened.cardInstanceId)).toBe(false);
     expect(formatHandCombatLine(opened.state, opened.cardInstanceId)).toBe(
-      "Red • Heavy Punch • Finisher • Throw • Clash 2",
+      "Red • Heavy Punch • Finisher • Clash 2",
     );
   });
 
@@ -116,7 +116,7 @@ describe("formatHandCombatLine", () => {
     };
     expect(instancePrintsGrab(rewritten, opened.cardInstanceId)).toBe(true);
     expect(formatHandCombatLine(rewritten, opened.cardInstanceId)).toBe(
-      "Blue • Medium Punch • Starter • Grab • Attack • Clash 1",
+      "Blue • Medium Punch • Starter • Grab • Clash 1",
     );
   });
 });

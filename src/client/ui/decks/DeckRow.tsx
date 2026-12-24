@@ -1,8 +1,11 @@
+import type { CombatRole } from "@server";
+import { CardNameRow } from "@client/ui/cards/CardNameRow";
 import { btnTiny } from "./deckBuilderStyles";
 
 export function DeckRow({
   title,
   subtitle,
+  combatRole,
   copies,
   maxCopies,
   active,
@@ -16,6 +19,7 @@ export function DeckRow({
 }: {
   title: string;
   subtitle: string;
+  combatRole?: CombatRole;
   copies: number;
   maxCopies: number;
   active: boolean;
@@ -37,8 +41,12 @@ export function DeckRow({
       onMouseEnter={onHover}
       onFocus={onHover}
     >
-      <div className="min-w-0">
-        <p className="truncate text-sm text-stone-100">{title}</p>
+      <div className="min-w-0 flex-1">
+        <CardNameRow
+          name={title}
+          {...(combatRole !== undefined ? { combatRole } : {})}
+          nameClassName="text-sm text-stone-100"
+        />
         <p className="truncate text-xs capitalize text-stone-500">{subtitle}</p>
       </div>
       <div className="flex shrink-0 items-center gap-1">

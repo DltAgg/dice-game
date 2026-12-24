@@ -16,6 +16,7 @@ import {
   type HitStrength,
   type HitType,
 } from "@server";
+import { CardNameRow } from "@client/ui/cards/CardNameRow";
 import { KeywordRichText } from "@client/ui/keywords/KeywordReminders";
 import { LegendaryBadge } from "@client/ui/cards/LegendaryBadge";
 import { FighterColorLabel } from "./FighterColorLabel";
@@ -165,15 +166,21 @@ function FighterInspectPair({
                   .filter((part) => part !== "")
                   .join(" · ");
                 return (
-                  <p key={technique.id}>
-                    <span className="text-stone-100">{technique.name}</span>
-                    {summary !== "" ? ` · ${summary}` : ""}
+                  <div key={technique.id}>
+                    <CardNameRow
+                      name={technique.name}
+                      {...(technique.combatRole !== undefined
+                        ? { combatRole: technique.combatRole }
+                        : {})}
+                      nameClassName="text-stone-100"
+                    />
+                    {summary !== "" ? <p>{summary}</p> : null}
                     {technique.rulesText !== undefined && technique.rulesText !== "" && (
                       <span className="mt-0.5 block text-stone-400">
                         <KeywordRichText text={technique.rulesText} />
                       </span>
                     )}
-                  </p>
+                  </div>
                 );
               })}
             </div>

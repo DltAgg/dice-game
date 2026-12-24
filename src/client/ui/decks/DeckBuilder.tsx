@@ -1,16 +1,13 @@
 import { useMemo, useState } from "react";
 import {
   ALL_CARDS,
-  BASIC_FACE_CARDS,
   CREATURES,
   responseCombatCount,
   rulesConfigForLoadout,
   PROTOTYPE_DECK,
   PROTOTYPE_SQUAD,
-  SPECIAL_FACE_CARDS,
   getCard,
   getCreatureDefinition,
-  getFaceCard,
   type CardId,
   type CreatureDefinitionId,
 } from "@server";
@@ -30,10 +27,9 @@ import {
   CATALOGUE_FILTERS,
   catalogueSearchLabel,
   matchesCardQuery,
-  matchesFaceQuery,
+  matchesCatalogueFilter,
   normalizeQuery,
   type CatalogueFilter,
-  type PreviewTarget,
 } from "./deckBuilderSearch";
 import { btnClass } from "./deckBuilderStyles";
 import { deckAfterTacticAdd } from "./addTacticCopy";
@@ -60,7 +56,7 @@ export function DeckBuilder() {
   const [message, setMessage] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [catalogueFilter, setCatalogueFilter] = useState<CatalogueFilter>("all");
-  const [preview, setPreview] = useState<PreviewTarget | null>(null);
+  const [preview, setPreview] = useState<CardId | null>(null);
 
   const load = (id: SavedDeckId) => {
     const saved = get(id);
@@ -84,50 +80,29 @@ export function DeckBuilder() {
 
   const searchQuery = normalizeQuery(search);
   const searchActive = searchQuery.length > 0;
-  const showingFaces = catalogueFilter === "faces";
-  const browseHandCards = catalogueFilter !== "faces";
 
   const filteredTactics = useMemo(() => {
-    if (!browseHandCards) return [];
     return ALL_CARDS.filter((card) => {
-      if (catalogueFilter !== "all" && card.type !== catalogueFilter) return false;
+      if (!matchesCatalogueFilter(card, catalogueFilter)) return false;
       return matchesCardQuery(card, searchQuery);
     });
-  }, [browseHandCards, catalogueFilter, searchQuery]);
+  }, [catalogueFilter, searchQuery]);
 
-  const filteredFaces = useMemo(() => {
-    if (!showingFaces) return [];
-    return [...BASIC_FACE_CARDS, ...SPECIAL_FACE_CARDS].filter((face) =>
-      matchesFaceQuery(face, searchQuery),
-    );
-  }, [searchQuery, showingFaces]);
+  const catalogueEmpty = filteredTactics.length === 0;
 
-  const catalogueEmpty = filteredTactics.length === 0 && filteredFaces.length === 0;
-
-  const resolvedPreview = useMemo((): PreviewTarget => {
+  const resolvedPreview = useMemo((): CardId => {
     if (preview !== null) return preview;
     if (searchActive) {
       const firstHit = filteredTactics[0]?.id;
-      if (firstHit !== undefined) return { kind: "tactic", id: firstHit };
-      const firstFaceHit = filteredFaces[0]?.id;
-      if (firstFaceHit !== undefined) return { kind: "face", id: firstFaceHit };
-    }
-    if (showingFaces) {
-      const firstFace = SPECIAL_FACE_CARDS[0]?.id;
-      if (firstFace !== undefined) return { kind: "face", id: firstFace };
+      if (firstHit !== undefined) return firstHit;
     }
     const firstFiltered = filteredTactics[0]?.id;
     const firstTactic = firstFiltered ?? deckEntries[0]?.id ?? ALL_CARDS[0]?.id;
-    if (firstTactic !== undefined) return { kind: "tactic", id: firstTactic };
-    const fallbackFace = SPECIAL_FACE_CARDS[0]?.id;
-    if (fallbackFace !== undefined) return { kind: "face", id: fallbackFace };
-    return { kind: "tactic", id: ALL_CARDS[0]!.id };
-  }, [preview, searchActive, showingFaces, deckEntries, filteredTactics, filteredFaces]);
+    if (firstTactic !== undefined) return firstTactic;
+    return ALL_CARDS[0]!.id;
+  }, [preview, searchActive, deckEntries, filteredTactics]);
 
-  const previewTactic =
-    resolvedPreview.kind === "tactic" ? getCard(resolvedPreview.id) : undefined;
-  const previewFace =
-    resolvedPreview.kind === "face" ? getFaceCard(resolvedPreview.id) : undefined;
+  const previewTactic = getCard(resolvedPreview);
 
   const onSave = (asNew: boolean) => {
     try {
@@ -266,17 +241,18 @@ export function DeckBuilder() {
             {deckEntries.map(({ id, copies }) => {
               const card = getCard(id);
               if (card === undefined) return null;
-              const active = resolvedPreview.kind === "tactic" && resolvedPreview.id === id;
+              const active = resolvedPreview === id;
               return (
                 <li key={id}>
                   <DeckRow
                     title={card.name}
                     subtitle={`${card.type} · ${copies}/${cfg.deckMaxCopiesPerCard}`}
+                    {...(card.combatRole !== undefined ? { combatRole: card.combatRole } : {})}
                     copies={copies}
                     maxCopies={cfg.deckMaxCopiesPerCard}
                     active={active}
                     readonly={readonly}
-                    onHover={() => setPreview({ kind: "tactic", id })}
+                    onHover={() => setPreview(id)}
                     onAdd={() => addTactic(id)}
                     onRemove={() => setDeck(removeOne(deck, id))}
                   />
@@ -290,14 +266,8 @@ export function DeckBuilder() {
           <div className="h-1/2 min-h-0 overflow-hidden border-b border-stone-800/60 px-3 py-3">
             {previewTactic !== undefined && (
               <CardInspectPanel
-                key={`tactic-${resolvedPreview.id}`}
+                key={`tactic-${resolvedPreview}`}
                 subject={{ kind: "tactic", card: previewTactic }}
-              />
-            )}
-            {previewFace !== undefined && (
-              <CardInspectPanel
-                key={`face-${resolvedPreview.id}`}
-                subject={{ kind: "face", face: previewFace }}
               />
             )}
           </div>
@@ -326,44 +296,26 @@ export function DeckBuilder() {
             </div>
 
             <ul className="min-h-0 flex-1 space-y-1.5 overflow-y-auto overscroll-contain pr-1">
-              {browseHandCards &&
-                filteredTactics.map((card) => {
-                  const copies = countOf(deck, card.id);
-                  const active = resolvedPreview.kind === "tactic" && resolvedPreview.id === card.id;
-                  return (
-                    <li key={card.id}>
-                      <DeckRow
-                        title={card.name}
-                        subtitle={`${card.type} · in deck ${copies}/${cfg.deckMaxCopiesPerCard}`}
-                        copies={copies}
-                        maxCopies={cfg.deckMaxCopiesPerCard}
-                        active={active}
-                        readonly={readonly}
-                        onHover={() => setPreview({ kind: "tactic", id: card.id })}
-                        onAdd={() => addTactic(card.id)}
-                        onRemove={() => setDeck(removeOne(deck, card.id))}
-                      />
-                    </li>
-                  );
-                })}
-
-              {showingFaces &&
-                filteredFaces.map((face) => {
-                  const active = resolvedPreview.kind === "face" && resolvedPreview.id === face.id;
-                  return (
-                    <li key={face.id}>
-                      <DeckRow
-                        title={face.name}
-                        subtitle="face identity"
-                        copies={0}
-                        maxCopies={0}
-                        active={active}
-                        readonly
-                        onHover={() => setPreview({ kind: "face", id: face.id })}
-                      />
-                    </li>
-                  );
-                })}
+              {filteredTactics.map((card) => {
+                const copies = countOf(deck, card.id);
+                const active = resolvedPreview === card.id;
+                return (
+                  <li key={card.id}>
+                    <DeckRow
+                      title={card.name}
+                      subtitle={`${card.type} · in deck ${copies}/${cfg.deckMaxCopiesPerCard}`}
+                      {...(card.combatRole !== undefined ? { combatRole: card.combatRole } : {})}
+                      copies={copies}
+                      maxCopies={cfg.deckMaxCopiesPerCard}
+                      active={active}
+                      readonly={readonly}
+                      onHover={() => setPreview(card.id)}
+                      onAdd={() => addTactic(card.id)}
+                      onRemove={() => setDeck(removeOne(deck, card.id))}
+                    />
+                  </li>
+                );
+              })}
 
               {catalogueEmpty && (
                 <li className="py-8 text-center text-sm text-stone-600">No matching cards</li>
